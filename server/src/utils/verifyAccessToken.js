@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken'
 
-const objectIdPattern = /^[a-f0-9]{24}$/i
+import { isAccessTokenId } from './isAccessTokenId.js'
 
 export function verifyAccessToken(token, config) {
   let claims
@@ -21,8 +21,7 @@ export function verifyAccessToken(token, config) {
 
   const { sub, sid, iat, exp } = claims
   if (
-    typeof sub !== 'string' || !objectIdPattern.test(sub) ||
-    typeof sid !== 'string' || !objectIdPattern.test(sid) ||
+    !isAccessTokenId(sub) || !isAccessTokenId(sid) ||
     !Number.isSafeInteger(iat) || iat <= 0 ||
     !Number.isSafeInteger(exp) || exp <= iat ||
     exp - iat > config.maxAccessLifetimeSeconds
