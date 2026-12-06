@@ -1,12 +1,13 @@
 import jwt from 'jsonwebtoken'
 
+import { ACCESS_TOKEN_ALGORITHM } from '../config/jwt.js'
 import { isAccessTokenId } from './isAccessTokenId.js'
 
 export function verifyAccessToken(token, config) {
   let claims
   try {
     claims = jwt.verify(token, config.secret, {
-      algorithms: [config.algorithm],
+      algorithms: [ACCESS_TOKEN_ALGORITHM],
       issuer: config.issuer,
       audience: config.audience,
       // La sesión y el usuario tienen precedencia sobre la caducidad del access.

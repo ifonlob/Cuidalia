@@ -1,3 +1,5 @@
+export const ACCESS_TOKEN_ALGORITHM = 'HS256'
+
 export function loadJwtConfig(env = process.env) {
   const encoded = env.JWT_SECRET
   const secret = typeof encoded === 'string' ? Buffer.from(encoded, 'base64') : null
@@ -8,7 +10,7 @@ export function loadJwtConfig(env = process.env) {
 
   return Object.freeze({
     secret,
-    algorithm: 'HS256',
+    algorithm: ACCESS_TOKEN_ALGORITHM,
     issuer: 'cuidalia-api',
     audience: 'cuidalia-api',
     maxAccessLifetimeSeconds: 900,

@@ -36,6 +36,13 @@ it('rechaza un algoritmo distinto de HS256', () => {
   expect(verifyAccessToken(sign({}, { algorithm: 'HS384' }), config)).toBeNull()
 })
 
+it('solo verifica con HS256 aunque el llamador indique otro algoritmo', () => {
+  const callerConfig = { ...config, algorithm: 'HS384' }
+
+  expect(verifyAccessToken(sign(), callerConfig)).toEqual({ sub: claims.sub, sid: claims.sid, exp: claims.exp })
+  expect(verifyAccessToken(sign({}, { algorithm: 'HS384' }), callerConfig)).toBeNull()
+})
+
 it.each(Object.keys(claims))('rechaza un token sin %s', (claim) => {
   expect(verifyAccessToken(sign({ [claim]: undefined }), config)).toBeNull()
 })

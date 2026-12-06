@@ -37,6 +37,15 @@ it.each([
   expect(() => issueAccessToken({ userId, sessionId, expiresAt: new Date(deadline) }, config)).toThrow(RangeError)
 })
 
+it('emite exclusivamente con HS256 aunque el llamador indique otro algoritmo', () => {
+  const token = issueAccessToken({ userId, sessionId, expiresAt: new Date(now + 60_000) }, {
+    ...config, algorithm: 'HS384',
+  })
+
+  expect(jwt.decode(token, { complete: true }).header.alg).toBe('HS256')
+  expect(verifyAccessToken(token, config)).toEqual({ sub: userId, sid: sessionId, exp: iat + 60 })
+})
+
 it.each([
   ['identificador de usuario inválido', { userId: 'z'.repeat(24) }],
   ['identificador de sesión no textual', { sessionId: [sessionId] }],

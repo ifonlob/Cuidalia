@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken'
 
+import { ACCESS_TOKEN_ALGORITHM } from '../config/jwt.js'
 import { isAccessTokenId } from './isAccessTokenId.js'
 
 export function issueAccessToken({ userId, sessionId, expiresAt }, config) {
@@ -17,7 +18,7 @@ export function issueAccessToken({ userId, sessionId, expiresAt }, config) {
   }
 
   return jwt.sign({ sub: userId, sid: sessionId, iat, exp }, config.secret, {
-    algorithm: config.algorithm,
+    algorithm: ACCESS_TOKEN_ALGORITHM,
     issuer: config.issuer,
     audience: config.audience,
   })
