@@ -466,3 +466,13 @@ Los detalles y las pruebas previstas quedan en [RF-01-CONTRATO-HTTP.md](RF-01-CO
 Compartimos la configuración, la verificación y la emisión del access entre BE-2, BE-3 y BE-4 para evitar duplicar la lógica criptográfica y no hacer que una subtarea dependa de que las otras estén terminadas. Mantenemos HS256 con `JWT_SECRET` en Base64 estándar y al menos 32 bytes aleatorios decodificados; el emisor y la audiencia son `cuidalia-api`. Al emitir, calculamos `exp` según D2 sin redondear al alza y no firmamos si la sesión ha vencido o si `exp` no es estrictamente posterior a `iat`. La verificación criptográfica y estructural no decide la caducidad efectiva: BE-3 aplica la precedencia del contrato HTTP.
 
 Fijamos HS256, `iss` y `aud` como `cuidalia-api` y el máximo de 900 segundos en una política interna común. Del entorno solo cargamos el secreto; las utilidades no aceptan cambios de política del llamador.
+
+### Identidad interna y autorización por rol (BE-3)
+
+Separamos el usuario de la sesión. Tras completar la autenticación, asignamos a `req.user` solo `{ id, name, email, role, companyId }` a partir de la identidad comprobada en persistencia. Así podemos autorizar las operaciones y construir `UserPublic` para `/me` sin volver a consultar. En `req.auth` dejamos solo `{ sessionId }`, sin duplicar la identidad ni adjuntar credenciales o documentos de MongoDB.
+
+Comprobamos el rol exclusivamente en `req.user.role`. Denegamos el acceso si falta la identidad y rechazamos al configurar la ruta una lista de roles vacía. La pertenencia se comprobará con consultas restringidas en cada operación de dominio, no en el middleware de rol. Reservamos `503` para fallos temporales de infraestructura reconocidos; los errores inesperados se tratan como `500` sin exponer detalles internos.
+
+Después de leer el usuario volvemos a evaluar la caducidad de la sesión con el `expiresAt` ya leído y la hora actual, sin otra consulta. Si vence mientras esperamos la lectura, mantenemos la precedencia de `SESSION_EXPIRED` sobre los estados de usuario y access.
+
+**Pendiente con BE-1:** comprobar con `findSessionById` y `findUserById` reales, en un MongoDB de pruebas aislado, qué excepciones se propagan si se pierde la conexión. Hasta entonces no ampliamos la clasificación del `503` a excepciones genéricas de Mongoose.
