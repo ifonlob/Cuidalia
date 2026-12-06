@@ -1,5 +1,6 @@
 import app from './app.js'
 import { connectDB } from './config/db.js'
+import { loadJwtConfig } from './config/jwt.js'
 
 const DEFAULT_PORT = 3000
 
@@ -16,6 +17,13 @@ function readPort() {
 }
 
 async function startServer() {
+  try {
+    loadJwtConfig()
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
+
   const mongoUri = process.env.MONGODB_URI
 
   if (!mongoUri || !mongoUri.trim()) {
