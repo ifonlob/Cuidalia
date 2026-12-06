@@ -2,7 +2,7 @@
 
 ## 2026-11-30 · #99 · Conexión a MongoDB y composición del servidor
 
-Se acordó concentrar el ciclo de vida de Mongoose en `server/src/config/db.js`, que expone `connectDB(uri)`, `disconnectDB()` y `checkDbHealth()`. `app.js` configura Express sin conectar ni abrir puerto; `server.js` valida `MONGODB_URI`, conecta y solo después escucha. El controlador de salud consume `checkDbHealth()` y no importa Mongoose, de modo que las pruebas pueden verificar el 200 con conexión real y el 503 sin conexión abierta, sin mocks. Se descartaron acoplar el controlador a Mongoose y una fábrica de app con inyección por añadir acoplamiento o complejidad innecesaria para esta issue.
+Se acordó concentrar el ciclo de vida de Mongoose en `server/src/config/db.js`, que expone `connectDB(uri)`, `disconnectDB()` y `checkDbHealth()`. `app.js` configura Express sin conectar ni abrir puerto `server.js` valida `MONGODB_URI`, conecta y solo después escucha. El controlador de salud consume `checkDbHealth()` y no importa Mongoose, de modo que las pruebas pueden verificar el 200 con conexión real y el 503 sin conexión abierta, sin mocks. Se descartaron acoplar el controlador a Mongoose y una fábrica de app con inyección por añadir acoplamiento o complejidad innecesaria para esta issue.
 
 Ayuda de la IA: comparó las tres alternativas con los dos escenarios de prueba exigidos y revisó el arranque sin exponer la URI.
 
@@ -10,4 +10,445 @@ Ayuda de la IA: comparó las tres alternativas con los dos escenarios de prueba 
 
 Alejandro eligió consultar `GET /api/health` con `fetch` nativo dentro de un `useEffect` de `App.jsx`, con el estado inicializado en `«Consultando la API…»` y un `AbortController` en la limpieza del efecto para evitar el doble montaje de `StrictMode`. Se descartaron un servicio HTTP separado y un hook propio porque la issue solo necesita una llamada, el cliente aún no tiene estructura de servicios y crear carpetas nuevas requiere aprobación. Los mensajes visibles terminan en punto y cualquier respuesta distinta de `200`/`503` o con JSON inválido se muestra como `«No se ha podido consultar la API.»`.
 
-Ayuda de la IA: comparó las tres ubicaciones posibles con su coste de estructura y con el comportamiento de `StrictMode`; revisó el mapeo de respuestas contra los criterios de la issue.
+Ayuda de la IA: comparó las tres ubicaciones posibles con su coste de estructura y con el comportamiento de `StrictMode` revisó el mapeo de respuestas contra los criterios de la issue.
+
+## 2026-12-06 · #102 · RF-01 · Inicio de sesión, sesiones y autorización por rol
+
+**Objetivo:** permitir que los usuarios con los roles `coordinador` y `cuidador` inicien sesión, utilicen las opciones que les corresponden y accedan únicamente a sus recursos autorizados. La autorización se comprobará en el backend.
+
+Este registro establece las decisiones que vamos a aplicar a RF-01 y sus consecuencias para frontend, backend, datos y pruebas.
+
+### Alcance de RF-01
+
+Incluimos inicio y cierre de sesión, recuperación de la sesión tras recargar, renovación de credenciales, protección de rutas, autorización por rol y pertenencia, cuentas ficticias de demostración y controles de seguridad asociados.
+
+Dejamos fuera el registro público, la recuperación de contraseña por correo, el rol familiar, MFA y la gestión completa de usuarios. Tampoco añadimos pantallas de administración de empresas, compatibilidad avanzada ni funcionalidades de otros requisitos.
+
+### Resumen de decisiones
+
+| ID  | Decisión                                                                              |
+| --- | ------------------------------------------------------------------------------------- |
+| D1  | Access JWT, refresh opaco rotatorio y sesión revocable persistida en MongoDB.         |
+| D2  | Access de 15 minutos y sesión de siete días como máximo absoluto desde el login.      |
+| D3  | Renovación automática centralizada, con concurrencia controlada y un único reintento. |
+| D4  | Access en memoria y refresh exclusivamente en cookie `HttpOnly`.                      |
+| D5  | Token CSRF sincronizado con la sesión y protección explícita del login.               |
+| D6  | Acceso mediante `/api` bajo el mismo origen; el MVP no necesita CORS.                  |
+| D7  | Límites temporales independientes por cuenta y por IP.                                |
+| D8  | User mínimo, email globalmente único, bcrypt y sesiones separadas del usuario.        |
+| D9  | Una empresa de demostración con pertenencia explícita mediante `companyId`.           |
+| D10 | Revocación de la sesión en servidor y comprobación de su estado al autorizar.         |
+| D11 | Zod en backend y React Hook Form con Zod en frontend.                                 |
+| D12 | Helmet en la API y CSP donde se sirve el HTML del frontend.                           |
+
+### D1. Estrategia de autenticación y modelo de sesión
+
+#### Decisión
+
+Utilizaremos un access token JWT de corta duración y un refresh token opaco, aleatorio y rotatorio. El access se enviará mediante `Authorization: Bearer …` el refresh permanecerá en una cookie `HttpOnly`.
+
+Guardaremos el estado de cada sesión en MongoDB mediante un modelo separado, `AuthSession`. Su identificador aparecerá en el claim `sid` del access. El JWT también incluirá `sub`, `iat`, `exp`, `iss` y `aud`. Utilizaremos HS256 con un secreto criptográficamente aleatorio de al menos 32 bytes, exclusivo del servidor, y verificaremos explícitamente algoritmo, firma, emisor, destinatario y expiración.
+
+Generaremos el refresh con 32 bytes aleatorios criptográficamente seguros. Persistiremos su huella SHA-256, no el token en claro. Conservaremos una relación verificable entre los refresh emitidos, su estado de uso y la sesión a la que pertenecen.
+
+La renovación consumirá el token anterior una sola vez. La actualización debe ser condicional y atómica respecto a ese consumo y respetar el estado de revocación y caducidad. La reutilización confirmada de un refresh consumido de una sesión activa revoca esa sesión, sin afectar a las demás. Un valor aleatorio inválido no basta para revocar una sesión.
+
+#### Por qué la hemos elegido
+
+Hemos elegido separar el access y el refresh porque queremos distinguir la credencial utilizada en las peticiones normales de la credencial que permite mantener la sesión. Hemos mantenido JWT para seguir el planteamiento técnico del proyecto y aprender su creación y verificación, pero hemos preferido un refresh opaco porque no necesitamos que transporte información.
+
+Hemos elegido guardar sesiones porque queremos poder revocarlas, detectar reutilización y definir un logout verificable. Consideramos asumible ese estado para el tamaño del MVP. También hemos valorado una única sesión opaca en cookie, que sería más sencilla, pero hemos conservado la línea JWT del reparto de trabajo. Reconocemos que nuestra solución tiene estado: utilizar JWT no convierte por sí solo el sistema en stateless.
+
+#### Consecuencias y comprobación pendiente
+
+El modelo de sesión y la trazabilidad de rotaciones serán un entregable explícito de Pablo e Irene. Guardar únicamente el hash actual no permite prometer detección de reutilización de todos los refresh anteriores.
+
+La implementación elegirá una estructura que haga posible el consumo atómico sin introducir infraestructura innecesaria. Probaremos firma y claims inválidos, token caducado, renovación correcta, consumo concurrente y reutilización. No utilizaremos `decode` como comprobación de autenticidad.
+
+### D2. Expiración y duración máxima
+
+#### Decisión
+
+El access tendrá una duración de **hasta 15 minutos**: `exp = min(ahora + 15 minutos, fechaExpiracionSesion)`, expresada en segundos Unix sin redondear al alza. La sesión tendrá una duración máxima absoluta de **siete días desde el login**. Cada refresh rotado tendrá como fecha máxima de expiración la de esa sesión.
+
+La rotación no reiniciará los siete días. La cookie tendrá como máximo el tiempo restante hasta la expiración de la sesión. El backend comprobará esa fecha tanto al renovar como al autorizar las peticiones protegidas.
+
+Un índice TTL podrá limpiar los documentos caducados, pero no sustituirá la comprobación de expiración en la aplicación.
+
+#### Por qué la hemos elegido
+
+Hemos elegido quince minutos para limitar la vida de cada access sin obligarnos a pedir credenciales con demasiada frecuencia mientras se utiliza la aplicación. Hemos elegido siete días como duración máxima para la demo con datos ficticios porque queremos comprobar una experiencia de sesión persistente razonable.
+
+Hemos fijado un límite absoluto porque no queremos que cada renovación mantenga indefinidamente una sesión sin un nuevo login. Entendemos que estos tiempos son una decisión de producto, no una regla universal de seguridad. Antes de utilizar la aplicación en puestos compartidos o con otros riesgos, revisaremos la duración y la necesidad de un cierre por inactividad.
+
+#### Consecuencias y comprobación pendiente
+
+Las pruebas cubrirán los límites temporales y una renovación próxima al séptimo día. Comprobaremos que un documento caducado sigue siendo rechazado aunque el proceso TTL todavía no lo haya eliminado. No añadiremos una prórroga deslizante de sesión en RF-01.
+
+### D3. Renovación automática y recuperación de la sesión
+
+#### Decisión
+
+Centralizaremos las peticiones en una instancia Axios dedicada a la API de Cuidalia. En una petición protegida, solo `401` con `code: ACCESS_TOKEN_EXPIRED` permite renovar y reintentar la petición original **una sola vez**. Si otra petición ya renovó ese access, se reutiliza el nuevo access de la misma sesión en vez de iniciar otra rotación. La recuperación inicial tras recargar es independiente del interceptor.
+
+Las peticiones concurrentes de una pestaña compartirán la misma promesa de renovación. También coordinaremos la renovación entre pestañas utilizaremos un mecanismo de exclusión apropiado, como Web Locks, comprobado en los navegadores previstos.
+
+El arranque del frontend tendrá un estado `checking`. Tras recargar, recuperará el CSRF y solicitará un access antes de decidir si muestra la zona privada o el login.
+
+No se renovará ante `403`, credenciales de login incorrectas ni errores del propio endpoint de refresh. Un fallo de red o `503` se distinguirá de una sesión inválida. Evitaremos interceptores duplicados y respuestas tardías que restablezcan el estado después del logout.
+
+#### Por qué la hemos elegido
+
+Hemos elegido la renovación automática porque queremos que la caducidad corta del access sea compatible con una navegación fluida. Hemos centralizado este comportamiento para que cada componente no tenga que resolver por su cuenta la autenticación y los reintentos.
+
+Hemos incluido el control de concurrencia porque varias consultas pueden caducar a la vez, y una rotación estricta puede interpretar una segunda renovación como reutilización. También hemos incluido la recuperación inicial para que una recarga no expulse al usuario mientras estamos comprobando su sesión. Consideramos parte del comportamiento correcto distinguir un fallo temporal de conexión de la necesidad real de volver a identificarse.
+
+#### Consecuencias y comprobación pendiente
+
+FE-2 incluirá arranque, renovación, concurrencia, limpieza de interceptores y coordinación con logout. Probaremos varias peticiones simultáneas, dos pestañas, un refresh rechazado y una respuesta que llegue después del cierre. Los rechazos de autenticación deben ocurrir antes de ejecutar la operación de negocio, evitando efectos duplicados al reintentar.
+
+### D4. Almacenamiento del access token
+
+#### Decisión
+
+Mantendremos el access únicamente en memoria, con una única fuente de verdad para el estado de autenticación. `AuthContext` expondrá el usuario público, el estado de sesión y las acciones necesarias.
+
+No persistiremos access ni refresh en `localStorage`, `sessionStorage` o IndexedDB. El refresh se entregará exclusivamente mediante cookie `HttpOnly`, nunca en el cuerpo JSON del login o de la renovación.
+
+#### Por qué la hemos elegido
+
+Hemos elegido memoria para reducir la persistencia de credenciales accesibles a JavaScript y evitar que el access quede almacenado después de terminar su uso. Hemos aceptado que desaparezca al recargar porque el flujo de recuperación de sesión de D3 resuelve ese comportamiento.
+
+No consideramos que esta decisión nos haga inmunes a XSS. Sabemos que un script malicioso activo puede interferir con las peticiones o actuar en nombre del usuario. Por eso hemos combinado el almacenamiento con prevención de XSS, cabeceras, expiración y revocación. También queremos que el frontend utilice el rol para presentar la navegación, sin convertir ese estado en la autoridad que concede permisos.
+
+#### Consecuencias y comprobación pendiente
+
+Comprobaremos que no se escriben tokens en almacenamiento persistente, registros o URLs. La limpieza de sesión eliminará el access, el usuario y los datos privados mantenidos en memoria. Una recarga deberá recuperar la sesión sin almacenar el access en disco.
+
+### D5. Protección frente a CSRF
+
+#### Decisión
+
+Utilizaremos un **synchronizer token**: un token CSRF aleatorio asociado a `AuthSession`, entregado por JSON y enviado en `X-CSRF-Token` cuando se renueve o cierre la sesión.
+
+El login correcto devolverá el CSRF junto al access y al usuario público. Después de una recarga, `GET /api/auth/csrf` recuperará el CSRF de una sesión existente mediante la cookie. Este endpoint no exigirá access, no rotará credenciales y responderá con `Cache-Control: no-store`. El CSRF se mantendrá estable durante esa sesión.
+
+`POST /api/auth/refresh` y `POST /api/auth/logout` exigirán origen permitido. Antes de modificar una sesión activa comprobada mediante la cookie, validarán también el CSRF de esa sesión. D10 define la excepción idempotente del logout cuando no hay sesión activa que cerrar.
+
+El login exigirá JSON, la cabecera obligatoria `X-Cuidalia-Client: web` y un `Origin` permitido. Rechazará origen ausente, `null` o ajeno. Compararemos el origen con el origen público configurado del frontend, no con el `Host` interno de Express detrás del proxy.
+
+Las rutas de negocio se autenticarán exclusivamente con bearer. No aceptarán automáticamente la cookie de refresh como alternativa al access, y los métodos GET no producirán cambios de negocio.
+
+#### Por qué la hemos elegido
+
+Hemos elegido un token sincronizado porque ya vamos a persistir sesiones y podemos vincular la comprobación a ese estado. Queremos una defensa cuyo funcionamiento podamos seguir desde el frontend hasta el servidor y probar de forma explícita.
+
+Hemos considerado double-submit, pero no necesitamos introducir otra cookie legible por JavaScript para este flujo. Si cambiáramos a ese patrón, utilizaríamos una variante firmada y ligada a la sesión. Hemos protegido también el login para no dejar una entrada distinta fuera del diseño. No tratamos la cabecera personalizada como un secreto ni consideramos suficientes por sí solos `SameSite` o las cabeceras CORS.
+
+#### Consecuencias y comprobación pendiente
+
+BE-7 incluirá emisión, recuperación y validación del CSRF, además de la defensa del login. Las pruebas reproducirán las cabeceras requeridas y comprobarán tokens ausentes, incorrectos o de otra sesión. La recuperación inicial no debe introducir una dependencia circular que exija access para obtener el CSRF necesario para renovarlo.
+
+### D6. CORS, cookies y topología de despliegue
+
+#### Decisión
+
+Utilizaremos rutas relativas `/api/…` y mantendremos frontend y API bajo el mismo origen visto por el navegador, tanto en desarrollo como en producción. El proxy de Vite ya cubre desarrollo; en producción comprobaremos que el origen público de Vercel reenvía `/api` a Render por HTTPS. El proxy de Vite no se aplica automáticamente al despliegue.
+
+La cookie de refresh tendrá:
+
+| Atributo   | Configuración                                                             |
+| ---------- | ------------------------------------------------------------------------- |
+| `HttpOnly` | Activado.                                                                 |
+| `Secure`   | Activado en producción con HTTPS configuración local compatible con HTTP. |
+| `SameSite` | `Lax`.                                                                    |
+| `Path`     | `/api/auth`.                                                              |
+| `Domain`   | Omitido.                                                                  |
+| Caducidad  | Como máximo, la fecha de expiración absoluta de la sesión.                |
+
+El MVP no necesita CORS para este flujo. Una futura separación de orígenes exigiría una nueva decisión antes de habilitar una allowlist exacta por entorno, credenciales y las cabeceras necesarias; nunca se usaría `*` ni se reflejaría cualquier origen recibido.
+
+El acceso directo desde un frontend `*.vercel.app` a una API `*.onrender.com` es entre sitios distintos y no encaja con esta cookie `Lax`. Mantener ese acceso obligaría a revisar la decisión, las cookies de terceros y su funcionamiento real.
+
+#### Por qué la hemos elegido
+
+Hemos elegido un mismo origen porque queremos reducir diferencias entre desarrollo y producción y simplificar la configuración de cookies. Hemos aprovechado el proxy existente para conservar un contrato estable de URLs, pero hemos hecho explícito el trabajo de producción para no dar por resuelto un comportamiento que todavía debe configurarse.
+
+Hemos preferido esta topología a depender de cookies entre sitios distintos porque queremos un flujo predecible en los navegadores de la demo. Si necesitamos CORS, lo limitaremos a nuestros orígenes. Entendemos que CORS controla el acceso del navegador a respuestas y no sustituye la autenticación, la autorización ni la protección CSRF.
+
+#### Consecuencias y comprobación pendiente
+
+Al inicio del Sprint 2, Alejandro y el equipo validarán el proxy de producción como tarea explícita de #102. En un navegador real y con HTTPS verificarán el origen público de `/api`, la transmisión de las cabeceras requeridas y la emisión, rotación y eliminación de la cookie `HttpOnly`, `Secure`, `SameSite=Lax` y `Path=/api/auth`. La evidencia final de login, recarga, refresh y logout se completará cuando estén disponibles esos endpoints. Supertest no sustituye esta comprobación.
+
+### D7. Limitación de intentos de login
+
+#### Decisión
+
+Aplicaremos controles temporales independientes con valores iniciales que deberán probarse:
+
+| Control                        | Umbral inicial                           |
+| ------------------------------ | ---------------------------------------- |
+| Email normalizado              | 10 fallos en 15 minutos.                 |
+| IP                             | 50 solicitudes de login en 15 minutos.   |
+| Respuesta al superar un límite | `429`, mensaje genérico y `Retry-After`. |
+
+El control por email se aplicará tanto a identificadores existentes como inexistentes. No utilizaremos únicamente una clave combinada `IP:email` ni bloqueos permanentes.
+
+Conservaremos un tratamiento adecuado de IPv6 y configuraremos `trust proxy` según los proxies reales. Para una única instancia de demo, podremos utilizar contadores en memoria, documentando su reinicio con el proceso. Varias instancias requerirían un almacén compartido.
+
+#### Por qué la hemos elegido
+
+Hemos elegido separar cuenta e IP porque queremos limitar tanto los ataques a una cuenta desde varias direcciones como los intentos dirigidos a muchas cuentas desde una misma dirección. Hemos optado por bloqueos temporales para reducir el abuso sin crear un bloqueo permanente que otra persona pueda provocar.
+
+Hemos fijado umbrales iniciales moderados porque varios miembros del equipo podemos compartir la IP del instituto. Queremos ajustar los límites con esa situación real, no copiarlos sin comprobarlos. Hemos mantenido la solución de demo sencilla y no hemos añadido Redis únicamente para RF-01.
+
+#### Consecuencias y comprobación pendiente
+
+Probaremos `429`, recuperación tras la ventana, mensajes uniformes y varias cuentas desde una misma IP. Verificaremos que la configuración del proxy no agrupa incorrectamente a todos los usuarios ni permite suplantar su IP mediante cabeceras no confiables.
+
+### D8. Modelo mínimo de User y contraseñas
+
+#### Decisión
+
+Utilizaremos identificadores en inglés y conservaremos los valores funcionales de rol establecidos en el proyecto:
+
+| Campo                    | Función                             |
+| ------------------------ | ----------------------------------- |
+| `_id`                    | Identificador del usuario.          |
+| `name`                   | Nombre mostrado.                    |
+| `email`                  | Identificador de login normalizado. |
+| `passwordHash`           | Hash de contraseña.                 |
+| `role`                   | Enum `coordinador` o `cuidador`.    |
+| `companyId`              | Empresa asignada por el servidor.   |
+| `isActive`               | Estado de acceso de la cuenta.      |
+| `createdAt`, `updatedAt` | Fechas de creación y modificación.  |
+
+El email será globalmente único y se normalizará de forma consistente en seeds y login. Pospondremos `phone` y los campos de `caregiverProfile` hasta que una funcionalidad los necesite.
+
+Mantendremos bcrypt, con coste inicial 12 sujeto a medición. Rechazaremos contraseñas que excedan 72 bytes UTF-8 sin truncarlas y no aplicaremos `trim`, minúsculas ni otras transformaciones a la contraseña. La creación del hash tendrá una única responsabilidad clara.
+
+Construiremos un objeto público explícito para las respuestas. No devolveremos el documento de usuario completo ni hashes, refresh o metadatos internos. Las sesiones permanecerán separadas en `AuthSession`.
+
+#### Por qué la hemos elegido
+
+Hemos elegido un modelo pequeño porque queremos cubrir la autenticación sin anticipar perfiles y pantallas que no forman parte de RF-01. Hemos incluido empresa y estado activo porque nos permiten aplicar las reglas de acceso y rechazar una cuenta desactivada sin borrar sus relaciones.
+
+Hemos elegido email único global porque nuestro formulario identifica a la persona con email y contraseña y no incluye selección de empresa. Hemos mantenido bcrypt por coherencia con la propuesta técnica, teniendo en cuenta sus límites y midiendo su coste. Hemos separado las sesiones porque una cuenta puede utilizarse desde varios navegadores y su ciclo de vida es diferente al de sus credenciales temporales.
+
+#### Consecuencias y comprobación pendiente
+
+`unique: true` declara un índice, no un validador de Mongoose. Probaremos duplicados con el índice ya creado, verificación correcta del hash, cuenta inactiva y ausencia de campos privados en respuestas. Los datos serán ficticios. Los campos públicos conservarán los mismos nombres en API, frontend y fixtures.
+
+### D9. Empresa de demostración y pertenencia de recursos
+
+#### Decisión
+
+La demo representará una sola empresa, identificada de forma estable mediante `companyId`. El servidor asignará esa pertenencia en los datos iniciales. No implementaremos altas de empresas, selector de empresa ni administración multiempresa.
+
+El coordinador accederá a recursos de su empresa. El cuidador accederá a los recursos de su empresa que, además, estén asignados a su usuario o dirigidos a él. El backend obtendrá identidad, rol y empresa del usuario autenticado no aceptará que el cliente determine su pertenencia.
+
+Las consultas y modificaciones incorporarán las restricciones pertinentes. Una operación prohibida para el rol responderá `403`. Cuando el rol permite operar sobre ese tipo de recurso, un recurso ajeno y uno inexistente devolverán el mismo `404`, tanto en lectura como en modificación por identificador. Se devuelve `409` por un estado incompatible solo después de comprobar la pertenencia. Esto se aplica a la consulta y a la aceptación de propuestas en #107.
+
+#### Por qué la hemos elegido
+
+Hemos elegido una empresa porque queremos mantener la demo centrada en el recorrido de sustitución. Hemos conservado `companyId` explícito porque nos ayuda a expresar el ámbito de coordinación desde el principio y a evitar consultas que mezclen datos sin comprobar pertenencia.
+
+Queremos distinguir dos preguntas: qué operación permite el rol y sobre qué recurso concreto puede actuar esa persona. Hemos elegido comprobar ambas en el servidor porque ocultar botones o filtrar resultados en React no protege los datos de la API. Podemos utilizar otra empresa únicamente en fixtures para comprobar el aislamiento sin desarrollar un producto multiempresa.
+
+#### Consecuencias y comprobación pendiente
+
+Las pruebas incluirán dos cuidadores de la misma empresa y recursos que no puedan consultar entre sí. También comprobaremos que coordinación no cruza el límite de empresa. Aplicaremos las restricciones a lecturas y modificaciones cuando se incorporen los endpoints de cada requisito.
+
+### D10. Cierre de sesión y revocación
+
+#### Decisión
+
+`POST /api/auth/logout` validará su protección CSRF y revocará la sesión en MongoDB. Después eliminará la cookie con el mismo nombre y alcance y devolverá `204 No Content`.
+
+El middleware de autenticación comprobará en cada petición protegida:
+
+1. Firma, algoritmo y claims obligatorios del access. Comprobará `exp` por separado según la precedencia de D11.
+2. Existencia, vigencia y ausencia de revocación de la sesión `sid`.
+3. Correspondencia entre la sesión y el usuario `sub`.
+4. Existencia y estado activo del usuario.
+5. Autorización actual por rol y pertenencia antes de la operación.
+
+Así, las peticiones posteriores a una revocación confirmada rechazarán los access de esa sesión. No mantendremos además una blocklist individual de cada access.
+
+El logout no exigirá un access vigente. Con origen permitido y sin sesión activa identificable, limpiará la cookie y devolverá `204`, sin distinguir entre cookie ausente, desconocida o vinculada a una sesión ya cerrada, caducada o eliminada. Si la cookie identifica una sesión activa, exigirá el CSRF de esa sesión; si falla, devolverá `403` sin revocar ni borrar la cookie. Un origen no permitido siempre se rechaza.
+
+#### Por qué la hemos elegido
+
+Hemos elegido revocar en el servidor porque queremos que cerrar sesión signifique que sus credenciales dejan de dar acceso a la API. Borrar únicamente la cookie no invalida una copia que otra persona conserve, y revocar solo el refresh tampoco elimina la validez criptográfica de un access ya emitido.
+
+Hemos elegido comprobar `sid` porque la sesión ya existe para controlar la renovación. Consideramos asumible la consulta adicional y preferimos una regla que podamos demostrar: tras revocar una sesión, sus credenciales anteriores se rechazan. Hemos evitado una segunda lista de access revocados porque duplicaría el mecanismo de control.
+
+#### Consecuencias y comprobación pendiente
+
+FE-4 limpiará access, usuario y datos privados, y evitará que un refresh tardío restaure el estado. Si falla la comunicación, no presentaremos la revocación remota como confirmada. Probaremos access y refresh antiguos después del logout, cierre repetido y cierre con access caducado.
+
+### D11. Validación y contrato de errores
+
+#### Decisión
+
+Validaremos cuerpos, parámetros y query strings en el backend mediante Zod. En el frontend utilizaremos React Hook Form con Zod para facilitar la entrada y mostrar errores.
+
+El login aceptará únicamente `email` y `password`, ambos strings y con tamaños limitados. Rechazaremos estructuras inesperadas y utilizaremos el resultado validado del esquema. Construiremos consultas con los campos permitidos, sin pasar objetos recibidos directamente a MongoDB.
+
+Mantendremos este contrato:
+
+| Situación                               | Respuesta                                        |
+| --------------------------------------- | ------------------------------------------------ |
+| Cuerpo, tipos o campos incorrectos      | `400` y errores de validación seguros.           |
+| Credenciales incorrectas                | `401 INVALID_CREDENTIALS` y mensaje genérico.    |
+| Sesión o credencial no válida           | `401` y código estable según la aclaración de D11. |
+| Operación prohibida para el rol         | `403`.                                           |
+| CSRF incorrecto                         | `403` con código distinguible para el cliente.   |
+| Recurso inexistente o ajeno por ID     | `404`, idéntico para ambos casos.                 |
+| Recurso autorizado en estado incompatible | `409`, después de comprobar pertenencia.     |
+| Límite de intentos superado             | `429`.                                           |
+| Fallo inesperado                        | Error controlado sin stack ni detalles internos. |
+
+El login mantendrá un mensaje uniforme para cuenta inexistente, contraseña incorrecta y cuenta desactivada. Evitaremos diferencias grandes de tiempo, incluyendo una comparación con un hash ficticio cuando no exista la cuenta. Los errores temporales de disponibilidad no se tratarán como credenciales inválidas.
+
+#### Por qué la hemos elegido
+
+Hemos elegido validar en ambos lados porque queremos ayudar al usuario sin depender de su navegador para proteger la API. Hemos utilizado la misma herramienta de esquemas para mantener criterios comprensibles, pero hemos evitado crear un paquete compartido o reorganizar el proyecto solo por dos campos.
+
+Hemos definido los errores antes de integrar porque frontend y backend necesitan distinguir entrada incorrecta, sesión caducada, permiso insuficiente y fallo temporal. Queremos ofrecer mensajes útiles sin revelar qué cuentas existen ni detalles internos. También sabemos que validar el formato de un identificador no autoriza a consultar su recurso.
+
+#### Consecuencias y comprobación pendiente
+
+Utilizaremos `register` para inputs HTML normales cuando sea suficiente. Probaremos entradas malformadas, objetos donde se esperan strings y los errores definidos. Las políticas de creación de contraseñas no se aplicarán al login de forma que impidan utilizar credenciales válidas existentes.
+
+### D12. Helmet, cabeceras y CSP
+
+#### Decisión
+
+Aplicaremos Helmet en Express y configuraremos sus cabeceras según el entorno. Revisaremos protección frente a interpretación incorrecta de contenido, inserción en marcos y política de recursos.
+
+La CSP de la aplicación se enviará donde se sirve el HTML de React. Limitaremos scripts y conexiones a los orígenes necesarios, utilizaremos `object-src 'none'` y `frame-ancestors 'none'`, y ajustaremos imágenes, fuentes y estilos a los recursos reales.
+
+La configuración de desarrollo contemplará Vite y su recarga, sin debilitar la política de producción para hacer funcionar el entorno local.
+
+#### Por qué la hemos elegido
+
+Hemos elegido Helmet porque nos permite establecer una base consistente de cabeceras y revisar su configuración desde el inicio. Hemos tratado por separado la API y el documento HTML porque queremos proteger la página real que ejecuta el navegador una CSP enviada únicamente con respuestas JSON de Express no configura automáticamente una página alojada en otro servicio.
+
+Hemos preferido una política ajustada a nuestros recursos porque queremos detectar dependencias y permisos innecesarios. No consideramos Helmet una sustitución de la validación, autorización o prevención de XSS. Queremos comprobar tanto la presencia de las cabeceras como su efecto sobre la aplicación desplegada.
+
+#### Consecuencias y comprobación pendiente
+
+Probaremos el build de producción en navegador: login, recarga, refresh, logout y carga de recursos. Supertest verificará respuestas y cabeceras del servidor, pero complementaremos esa suite con una comprobación real de cookies, CORS y CSP.
+
+### Contrato mínimo de endpoints
+
+| Método y ruta            | Entrada o autenticación                                         | Resultado esperado                                          |
+| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------- |
+| `POST /api/auth/login`   | Email y contraseña JSON, cabecera de cliente y origen admitido. | `200` con access, usuario público y CSRF cookie de refresh. |
+| `GET /api/auth/csrf`     | Cookie verificable vinculada a una sesión activa; no requiere access. | `200` con CSRF existente y `no-store`; no rota ni revoca credenciales. |
+| `POST /api/auth/refresh` | Refresh en cookie, CSRF y origen permitido.                     | `200` con nuevo access refresh rotado mediante cookie.      |
+| `POST /api/auth/logout`  | Origen permitido y CSRF si la cookie identifica una sesión activa; no requiere access vigente. | `204` y eliminación de cookie tras revocar, o si no hay sesión que cerrar. |
+| `GET /api/auth/me`       | Access bearer y sesión válida.                                  | `200` con usuario público actual.                           |
+
+Las respuestas que contienen access o CSRF no se almacenarán en caché. Los identificadores y nombres de campos serán consistentes. El frontend utilizará las respuestas del servidor para presentar la navegación los permisos seguirán comprobándose en cada operación protegida.
+
+### Dependencias y organización
+
+Añadiremos únicamente las dependencias necesarias para el diseño: las bibliotecas previstas de JWT, bcrypt, cookies, validación, limitación y cabeceras en el servidor; Axios, navegación y formularios en el cliente. No añadiremos `cors` al flujo de mismo origen del MVP.
+
+Comprobaremos versiones compatibles con Node.js 24 y con los paquetes existentes al implementar, y actualizaremos el lockfile de cada proyecto. No copiaremos versiones mayores antiguas del documento de reparto sin verificarlas.
+
+No añadiremos TanStack Query, date-fns o Lucide únicamente para implementar login. Los scripts actuales ya utilizan las opciones nativas de Node para cargar el entorno y vigilar cambios RF-01 no justifica duplicarlas con dotenv o nodemon. Mantendremos JavaScript con módulos ES y los proyectos independientes `client/` y `server/`.
+
+### Criterios de comprobación pendientes
+
+La implementación deberá aportar evidencia de los siguientes comportamientos:
+
+- Login válido para ambos roles y navegación correspondiente.
+- Credenciales incorrectas con respuesta genérica.
+- Rechazo de tokens con firma, algoritmo, emisor, destinatario o expiración incorrectos.
+- Rechazo de sesión revocada, caducada o no correspondiente al usuario.
+- `403` para operaciones de otro rol.
+- Aislamiento entre dos cuidadores y entre empresas en fixtures.
+- Recuperación de una sesión al recargar sin persistir el access.
+- Renovación correcta y rechazo de reutilización conforme a D1.
+- Concurrencia en una pestaña y coordinación entre pestañas.
+- Rechazo de access y refresh anteriores tras logout confirmado.
+- Logout repetido y logout con access caducado.
+- Rechazo de CSRF ausente, incorrecto o perteneciente a otra sesión.
+- Rechazo del login que incumpla origen, JSON o cabecera obligatoria.
+- Activación y recuperación de los límites de login.
+- Ausencia de contraseñas, hashes, secretos internos y refresh tokens en respuestas JSON access y CSRF únicamente en las respuestas del flujo de autenticación autorizado ninguna credencial en registros.
+- Funcionamiento real de cookies y cabeceras en el entorno de despliegue.
+
+Utilizaremos Vitest y Supertest para el servidor y Vitest con Testing Library para el cliente. Las comprobaciones emplearán datos ficticios y una base de pruebas aislada. La prueba de navegador complementará las suites y no se sustituirá por comprobar únicamente los encabezados HTTP.
+
+### Referencias técnicas
+
+Estas fuentes respaldan los mecanismos y sus limitaciones los tiempos, umbrales y elecciones concretas anteriores son decisiones de diseño de Cuidalia.
+
+- [Issue #102: RF-01](https://github.com/ifonlob/Cuidalia/issues/102).
+- [Propuesta técnica del proyecto](https://github.com/ifonlob/Cuidalia/blob/main/docs/propuesta/02-viabilidad-tecnica.md).
+- [Mapa de datos del MVP](https://github.com/ifonlob/Cuidalia/blob/main/docs/MAPA_DE_DATOS.md).
+- [OWASP: REST Security](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).
+- [OWASP: Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+- [RFC 9700: seguridad y rotación de refresh tokens](https://www.rfc-editor.org/rfc/rfc9700.html).
+- [jsonwebtoken: firma y verificación](https://github.com/auth0/node-jsonwebtoken).
+- [Node.js: generación criptográfica de valores aleatorios](https://nodejs.org/api/crypto.html).
+- [Axios: interceptores](https://axios-http.com/docs/interceptors).
+- [MDN: Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API).
+- [OWASP: HTML5 Security](https://cheatsheetseries.owasp.org/cheatsheets/HTML5_Security_Cheat_Sheet.html).
+- [OWASP: prevención de CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- [MDN: Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).
+- [MDN: CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS).
+- [OWASP: Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html).
+- [express-rate-limit: configuración](https://express-rate-limit.mintlify.app/reference/configuration).
+- [Express: aplicaciones detrás de proxies](https://expressjs.com/en/guide/behind-proxies/).
+- [OWASP: almacenamiento de contraseñas](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+- [Mongoose: validación e índices únicos](https://mongoosejs.com/docs/validation.html).
+- [MongoDB: índices TTL](https://www.mongodb.com/docs/manual/core/index-ttl/).
+- [OWASP: Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
+- [Zod: validación de datos](https://zod.dev/basics).
+- [React Hook Form: formularios y resolvers](https://react-hook-form.com/docs/useform).
+- [Helmet: cabeceras de seguridad](https://helmet.js.org/).
+- [MDN: Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP).
+
+**Ayuda de la IA:** analizó la issue, la documentación y el estado del repositorio contrastó los mecanismos de seguridad con documentación primaria comparó alternativas y redactó este registro a partir de las decisiones de diseño acordadas por el equipo.
+
+## Aclaración aprobada · #102 y #107 · Autorización y ciclo de sesión
+
+Esta entrada concreta D1–D3, D5–D6 y D9–D11 sin sustituir el diseño original. La elección de `404` para recursos ajenos evita que una persona con el rol correcto distinga un recurso ajeno de uno inexistente. Para la demo se mantienen el JWT de acceso y la sesión revocable en MongoDB, una sola empresa y `/api` bajo el mismo origen. Una segunda empresa se usa solo en pruebas de aislamiento.
+
+### Códigos `401` y precedencia (D11)
+
+El JSON de error conservará `status: "error"` y un `message` seguro, y añadirá un `code` estable. El cliente no interpretará el texto para decidir si debe renovar.
+
+| Código | Cuándo se devuelve |
+| --- | --- |
+| `INVALID_CREDENTIALS` | Login con contraseña incorrecta, cuenta inexistente o inactiva; mismo mensaje. |
+| `ACCESS_TOKEN_MISSING` | Falta la credencial bearer en una ruta protegida. |
+| `ACCESS_TOKEN_INVALID` | Bearer mal formado, firma, algoritmo o claims no válidos; también si no puede verificarse el vínculo entre sesión y usuario, incluida una sesión que ya no existe o un usuario que no está activo. |
+| `ACCESS_TOKEN_EXPIRED` | Firma y demás claims válidos, usuario y sesión vigentes, y solo ha caducado el access. |
+| `SESSION_EXPIRED` | Existe una sesión verificable que alcanzó su fecha de expiración. |
+| `SESSION_REVOKED` | Existe una sesión verificable, aún no caducada, que fue revocada. |
+| `REFRESH_TOKEN_INVALID` | Cookie ausente o inválida, huella desconocida o sesión asociada ya eliminada; misma respuesta genérica, sin revocar ninguna sesión. También se usa si el usuario asociado ya no está activo. |
+| `REFRESH_TOKEN_REUSED` | Una renovación protegida por origen y CSRF confirma el uso de una huella consumida en una sesión activa y la revoca. No revela identificadores ni datos de la sesión. |
+
+En bearer, se verifica primero criptográficamente el JWT y se validan todos sus claims obligatorios (`exp` debe ser válido como dato, aunque su vencimiento se evalúe al final). Nunca se consulta la sesión usando `sid` o `sub` de un JWT no verificado. Tras comprobar el vínculo sesión–usuario, se comprueba primero la caducidad absoluta de sesión, después su revocación y el estado activo del usuario, y solo entonces el vencimiento del access. Si expiraron sesión y access, la respuesta es `SESSION_EXPIRED` mientras la sesión aún exista. La limpieza TTL no es una comprobación de autorización. Un fallo de base de datos no se convierte en un `401`.
+
+### Pérdida de respuesta y concurrencia (D1, D3, D5 y D10)
+
+- **Rotación en MongoDB:** en una sola unidad atómica, y solo sobre la misma sesión no revocada, no caducada y con la huella vigente esperada, se marca esa huella como consumida y se registra la nueva. La revocación hace una transición atómica e irreversible sobre esa misma sesión. No hay *upsert*, reactivación ni comprobación previa seguida de una escritura incondicional. Si la revocación se confirma primero, la renovación no puede escribir; si la rotación se confirma primero, el logout revoca la misma sesión, y las credenciales recién emitidas tampoco sirven en peticiones posteriores a la revocación. La elección del modelo físico queda pendiente: una actualización condicional puede cubrir un solo documento; si el historial se separa, la unidad atómica deberá incluir las escrituras del historial y de la sesión, sin elegir ahora esa estructura.
+- **Rotación confirmada, respuesta perdida:** no hay periodo de gracia ni reenvío del refresh nuevo. Si una nueva petición de renovación con origen y CSRF válidos presenta la huella consumida, se revoca la sesión y se devuelve `401 REFRESH_TOKEN_REUSED`. Para no dejar bloqueados el arranque y el cierre tras perder esa respuesta, una huella consumida que aún pueda vincularse a una sesión activa solo permite identificarla para obtener su CSRF o cerrar sesión con los controles de D5/D10; no vuelve a ser válida para emitir un access. `GET /api/auth/csrf` no modifica el estado. Una huella desconocida no obtiene CSRF ni afecta a ninguna sesión.
+- **Cliente:** el fallo de red por sí solo no confirma una sesión inválida y no dispara otro refresh automático. Ante `REFRESH_TOKEN_REUSED`, el cliente elimina la sesión y los datos privados en memoria, vuelve al login y muestra «No se ha podido recuperar la sesión. Vuelve a iniciar sesión». Al iniciar el logout, deja de aceptar resultados y reintentos de la generación de sesión que está cerrando; descarta respuestas tardías aunque incluyan un access. La coordinación entre pestañas de D3 cubrirá también el cierre: las demás pestañas invalidarán esa generación y limpiarán el estado sin compartir credenciales. Un `Set-Cookie` tardío nunca podrá reactivar una sesión revocada. Si el servidor no confirma el logout, el cliente no lo presenta como revocación remota confirmada.
+
+### Comprobaciones añadidas
+
+- Con reloj controlado, tanto al emitir inicialmente como al renovar, el JWT nunca supera el límite de sesión. Renovar cuando queda un minuto produce un access con `exp` en ese minuto; el refresh nuevo y su cookie no prorrogan los siete días. En el límite ambos quedan rechazados aunque el TTL no haya borrado la sesión.
+- Probar `SESSION_EXPIRED` con un JWT de firma válida y ambos plazos agotados; un JWT no verificado no puede provocar una consulta por sus claims. El interceptor renueva solo ante `ACCESS_TOKEN_EXPIRED`; no lo hace con sesión expirada, revocada o con `403`.
+- Simular rotación confirmada con respuesta perdida, nueva presentación del refresh consumido, revocación y regreso al login. Probar también el caso tras recargar, con recuperación de CSRF, y verificar que una huella desconocida o huérfana no produce revocaciones.
+- Probar ambos órdenes de confirmación entre refresh y logout, incluido el cierre con la cookie anterior si la rotación ya ocurrió. Comprobar que ninguna respuesta tardía restaura la sesión en esa pestaña ni en otra. Probar logout repetido o sin sesión (`204`) y logout de sesión activa con CSRF ausente o inválido (`403`, sin cambios).
+- En #107, comparar cuerpo y estado de las respuestas para propuesta ajena e inexistente al consultar o aceptar por ID; ambas dan `404`, sin cambios en la propuesta ni en la visita. Una propuesta propia no pendiente devuelve `409` al intentar aceptarla.
+
+**Ayuda de la IA:** contrastó el contrato de diseño con la propuesta y las issues y documentó las decisiones aprobadas y sus pruebas previstas.

@@ -53,9 +53,9 @@ Siguiendo las observaciones del feedback recibido, se ha especificado el por qu�
 - **Backend:**
 
   - `Express`: Framework minimalista y flexible sobre Node.js para estructurar la API REST mediante middlewares, modularizando rutas y autenticación.
-  - `JSON Web Tokens (JWT)`: Implementa autenticación stateless segura para validar sesiones mediante tokens en cabeceras HTTP.
-  - `bcrypt`: Cifrado y hashing seguro de contraseñas de usuarios en base de datos.
-  - `CORS`: Configuración explícita de orígenes permitidos para la comunicación segura entre el cliente React y el servidor Express.
+  - `JSON Web Tokens (JWT)`: El access se envía en la cabecera `Authorization`. La autenticación mantiene estado: cada petición protegida comprueba una `AuthSession` revocable en MongoDB y el usuario asociado. La renovación usa un refresh opaco rotatorio en una cookie `HttpOnly`.
+  - `bcrypt`: Hash de contraseñas; nunca se guardan en texto claro.
+  - **Proxy `/api`:** El navegador utiliza el mismo origen en desarrollo y producción. No se requiere CORS para el MVP ni se depende de cookies de terceros. Véase [el contrato de RF-01](../DECISIONES.md).
 
 - **Base de datos (MongoDB Atlas + Mongoose):**
 

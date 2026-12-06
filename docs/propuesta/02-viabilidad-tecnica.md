@@ -96,12 +96,12 @@ Se utilizarán **Node.js y Express** para crear la API que conecta el frontend c
 |---|---|---|
 | **Express** | Definir rutas de la API, ejecutar middleware y devolver respuestas. | Es el marco previsto para construir el backend con Node.js. |
 | **Mongoose** | Definir modelos, validar documentos y consultar MongoDB. | Permite organizar el acceso a los datos mediante modelos. |
-| **dotenv** | Cargar variables de configuración desde el entorno. | Evita incluir claves y credenciales directamente en el código fuente. |
-| **cors** | Configurar qué orígenes pueden realizar peticiones al backend. | Permite controlar las solicitudes desde el frontend desplegado. CORS no sustituye a la autenticación ni a la autorización. |
+| **Node.js (`--env-file-if-exists`)** | Cargar configuración local desde el entorno. | El script actual ya cubre este uso sin `dotenv`; los secretos no se incluyen en el código fuente. |
+| **cors** *(no necesario para el MVP)* | Configurar qué orígenes pueden realizar peticiones si alguna vez se separan. | RF-01 usa el mismo origen visible al navegador. CORS no sustituye a la autenticación ni a la autorización. |
 | **helmet** | Añadir encabezados HTTP de seguridad. | Ayuda a aplicar medidas habituales de seguridad web. |
 | **express-rate-limit** | Limitar el número de peticiones en rutas sensibles, como el inicio de sesión. | Reduce el riesgo de abuso de determinados endpoints. |
 | **Zod** | Validar cuerpos, parámetros y consultas recibidos por la API. | Evita procesar datos con formatos incorrectos y permite devolver errores controlados. |
-| **nodemon** | Reiniciar el servidor de desarrollo cuando cambien los archivos. | Agiliza el trabajo en local (no es una dependencia necesaria en producción) |
+| **Node.js (`--watch`)** | Reiniciar el servidor de desarrollo cuando cambien los archivos. | El script actual ya lo hace sin `nodemon`. |
 | **cookie-parser** | Leer las cookies enviadas al servidor. | Será útil para gestionar el refresh token almacenado en una cookie. |
 | **jsonwebtoken** | Crear y verificar tokens JWT. | Permite implementar la autenticación prevista. |
 | **bcrypt** | Generar y comprobar hashes de contraseñas. | Las contraseñas no se almacenarán en texto claro. |
@@ -111,7 +111,7 @@ Se utilizarán **Node.js y Express** para crear la API que conecta el frontend c
 
 En el MVP se implementarán los roles de **coordinador** y **cuidador**, con permisos diferenciados comprobados mediante middleware en cada ruta protegida. El rol de familiar forma parte del diseño global y se habilitará cuando se desarrolle su interfaz en una iteración posterior.
 
-Se propone utilizar JWT, con un *access token* de duración corta y un *refresh token* guardado en una cookie `httpOnly`. Las contraseñas se almacenarán mediante hashes con bcrypt. La autorización se comprobará en el servidor, no solo ocultando opciones en el frontend. En el despliegue deberán configurarse adecuadamente las cookies y los secretos de la aplicación.
+RF-01 usa un JWT de acceso en memoria, válido hasta 15 minutos y nunca más allá de la expiración de la sesión, y un refresh opaco rotatorio en una cookie `HttpOnly`. La sesión `AuthSession` se conserva en MongoDB, caduca como máximo siete días después del login y es revocable. El servidor comprueba sesión, usuario activo, rol y pertenencia en las operaciones protegidas; la navegación de React no concede permisos. Las contraseñas se almacenan mediante hashes con bcrypt. El contrato de errores, renovación, CSRF y logout se especifica en [DECISIONES.md](../DECISIONES.md).
 
 #### Servicios externos
 
@@ -123,19 +123,17 @@ OpenRouteService se reserva para una posible ampliación cuyo objetivo sea estim
 
 ### Base de datos
 
-Se propone **MongoDB**, con Mongoose como ODM. El diseño inicial contempla cinco colecciones: `users`, `assistedPersons`, `visits`, `substitutionRequests` y `notifications`. Para el MVP se utilizarán principalmente usuarios, visitas y solicitudes de sustitución.Asimismo, los datos de familiares, tareas, fichaje y notificaciones se incorporarán solo cuando se implementen esas funciones, trabajando con datos ficticios y no se utilizarán datos personales o sanitarios reales para la demostración.
+Se propone **MongoDB**, con Mongoose como ODM. El MVP contempla usuarios, sesiones de autenticación (`AuthSession`), personas atendidas, visitas y solicitudes de sustitución. Hay una sola empresa de demo identificada mediante `companyId`; una segunda solo se representa en los datos de prueba para verificar el aislamiento. Los datos de familiares, tareas, fichaje y notificaciones se incorporarán solo si se desarrollan esas funciones. La demostración no utilizará datos personales o sanitarios reales. Véase el [mapa de datos del MVP](../MAPA_DE_DATOS.md).
 
 #### Colecciones: campos principales y relaciones
 
 **`users`**
 
-Almacena las cuentas de la aplicación en una colección común, diferenciadas por `rol`: `coordinador`, `cuidador` o `familiar`. Los campos previstos son:
+Almacena `_id`, `name`, `email` normalizado y único globalmente, `passwordHash`, `role` (`coordinador` o `cuidador`), `companyId`, `isActive`, `createdAt` y `updatedAt`. El teléfono, el perfil ampliado y el rol familiar quedan aplazados; `pushTokens` solo se incorporará si se añade Web Push.
 
-- `_id`, `nombre`, `email`, `passwordHash`, `rol` y `telefono`.
-- `perfilCuidador`, cuando corresponda, con experiencia, formación, capacidad para usar grúa, alergia a mascotas, medio de transporte y, si se necesita en una versión posterior, ubicación.
-- `pushTokens[]`, únicamente si se incorpora el sistema de notificaciones push.
+**`AuthSession`**
 
-La contraseña se guarda como hash, nunca en texto claro. Para el MVP solo deben añadirse los campos imprescindibles para autenticación, roles, disponibilidad y sustituciones.
+Un usuario puede tener varias sesiones. Cada sesión referencia a su usuario y conserva vigencia, revocación, el vínculo con CSRF y las huellas de refresh necesarias para la rotación y la detección de reutilización. El JWT referencia a la sesión con `sid`; el refresh no se guarda en claro. Véanse D1 y D8 en [DECISIONES.md](../DECISIONES.md).
 
 **`assistedPersons`**
 
@@ -161,12 +159,12 @@ Guardará avisos con destinatario (`destinatarioId`), tipo, mensaje, indicador d
 
 #### Esquema preliminar
 
+El esquema de autenticación refleja RF-01. Los estados de visitas y solicitudes son ilustrativos hasta que se acuerden en RF-03 y RF-05; no constituyen un contrato de API.
+
 ```text
 users
-  _id, nombre, email, passwordHash, rol, telefono
-  perfilCuidador: { experiencia, formacion[], puedeUsarGrua,
-                    alergiaMascotas, transporte }
-  pushTokens[]  (solo si se incorporan notificaciones push)
+  _id, name, email, passwordHash, role, companyId, isActive,
+  createdAt, updatedAt
 
 assistedPersons
   _id, nombre, direccion, ubicacion: { lat, lng }, dependencia,
@@ -203,6 +201,9 @@ notifications  (posterior al MVP)
 ### Infraestructura
 
 Se propone desplegar el frontend en Vercel, el backend en Render y la base de datos en MongoDB Atlas.
+
+En producción, el navegador llamará a `/api` en el mismo origen HTTPS que sirve React, con reenvío a Render. Se verificará la transmisión de las cabeceras y cookies al principio de RF-01 y, con el flujo disponible, el login, la recarga, la renovación y el cierre en un navegador real. No se cambiará a `SameSite=None` para conectar Vercel con Render desde el navegador.
+
 | Parte | Dónde se despliega | Condiciones del plan gratuito |
 |---|---|---|
 | **Frontend** | Vercel | Permite desplegar desde GitHub y automatizar nuevas versiones. Deben revisarse las condiciones y límites vigentes del plan elegido. |
@@ -229,7 +230,7 @@ El equipo ha identificado estas áreas de aprendizaje. Se separan las competenci
 | Tecnología o tema | Quién lo desconoce o debe reforzarlo | Qué hay que aprender exactamente | Cómo y cuándo se va a aprender | Tiempo estimado |
 |---|---|---|---|---:|
 | **Formularios seguros (React Hook Form + Zod)** | Irene, Dani, Alejandro y Pablo | Validar los datos introducidos y mostrar errores comprensibles. | Crear una pantalla de prueba durante la primera semana. | 5 h |
-| **Control de usuarios y permisos (JWT)** | Irene, Dani, Alejandro y Pablo | Controlar el acceso, verificar roles y proteger los datos para que cada usuario solo vea lo autorizado. | Implementarlo mientras se construye el inicio de sesión en el primer sprint. | 6 h |
+| **Control de usuarios y permisos (JWT)** | Irene, Dani, Alejandro y Pablo | Controlar el acceso, verificar roles y proteger los datos para que cada usuario solo vea lo autorizado. | Implementarlo durante RF-01 en el Sprint 2. | 6 h |
 | **React y construcción de pantallas** | Irene, Alejandro y Pablo. Dani apoyará la estructura inicial | Construir vistas y conectarlas con los datos. | Preparar una estructura base y adaptarla en la primera semana. | 8 h |
 | **Node.js y Express** | Irene, Dani, Alejandro y Pablo | Recibir solicitudes de la interfaz y responder mediante una API segura. | Programar en parejas al montar la base del proyecto en el primer sprint. | 6 h |
 | **MongoDB** | Irene, Dani, Alejandro y Pablo | Guardar, buscar y actualizar los datos básicos del recorrido de sustitución. | Diseñar los modelos y realizar una prueba conjunta durante la primera semana. | 5 h |
