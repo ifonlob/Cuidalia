@@ -466,3 +466,15 @@ Los detalles y las pruebas previstas quedan en [RF-01-CONTRATO-HTTP.md](RF-01-CO
 Compartimos la configuración, la verificación y la emisión del access entre BE-2, BE-3 y BE-4 para evitar duplicar la lógica criptográfica y no hacer que una subtarea dependa de que las otras estén terminadas. Mantenemos HS256 con `JWT_SECRET` en Base64 estándar y al menos 32 bytes aleatorios decodificados; el emisor y la audiencia son `cuidalia-api`. Al emitir, calculamos `exp` según D2 sin redondear al alza y no firmamos si la sesión ha vencido o si `exp` no es estrictamente posterior a `iat`. La verificación criptográfica y estructural no decide la caducidad efectiva: BE-3 aplica la precedencia del contrato HTTP.
 
 Fijamos HS256, `iss` y `aud` como `cuidalia-api` y el máximo de 900 segundos en una política interna común. Del entorno solo cargamos el secreto; las utilidades no aceptan cambios de política del llamador.
+
+## 2026-12-06 · #136 · RF-01 · Persistencia de `User` y `AuthSession`
+
+Pablo concentra los esquemas en `server/src/models/` y las operaciones concretas en `server/src/services/users.js` y `server/src/services/sessions.js`, sin repositorio genérico ni dependencia de Express. Las utilidades `normalizeEmail`, `isValidPasswordLength` y `verifyPassword` conservan exactamente la implementación de BE-2; `password.js` añade `hashPassword` con bcrypt coste 12 y rechazo de contraseñas de más de 72 bytes UTF-8 sin truncarlas.
+
+Las operaciones construyen documentos desde campos permitidos y devuelven objetos planos con proyección explícita. `createSession` devuelve `_id`, `userId` y el `expiresAt` exacto solicitado. `findSessionById` devuelve `revokedAt: null` cuando la sesión está activa, para que BE-3 lo distinga de una revocada. `findSessionByRefreshHash` devuelve `match: 'current' | 'consumed'` y oculta `csrfToken` salvo `includeCsrf: true`. `rotateRefreshToken` devuelve `rotated`, `rotation_limited` o `not_applied` con un motivo distinguible; `revokeSession` devuelve `revoked` o `not_revoked` con motivo. Los errores de MongoDB se propagan sin convertirlos en ausencias.
+
+Las pruebas de integración usan bases locales aisladas con prefijo `cuidalia_test_136_`, creadas y eliminadas solo por la suite. La URI base se toma de `MONGODB_TEST_URI` (por defecto `mongodb://127.0.0.1:27017`) y nunca de `MONGODB_URI`. El seed se ejecuta con `node --env-file-if-exists=.env src/seeds/run.js`, no añade scripts a `package.json` y es idempotente por email sin sobrescribir cuentas existentes.
+
+La integración con `feat/be-2` exigirá resolver el conflicto de los tres ficheros de utilidades: se conserva esta versión, idéntica en normalización y longitud y superconjunto en `password.js`. Con `feat/be-3` solo se comparten las firmas de `findSessionById` y `findUserById`.
+
+**Ayuda de la IA:** contrastó las firmas consumidas por BE-2 y BE-3, el mapa de datos y el contrato de persistencia; comparó embed/reference e índices y revisó las proyecciones y los límites de bcrypt.
