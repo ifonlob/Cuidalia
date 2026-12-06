@@ -64,8 +64,11 @@ server/
 │   ├── config/db.js           # Ciclo de vida de Mongoose y comprobación de salud
 │   ├── controllers/health.js  # Respuesta de GET /api/health
 │   ├── middlewares/           # 404 JSON y manejador central de errores
-│   ├── models/                # Modelos Mongoose (vacío por ahora)
-│   └── routes/health.js       # Ruta /api/health
+│   ├── models/                # Modelos User y AuthSession
+│   ├── routes/health.js       # Ruta /api/health
+│   ├── seeds/                 # Datos ficticios idempotentes
+│   ├── services/              # Operaciones de persistencia de usuarios y sesiones
+│   └── utils/                 # Normalización, contraseñas, JWT y cookies
 ├── tests/                     # Pruebas con Vitest y Supertest
 ├── eslint.config.js
 ├── .env.example
@@ -81,6 +84,17 @@ npm test
 
 `npm test` necesita MongoDB local activo en `127.0.0.1:27017`. La prueba conectada usa la base `cata_test`, separada de `cata`, y cierra la conexión al terminar. La prueba desconectada comprueba el `503` sin abrir conexión.
 
+Las pruebas de persistencia usan bases aisladas con prefijo `cuidalia_test_136_` y las eliminan al terminar. La URI base se puede cambiar con `MONGODB_TEST_URI` (por defecto `mongodb://127.0.0.1:27017`); la suite nunca usa `MONGODB_URI`.
+
+## Seed de demostración
+
+```bash
+cd server
+node --env-file-if-exists=.env src/seeds/run.js
+```
+
+Crea, solo si no existen, un coordinador activo, dos cuidadores activos de la misma empresa y un usuario inactivo, con datos y credenciales ficticias definidas en `src/seeds/demoUsers.js`. Es idempotente: repetirlo no duplica usuarios ni sobrescribe cuentas existentes. No se añade un script npm para no modificar `package.json` en esta issue.
+
 ## Arranque manual
 
 ```bash
@@ -92,4 +106,4 @@ Si falta `MONGODB_URI` o la conexión falla, el servidor muestra un mensaje clar
 
 ## Alcance
 
-Este servidor cubre la base del Sprint 1: conexión a MongoDB, salud, 404 y errores centralizados. La autenticación, los modelos, CORS, Helmet, rate limiting y el resto de funcionalidades se añadirán en issues posteriores. OpenRouteService queda fuera del MVP.
+Este servidor cubre la base del Sprint 1 y la capa de persistencia de RF-01: conexión a MongoDB, salud, 404, errores centralizados, modelos `User` y `AuthSession`, operaciones atómicas de sesión y seed. Los endpoints de autenticación, CORS, Helmet, rate limiting y el resto de funcionalidades se añadirán en issues posteriores. OpenRouteService queda fuera del MVP.
