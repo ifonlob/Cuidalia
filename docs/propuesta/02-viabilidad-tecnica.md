@@ -127,13 +127,7 @@ Se propone **MongoDB**, con Mongoose como ODM. El MVP contempla usuarios, sesion
 
 #### Colecciones: campos principales y relaciones
 
-**`users`**
-
-Almacena `_id`, `name`, `email` normalizado y único globalmente, `passwordHash`, `role` (`coordinador` o `cuidador`), `companyId`, `isActive`, `createdAt` y `updatedAt`. El teléfono, el perfil ampliado y el rol familiar quedan aplazados; `pushTokens` solo se incorporará si se añade Web Push.
-
-**`AuthSession`**
-
-Un usuario puede tener varias sesiones. Cada sesión referencia a su usuario y conserva vigencia, revocación, el vínculo con CSRF y las huellas de refresh necesarias para la rotación y la detección de reutilización. El JWT referencia a la sesión con `sid`; el refresh no se guarda en claro. Véanse D1 y D8 en [DECISIONES.md](../DECISIONES.md).
+**`User` y `AuthSession`**: los [modelos de RF-01](../MAPA_DE_DATOS.md#modelos-de-rf-01) definen esquema e índices; el [contrato interno de persistencia](../RF-01-PERSISTENCIA.md) define operaciones, atomicidad y pruebas. El teléfono, el perfil ampliado y el rol familiar quedan aplazados.
 
 **`assistedPersons`**
 
@@ -159,13 +153,9 @@ Guardará avisos con destinatario (`destinatarioId`), tipo, mensaje, indicador d
 
 #### Esquema preliminar
 
-El esquema de autenticación refleja RF-01. Los estados de visitas y solicitudes son ilustrativos hasta que se acuerden en RF-03 y RF-05; no constituyen un contrato de API.
+Los estados de visitas y solicitudes son ilustrativos hasta que se acuerden en RF-03 y RF-05; no constituyen un contrato de API. Los modelos de autenticación se documentan en el mapa enlazado arriba.
 
 ```text
-users
-  _id, name, email, passwordHash, role, companyId, isActive,
-  createdAt, updatedAt
-
 assistedPersons
   _id, nombre, direccion, ubicacion: { lat, lng }, dependencia,
   movilidad, patologias[], alergias[], dieta,

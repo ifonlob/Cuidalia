@@ -2,13 +2,48 @@
 
 ## Entidades necesarias para el MVP
 
-- **User**: cuenta con `name`, `email` normalizado y único globalmente, `passwordHash`, `role` (`coordinador` o `cuidador`), `companyId`, `isActive` y fechas. El teléfono y el perfil ampliado se aplazan hasta que una funcionalidad los necesite.
-- **AuthSession**: sesión revocable de un `User`, identificada por el `sid` del JWT de acceso. Registra la vigencia absoluta, la revocación, el vínculo con el token CSRF y la trazabilidad de las huellas SHA-256 del refresh vigente y de los consumidos. No almacena los refresh en claro. La renovación y la revocación compiten sobre el mismo estado de sesión; el diseño físico del historial queda pendiente, sujeto a las garantías de [D1 y su aclaración](DECISIONES.md#pérdida-de-respuesta-y-concurrencia-d1-d3-d5-y-d10).
+- **User**: cuenta de `coordinador` o `cuidador`. El teléfono y el perfil ampliado se aplazan hasta que una funcionalidad los necesite.
+- **AuthSession**: sesión revocable de un `User`, identificada por `sid` en el JWT de acceso. Mantiene la huella vigente y el historial de huellas consumidas en un único documento.
 - **AssistedPerson**: persona atendida a la que corresponde un servicio. Puede tener muchas visitas. Para el MVP solo se guarda la información ficticia estrictamente necesaria para identificar el servicio.
 - **Visit**: servicio programado. Pertenece a una persona atendida y se asigna a un cuidador. Es la entidad consultada por el cuadrante y la comprobación de solapamientos horarios.
 - **SubstitutionRequest**: solicitud de sustitución asociada a una visita. La solicita un coordinador, propone un cuidador y registra la aceptación de ese cuidador. Mantiene el estado y la trazabilidad del proceso.
 
-## Relaciones y decisión preliminar
+## Modelos de RF-01
+
+Este apartado describe el esquema acordado, no modelos ya implementados. Véanse la [justificación](DECISIONES.md#persistencia-de-rf-01--102-y-122) y las [operaciones de persistencia](RF-01-PERSISTENCIA.md).
+
+### User
+
+| Campo | Tipo | Restricción o finalidad |
+| --- | --- | --- |
+| `_id` | `ObjectId` | Identificador único generado por MongoDB. |
+| `name` | `String` | Obligatorio, sin espacios sobrantes al principio ni al final. |
+| `email` | `String` | Obligatorio, usa `trim().toLowerCase()` e índice único global `{ email: 1 }`. |
+| `passwordHash` | `String` | Obligatorio, excluido de las consultas por defecto (`select: false`). Solo se selecciona expresamente en las operaciones que lo necesitan. |
+| `role` | `String` | Uno de `coordinador` o `cuidador`. |
+| `companyId` | `ObjectId` | Obligatorio. Pertenece a la empresa asignada por el servidor; no requiere un modelo de administración de empresas para el MVP. |
+| `isActive` | `Boolean` | Obligatorio, `true` por defecto. |
+| `createdAt`, `updatedAt` | `Date` | Gestionados automáticamente. |
+
+### AuthSession
+
+| Campo | Tipo | Restricción o finalidad |
+| --- | --- | --- |
+| `_id` | `ObjectId` | Identificador único generado por MongoDB. |
+| `userId` | `ObjectId` | Referencia obligatoria al `User` propietario. |
+| `currentRefreshHash` | `String` | Huella SHA-256 en hexadecimal del refresh vigente. No se almacena el refresh original. |
+| `consumedRefreshHashes` | `String[]` | Empieza vacío; conserva todas las huellas consumidas, hasta el límite de rotaciones acordado. |
+| `csrfToken` | `String` | CSRF estable y recuperable de la sesión. Excluido de las consultas ordinarias y de las respuestas no autorizadas. |
+| `expiresAt` | `Date` | Caducidad absoluta fijada al iniciar sesión; la rotación no la cambia. |
+| `revokedAt` | `Date` o `null` | `null` al crear la sesión; fecha irreversible al revocarla. |
+| `revocationReason` | `String` o `null` | `null` al crear la sesión; motivo interno `logout`, `refresh_reuse` o `rotation_limit` al revocarla. |
+| `createdAt`, `updatedAt` | `Date` | Gestionados automáticamente. |
+
+**Índices:** `_id` (nativo, búsqueda por `sid`), `userId` (sesiones de un usuario), `currentRefreshHash` (único, búsqueda de huella vigente), `consumedRefreshHashes` (multikey, búsqueda de huellas consumidas) y `expiresAt` (TTL con `expireAfterSeconds: 0`). La limpieza TTL no es inmediata: las operaciones siempre comprueban `expiresAt`. Una sesión revocada se conserva con sus huellas hasta que la elimine el TTL.
+
+No se almacena `status`. Una sesión está activa si `revokedAt` es `null` y `expiresAt > ahora`; está revocada si tiene `revokedAt` y caducada si `expiresAt <= ahora`. Las dos últimas condiciones pueden coexistir: se aplica la precedencia de [D11](DECISIONES.md#códigos-401-y-precedencia-d11). Si el documento ya no existe, no se presupone que se pueda recuperar su último estado.
+
+## Relaciones del MVP
 
 | Relación                                         | Cardinalidad                                   | Decisión                                                               | Consulta que la justifica                                                                      |
 | ------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -28,6 +63,8 @@
 - **Familiar:** fuera del MVP no habilitar rol, endpoints ni acceso a datos en esta versión.
 
 El MVP representa **una sola empresa de demostración** identificada mediante un `companyId` estable asignado por el servidor. No hay alta de empresas, selector ni administración multiempresa. Solo los datos de prueba pueden representar una segunda empresa para comprobar el aislamiento.
+
+Usuario, empresa y sesión usan `ObjectId` en MongoDB y se representan como strings cuando se exponen por HTTP o en claims. `sub` identifica al usuario y `sid` a la sesión. Esto no hace que `companyId` sea un claim ni obliga a incluirlo en el objeto público del usuario.
 
 El backend obtiene identidad, rol y `companyId` del usuario autenticado y establece el ámbito de las lecturas y escrituras de visitas, personas atendidas y solicitudes; no acepta un ámbito decidido por el cliente. Cada issue de dominio concretará cómo se obtiene ese ámbito en sus consultas y relaciones. Para operaciones por ID, un recurso ajeno y uno inexistente devuelven el mismo `404`; solo se comprueba un conflicto de estado (`409`) sobre recursos autorizados. Véase [D9 y D11](DECISIONES.md).
 

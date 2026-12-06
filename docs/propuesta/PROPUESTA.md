@@ -215,15 +215,7 @@ Se utilizará MongoDB como base de datos documental y Mongoose para definir mode
 
 #### Colecciones principales
 
-**`users`** almacena las cuentas de `coordinador` y `cuidador` con email normalizado y único globalmente. Los campos ampliados del perfil se añadirán solo cuando los necesite una funcionalidad.
-
-```text
-users
-  _id, name, email, passwordHash, role, companyId, isActive,
-  createdAt, updatedAt
-```
-
-**`AuthSession`** registra por separado las sesiones de cada usuario: vigencia, revocación, vínculo con CSRF y huellas del refresh necesarias para detectar reutilización. Un usuario puede tener varias sesiones y el access identifica la suya mediante `sid`.
+**`User` y `AuthSession`** se definen en los [modelos de RF-01](../MAPA_DE_DATOS.md#modelos-de-rf-01). El [contrato interno](../RF-01-PERSISTENCIA.md) describe sus operaciones sin ampliar el alcance del MVP.
 
 **`assistedPersons`** representa a las personas atendidas y contiene solo los datos necesarios para la función correspondiente. Los datos de salud, medicación y dependencia se consideran especialmente sensibles y no se utilizarán datos reales en la demo académica.
 

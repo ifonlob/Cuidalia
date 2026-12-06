@@ -63,7 +63,7 @@ Hemos elegido guardar sesiones porque queremos poder revocarlas, detectar reutil
 
 El modelo de sesión y la trazabilidad de rotaciones serán un entregable explícito de Pablo e Irene. Guardar únicamente el hash actual no permite prometer detección de reutilización de todos los refresh anteriores.
 
-La implementación elegirá una estructura que haga posible el consumo atómico sin introducir infraestructura innecesaria. Probaremos firma y claims inválidos, token caducado, renovación correcta, consumo concurrente y reutilización. No utilizaremos `decode` como comprobación de autenticidad.
+El [acuerdo de persistencia](#persistencia-de-rf-01--102-y-122) fija la estructura para el consumo atómico. Probaremos firma y claims inválidos, token caducado, renovación correcta, consumo concurrente y reutilización. No utilizaremos `decode` como comprobación de autenticidad.
 
 ### D2. Expiración y duración máxima
 
@@ -73,7 +73,7 @@ El access tendrá una duración de **hasta 15 minutos**: `exp = min(ahora + 15 m
 
 La rotación no reiniciará los siete días. La cookie tendrá como máximo el tiempo restante hasta la expiración de la sesión. El backend comprobará esa fecha tanto al renovar como al autorizar las peticiones protegidas.
 
-Un índice TTL podrá limpiar los documentos caducados, pero no sustituirá la comprobación de expiración en la aplicación.
+El índice TTL acordado en el [mapa de datos](MAPA_DE_DATOS.md#authsession) limpiará los documentos caducados, pero no sustituirá la comprobación de expiración en la aplicación.
 
 #### Por qué la hemos elegido
 
@@ -439,7 +439,7 @@ En bearer, se verifica primero criptográficamente el JWT y se validan todos sus
 
 ### Pérdida de respuesta y concurrencia (D1, D3, D5 y D10)
 
-- **Rotación en MongoDB:** en una sola unidad atómica, y solo sobre la misma sesión no revocada, no caducada y con la huella vigente esperada, se marca esa huella como consumida y se registra la nueva. La revocación hace una transición atómica e irreversible sobre esa misma sesión. No hay *upsert*, reactivación ni comprobación previa seguida de una escritura incondicional. Si la revocación se confirma primero, la renovación no puede escribir; si la rotación se confirma primero, el logout revoca la misma sesión, y las credenciales recién emitidas tampoco sirven en peticiones posteriores a la revocación. La elección del modelo físico queda pendiente: una actualización condicional puede cubrir un solo documento; si el historial se separa, la unidad atómica deberá incluir las escrituras del historial y de la sesión, sin elegir ahora esa estructura.
+- **Rotación en MongoDB:** en una sola actualización condicional, y solo sobre la misma sesión no revocada, no caducada, con la huella vigente esperada y por debajo del límite, se marca esa huella como consumida y se registra la nueva. La revocación hace una transición atómica e irreversible sobre esa misma sesión. No hay *upsert*, reactivación ni comprobación previa seguida de una escritura incondicional. Si la revocación se confirma primero, la renovación no puede escribir; si la rotación se confirma primero, el logout revoca la misma sesión, y las credenciales recién emitidas tampoco sirven en peticiones posteriores a la revocación. El [acuerdo de persistencia](#persistencia-de-rf-01--102-y-122) fija el historial incrustado y su límite.
 - **Rotación confirmada, respuesta perdida:** no hay periodo de gracia ni reenvío del refresh nuevo. Si una nueva petición de renovación con origen y CSRF válidos presenta la huella consumida, se revoca la sesión y se devuelve `401 REFRESH_TOKEN_REUSED`. Para no dejar bloqueados el arranque y el cierre tras perder esa respuesta, una huella consumida que aún pueda vincularse a una sesión activa solo permite identificarla para obtener su CSRF o cerrar sesión con los controles de D5/D10; no vuelve a ser válida para emitir un access. `GET /api/auth/csrf` no modifica el estado. Una huella desconocida no obtiene CSRF ni afecta a ninguna sesión.
 - **Cliente:** el fallo de red por sí solo no confirma una sesión inválida y no dispara otro refresh automático. Ante `REFRESH_TOKEN_REUSED`, el cliente elimina la sesión y los datos privados en memoria, vuelve al login y muestra «No se ha podido recuperar la sesión. Vuelve a iniciar sesión». Al iniciar el logout, deja de aceptar resultados y reintentos de la generación de sesión que está cerrando; descarta respuestas tardías aunque incluyan un access. La coordinación entre pestañas de D3 cubrirá también el cierre: las demás pestañas invalidarán esa generación y limpiarán el estado sin compartir credenciales. Un `Set-Cookie` tardío nunca podrá reactivar una sesión revocada. Si el servidor no confirma el logout, el cliente no lo presenta como revocación remota confirmada.
 
@@ -452,3 +452,17 @@ En bearer, se verifica primero criptográficamente el JWT y se validan todos sus
 - En #107, comparar cuerpo y estado de las respuestas para propuesta ajena e inexistente al consultar o aceptar por ID; ambas dan `404`, sin cambios en la propuesta ni en la visita. Una propuesta propia no pendiente devuelve `409` al intentar aceptarla.
 
 **Ayuda de la IA:** contrastó el contrato de diseño con la propuesta y las issues y documentó las decisiones aprobadas y sus pruebas previstas.
+
+## Persistencia de RF-01 · #102 y #122
+
+El equipo mantiene `User` mínimo y `AuthSession` separada de `User`: cada usuario puede tener varias sesiones con ciclos de vida independientes. Se usa `ObjectId` internamente y strings para identificadores en HTTP y en los claims `sub` y `sid`. El email se normaliza con `trim().toLowerCase()` sin reglas por proveedor. Es único globalmente porque el login no pide empresa. El hash de contraseña se genera explícitamente mediante una utilidad compartida, no en `pre('save')`, para evitar volver a aplicar bcrypt a un hash. Los detalles del esquema y las proyecciones están en el [mapa de datos](MAPA_DE_DATOS.md#modelos-de-rf-01).
+
+La huella SHA-256 vigente y las huellas consumidas se guardan en la misma `AuthSession`: esto permite cambiar ambas y comprobar la vigencia en una sola escritura condicional, sin una colección adicional ni transacciones entre documentos. El CSRF se guarda recuperable, estable durante la sesión y excluido por defecto, porque el arranque tras recargar necesita devolver el mismo valor por el flujo autorizado. El refresh original nunca se persiste.
+
+Se permiten exactamente **2.048 rotaciones exitosas** por sesión; emitir el refresh inicial no cuenta como rotación. La siguiente renovación válida que presenta la huella vigente revoca la sesión sin emitir otro access ni refresh. Tanto la comprobación del límite como la rotación o la revocación que corresponda se garantizan mediante escrituras condicionales atómicas. No se recorta el historial. El límite es configurable: 672 renovaciones representan una referencia de uso continuo cada quince minutos durante siete días, no un máximo real de peticiones. El margen cubre recargas y uso en varias pestañas sin permitir un historial ilimitado.
+
+Pablo se ocupa de esquemas, índices, seeds, operaciones atómicas y pruebas de persistencia. Irene se ocupa de validación, JWT/refresh, endpoints, autorización y traducción de los resultados a HTTP. Ambos acuerdan las utilidades criptográficas para evitar duplicidades. Véase el [contrato interno de persistencia](RF-01-PERSISTENCIA.md).
+
+**Pendiente con Dani:** cerrar el contrato HTTP, incluido el estado y código de error por límite de rotaciones y la política de limitación de peticiones a `refresh`. El límite del historial no es un *rate limit*. No se modifica la política de login de D7 ni se da por iniciada la implementación.
+
+**Ayuda de la IA:** consolidó los acuerdos aprobados, actualizó las referencias al diseño físico y separó el contrato interno de las decisiones HTTP pendientes.
