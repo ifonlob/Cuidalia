@@ -43,7 +43,7 @@ Irene genera el refresh con 32 bytes de aleatoriedad criptográfica y calcula la
 
 ### Resultados internos y fallos
 
-Ausencia de sesión, huella desconocida, caducidad, revocación, límite y conflicto de unicidad son resultados distinguibles. No se convierte indisponibilidad de MongoDB en ausencia, credenciales incorrectas ni expiración. No se registran secretos, credenciales, hashes ni errores sin filtrar que puedan contenerlos. Los resultados internos no son nuevos códigos HTTP: el estado y código públicos para `rotation_limit`, la respuesta del cliente en ese caso y la política de *rate limiting* de `refresh` quedan pendientes con Dani. No cambia el [contrato HTTP ya acordado](DECISIONES.md#contrato-mínimo-de-endpoints).
+Ausencia de sesión, huella desconocida, caducidad, revocación, límite y conflicto de unicidad son resultados distinguibles. No se convierte indisponibilidad de MongoDB en ausencia, credenciales incorrectas ni expiración. No se registran secretos, credenciales, hashes ni errores sin filtrar que puedan contenerlos. Los resultados internos no son códigos HTTP. Su traducción, incluida la de `rotation_limit`, el tratamiento del cliente y el orden de los controles de refresh se definen en el [contrato HTTP de RF-01](RF-01-CONTRATO-HTTP.md).
 
 ## Comprobaciones previstas
 

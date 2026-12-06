@@ -89,9 +89,9 @@ Las pruebas cubrirán los límites temporales y una renovación próxima al sép
 
 #### Decisión
 
-Centralizaremos las peticiones en una instancia Axios dedicada a la API de Cuidalia. En una petición protegida, solo `401` con `code: ACCESS_TOKEN_EXPIRED` permite renovar y reintentar la petición original **una sola vez**. Si otra petición ya renovó ese access, se reutiliza el nuevo access de la misma sesión en vez de iniciar otra rotación. La recuperación inicial tras recargar es independiente del interceptor.
+Centralizaremos las peticiones en una instancia Axios dedicada a la API de Cuidalia. En una petición protegida, solo `401` con `error.code: ACCESS_TOKEN_EXPIRED` permite renovar y reintentar la petición original **una sola vez**. Si otra petición ya renovó ese access, se reutiliza el nuevo access de la misma sesión en vez de iniciar otra rotación. La recuperación inicial tras recargar es independiente del interceptor.
 
-Las peticiones concurrentes de una pestaña compartirán la misma promesa de renovación. También coordinaremos la renovación entre pestañas utilizaremos un mecanismo de exclusión apropiado, como Web Locks, comprobado en los navegadores previstos.
+Las peticiones concurrentes de una pestaña compartirán la misma promesa de renovación. Coordinaremos entre pestañas las operaciones sobre la cookie compartida con Web Locks y notificaremos cambios de autenticación con BroadcastChannel, según el [contrato HTTP de RF-01](RF-01-CONTRATO-HTTP.md#cliente-y-coordinación).
 
 El arranque del frontend tendrá un estado `checking`. Tras recargar, recuperará el CSRF y solicitará un access antes de decidir si muestra la zona privada o el login.
 
@@ -131,9 +131,9 @@ Comprobaremos que no se escriben tokens en almacenamiento persistente, registros
 
 Utilizaremos un **synchronizer token**: un token CSRF aleatorio asociado a `AuthSession`, entregado por JSON y enviado en `X-CSRF-Token` cuando se renueve o cierre la sesión.
 
-El login correcto devolverá el CSRF junto al access y al usuario público. Después de una recarga, `GET /api/auth/csrf` recuperará el CSRF de una sesión existente mediante la cookie. Este endpoint no exigirá access, no rotará credenciales y responderá con `Cache-Control: no-store`. El CSRF se mantendrá estable durante esa sesión.
+El login correcto devolverá el CSRF y `sessionId` junto al access y al usuario público. Después de una recarga, `GET /api/auth/csrf` recuperará el CSRF y `sessionId` de una sesión activa mediante la cookie. Este endpoint no exigirá access, no rotará credenciales y responderá con `Cache-Control: no-store`. El CSRF se mantendrá estable durante esa sesión.
 
-`POST /api/auth/refresh` y `POST /api/auth/logout` exigirán origen permitido. Antes de modificar una sesión activa comprobada mediante la cookie, validarán también el CSRF de esa sesión. D10 define la excepción idempotente del logout cuando no hay sesión activa que cerrar.
+`POST /api/auth/refresh` y `POST /api/auth/logout` exigirán origen permitido. Antes de modificar una sesión activa comprobada mediante la cookie, validarán también el CSRF de esa sesión. D10 recoge el cierre idempotente cuando no hay sesión activa y el rechazo sin mutación cuando la cookie identifica otra sesión.
 
 El login exigirá JSON, la cabecera obligatoria `X-Cuidalia-Client: web` y un `Origin` permitido. Rechazará origen ausente, `null` o ajeno. Compararemos el origen con el origen público configurado del frontend, no con el `Host` interno de Express detrás del proxy.
 
@@ -263,7 +263,7 @@ Las pruebas incluirán dos cuidadores de la misma empresa y recursos que no pued
 
 #### Decisión
 
-`POST /api/auth/logout` validará su protección CSRF y revocará la sesión en MongoDB. Después eliminará la cookie con el mismo nombre y alcance y devolverá `204 No Content`.
+`POST /api/auth/logout` solo revocará la sesión activa indicada por el cliente si la cookie identifica esa misma sesión y los controles son válidos. Después eliminará la cookie con el mismo nombre y alcance y devolverá `204 No Content`.
 
 El middleware de autenticación comprobará en cada petición protegida:
 
@@ -275,7 +275,7 @@ El middleware de autenticación comprobará en cada petición protegida:
 
 Así, las peticiones posteriores a una revocación confirmada rechazarán los access de esa sesión. No mantendremos además una blocklist individual de cada access.
 
-El logout no exigirá un access vigente. Con origen permitido y sin sesión activa identificable, limpiará la cookie y devolverá `204`, sin distinguir entre cookie ausente, desconocida o vinculada a una sesión ya cerrada, caducada o eliminada. Si la cookie identifica una sesión activa, exigirá el CSRF de esa sesión; si falla, devolverá `403` sin revocar ni borrar la cookie. Un origen no permitido siempre se rechaza.
+El logout no exigirá un access vigente. Tras validar el origen y el cuerpo, con cookie ausente, desconocida o vinculada a una sesión ya cerrada, caducada o eliminada, limpiará la cookie y devolverá `204`. Si la cookie identifica otra sesión activa, devolverá `409 SESSION_MISMATCH` antes de validar su CSRF y no tocará ninguna sesión ni cookie. Solo si la sesión activa coincide se exige su CSRF; si falla, se devuelve `403` sin revocar ni borrar la cookie.
 
 #### Por qué la hemos elegido
 
@@ -306,6 +306,7 @@ Mantendremos este contrato:
 | CSRF incorrecto                         | `403` con código distinguible para el cliente.   |
 | Recurso inexistente o ajeno por ID     | `404`, idéntico para ambos casos.                 |
 | Recurso autorizado en estado incompatible | `409`, después de comprobar pertenencia.     |
+| Logout dirigido a otra sesión activa | `409 SESSION_MISMATCH`, sin mutación ni datos de la otra sesión. |
 | Límite de intentos superado             | `429`.                                           |
 | Fallo inesperado                        | Error controlado sin stack ni detalles internos. |
 
@@ -343,15 +344,7 @@ Probaremos el build de producción en navegador: login, recarga, refresh, logout
 
 ### Contrato mínimo de endpoints
 
-| Método y ruta            | Entrada o autenticación                                         | Resultado esperado                                          |
-| ------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------- |
-| `POST /api/auth/login`   | Email y contraseña JSON, cabecera de cliente y origen admitido. | `200` con access, usuario público y CSRF cookie de refresh. |
-| `GET /api/auth/csrf`     | Cookie verificable vinculada a una sesión activa; no requiere access. | `200` con CSRF existente y `no-store`; no rota ni revoca credenciales. |
-| `POST /api/auth/refresh` | Refresh en cookie, CSRF y origen permitido.                     | `200` con nuevo access refresh rotado mediante cookie.      |
-| `POST /api/auth/logout`  | Origen permitido y CSRF si la cookie identifica una sesión activa; no requiere access vigente. | `204` y eliminación de cookie tras revocar, o si no hay sesión que cerrar. |
-| `GET /api/auth/me`       | Access bearer y sesión válida.                                  | `200` con usuario público actual.                           |
-
-Las respuestas que contienen access o CSRF no se almacenarán en caché. Los identificadores y nombres de campos serán consistentes. El frontend utilizará las respuestas del servidor para presentar la navegación los permisos seguirán comprobándose en cada operación protegida.
+El [contrato HTTP de RF-01](RF-01-CONTRATO-HTTP.md#endpoints) es la referencia de rutas, peticiones, respuestas, cookies y pruebas de integración. El frontend utiliza las respuestas para presentar la navegación; los permisos se comprueban en el servidor antes de cada operación protegida.
 
 ### Dependencias y organización
 
@@ -422,25 +415,14 @@ Esta entrada concreta D1–D3, D5–D6 y D9–D11 sin sustituir el diseño origi
 
 ### Códigos `401` y precedencia (D11)
 
-El JSON de error conservará `status: "error"` y un `message` seguro, y añadirá un `code` estable. El cliente no interpretará el texto para decidir si debe renovar.
-
-| Código | Cuándo se devuelve |
-| --- | --- |
-| `INVALID_CREDENTIALS` | Login con contraseña incorrecta, cuenta inexistente o inactiva; mismo mensaje. |
-| `ACCESS_TOKEN_MISSING` | Falta la credencial bearer en una ruta protegida. |
-| `ACCESS_TOKEN_INVALID` | Bearer mal formado, firma, algoritmo o claims no válidos; también si no puede verificarse el vínculo entre sesión y usuario, incluida una sesión que ya no existe o un usuario que no está activo. |
-| `ACCESS_TOKEN_EXPIRED` | Firma y demás claims válidos, usuario y sesión vigentes, y solo ha caducado el access. |
-| `SESSION_EXPIRED` | Existe una sesión verificable que alcanzó su fecha de expiración. |
-| `SESSION_REVOKED` | Existe una sesión verificable, aún no caducada, que fue revocada. |
-| `REFRESH_TOKEN_INVALID` | Cookie ausente o inválida, huella desconocida o sesión asociada ya eliminada; misma respuesta genérica, sin revocar ninguna sesión. También se usa si el usuario asociado ya no está activo. |
-| `REFRESH_TOKEN_REUSED` | Una renovación protegida por origen y CSRF confirma el uso de una huella consumida en una sesión activa y la revoca. No revela identificadores ni datos de la sesión. |
+Adoptamos el [formato y los códigos del contrato HTTP](RF-01-CONTRATO-HTTP.md#errores-de-la-api). Este acuerdo sustituye el formato anterior con `status` en el JSON de error general; `/api/health` conserva su contrato particular. Distinguimos `ACCESS_TOKEN_INVALID`, para JWT inválido, de `SESSION_INVALID`, para una sesión o un usuario no válidos tras verificar el JWT, sin exponer cuál fue la causa interna.
 
 En bearer, se verifica primero criptográficamente el JWT y se validan todos sus claims obligatorios (`exp` debe ser válido como dato, aunque su vencimiento se evalúe al final). Nunca se consulta la sesión usando `sid` o `sub` de un JWT no verificado. Tras comprobar el vínculo sesión–usuario, se comprueba primero la caducidad absoluta de sesión, después su revocación y el estado activo del usuario, y solo entonces el vencimiento del access. Si expiraron sesión y access, la respuesta es `SESSION_EXPIRED` mientras la sesión aún exista. La limpieza TTL no es una comprobación de autorización. Un fallo de base de datos no se convierte en un `401`.
 
 ### Pérdida de respuesta y concurrencia (D1, D3, D5 y D10)
 
 - **Rotación en MongoDB:** en una sola actualización condicional, y solo sobre la misma sesión no revocada, no caducada, con la huella vigente esperada y por debajo del límite, se marca esa huella como consumida y se registra la nueva. La revocación hace una transición atómica e irreversible sobre esa misma sesión. No hay *upsert*, reactivación ni comprobación previa seguida de una escritura incondicional. Si la revocación se confirma primero, la renovación no puede escribir; si la rotación se confirma primero, el logout revoca la misma sesión, y las credenciales recién emitidas tampoco sirven en peticiones posteriores a la revocación. El [acuerdo de persistencia](#persistencia-de-rf-01--102-y-122) fija el historial incrustado y su límite.
-- **Rotación confirmada, respuesta perdida:** no hay periodo de gracia ni reenvío del refresh nuevo. Si una nueva petición de renovación con origen y CSRF válidos presenta la huella consumida, se revoca la sesión y se devuelve `401 REFRESH_TOKEN_REUSED`. Para no dejar bloqueados el arranque y el cierre tras perder esa respuesta, una huella consumida que aún pueda vincularse a una sesión activa solo permite identificarla para obtener su CSRF o cerrar sesión con los controles de D5/D10; no vuelve a ser válida para emitir un access. `GET /api/auth/csrf` no modifica el estado. Una huella desconocida no obtiene CSRF ni afecta a ninguna sesión.
+- **Rotación confirmada, respuesta perdida:** no hay periodo de gracia ni reenvío del refresh nuevo. Si una nueva petición de renovación supera los [controles de refresh](RF-01-CONTRATO-HTTP.md#orden-de-controles-de-refresh) y presenta la huella consumida, se revoca la sesión y se devuelve `401 REFRESH_TOKEN_REUSED`. Una huella consumida que aún pueda vincularse a una sesión activa permite recuperar el CSRF o cerrar sesión con los controles de D5/D10; no vuelve a ser válida para emitir un access. `GET /api/auth/csrf` no modifica el estado. Una huella desconocida no obtiene CSRF ni afecta a ninguna sesión.
 - **Cliente:** el fallo de red por sí solo no confirma una sesión inválida y no dispara otro refresh automático. Ante `REFRESH_TOKEN_REUSED`, el cliente elimina la sesión y los datos privados en memoria, vuelve al login y muestra «No se ha podido recuperar la sesión. Vuelve a iniciar sesión». Al iniciar el logout, deja de aceptar resultados y reintentos de la generación de sesión que está cerrando; descarta respuestas tardías aunque incluyan un access. La coordinación entre pestañas de D3 cubrirá también el cierre: las demás pestañas invalidarán esa generación y limpiarán el estado sin compartir credenciales. Un `Set-Cookie` tardío nunca podrá reactivar una sesión revocada. Si el servidor no confirma el logout, el cliente no lo presenta como revocación remota confirmada.
 
 ### Comprobaciones añadidas
@@ -463,6 +445,18 @@ Se permiten exactamente **2.048 rotaciones exitosas** por sesión; emitir el ref
 
 Pablo se ocupa de esquemas, índices, seeds, operaciones atómicas y pruebas de persistencia. Irene se ocupa de validación, JWT/refresh, endpoints, autorización y traducción de los resultados a HTTP. Ambos acuerdan las utilidades criptográficas para evitar duplicidades. Véase el [contrato interno de persistencia](RF-01-PERSISTENCIA.md).
 
-**Pendiente con Dani:** cerrar el contrato HTTP, incluido el estado y código de error por límite de rotaciones y la política de limitación de peticiones a `refresh`. El límite del historial no es un *rate limit*. No se modifica la política de login de D7 ni se da por iniciada la implementación.
+El límite del historial no es un *rate limit*. El [acuerdo HTTP](#contrato-http-de-rf-01--102) fija el código público y el orden de los controles de refresh sin modificar la política de login de D7 ni el modelo de persistencia.
 
 **Ayuda de la IA:** consolidó los acuerdos aprobados, actualizó las referencias al diseño físico y separó el contrato interno de las decisiones HTTP pendientes.
+
+## Contrato HTTP de RF-01 · #102
+
+Centralizamos Axios en `/api` bajo el mismo origen y definimos un usuario público explícito. Así evitamos que React dependa del host interno, de documentos Mongoose o de los claims del JWT para decidir permisos. Adoptamos `{ error: { code, message, details? } }`, salvo en `/api/health`, porque el estado ya está en HTTP y el cliente necesita un código estable, no interpretar mensajes. Separamos JWT inválido de sesión inválida verificada y mantenemos la precedencia de D11 para no renovar sesiones caducadas o revocadas.
+
+Mantenemos el `GET /csrf` de solo lectura para huella vigente o consumida de una sesión activa. Elegimos recuperar el CSRF también tras perder la respuesta de refresh para que el siguiente POST protegido pueda confirmar la reutilización. Limitamos por IP antes de buscar la sesión y contamos contra su cuota solo después de comprobar CSRF: protegemos el backend sin permitir que una petición con CSRF inválido agote la cuota de otra sesión. Un `429` no rota ni revoca. Reservamos `SESSION_ROTATION_LIMIT_REACHED` para la revocación confirmada por el límite absoluto de rotaciones.
+
+Vinculamos el cierre pendiente a `sessionId` y exigimos que coincida con la sesión de la cookie. Si no coincide y esa sesión está activa, devolvemos `409 SESSION_MISMATCH` antes de CSRF, sin revocar ni modificar la cookie: un `204` podría interpretarse como una revocación confirmada que no podemos garantizar. El cliente descarta solo el cierre antiguo y vuelve a comprobar la sesión actual. Serializamos las operaciones sobre la cookie con Web Locks y notificamos cambios con BroadcastChannel para que dos pestañas no confundan una rotación estricta con una reutilización ni sobrescriban la cookie tras un cambio de cuenta. Documentamos la incompatibilidad en navegadores sin estas capacidades, en vez de renovar sin coordinación.
+
+Los detalles y las pruebas previstas quedan en [RF-01-CONTRATO-HTTP.md](RF-01-CONTRATO-HTTP.md). No damos por implementados los endpoints ni por validado el proxy de producción.
+
+**Ayuda de la IA:** contrastó el contrato de Dani con la persistencia y documentó las decisiones confirmadas en las rondas de revisión.
