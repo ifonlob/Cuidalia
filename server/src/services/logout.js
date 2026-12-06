@@ -20,3 +20,26 @@ export async function identifyLogoutSession({ sessionId, refreshToken }, findSes
   if (String(session._id).toLowerCase() !== sessionId.toLowerCase()) return { kind: 'mismatch' }
   return { kind: 'active', session }
 }
+
+export function createLogout({ findSessionByRefreshHash, revokeSession, validateCsrf }) {
+  return async function logout(input) {
+    const identified = await identifyLogoutSession(input, findSessionByRefreshHash)
+    if (identified.kind === 'inactive') return { kind: 'done' }
+    if (identified.kind === 'mismatch') return identified
+
+    const { session } = identified
+    if (typeof session.csrfToken !== 'string' || session.csrfToken.length === 0) {
+      throw new Error('CSRF de sesión inconsistente.')
+    }
+    if (await validateCsrf(input.csrfToken, session.csrfToken) !== true) return { kind: 'csrf_invalid' }
+
+    const revoked = await revokeSession(session._id, 'logout')
+    if (revoked === true) return { kind: 'done' }
+    if (revoked !== false) throw new Error('Resultado de revocación inconsistente.')
+
+    const current = await identifyLogoutSession(input, findSessionByRefreshHash)
+    if (current.kind === 'inactive') return { kind: 'done' }
+    if (current.kind === 'mismatch') return current
+    throw new Error('No se pudo confirmar el cierre de la sesión.')
+  }
+}
