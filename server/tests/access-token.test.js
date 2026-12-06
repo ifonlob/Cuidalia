@@ -37,13 +37,18 @@ it.each([
   expect(() => issueAccessToken({ userId, sessionId, expiresAt: new Date(deadline) }, config)).toThrow(RangeError)
 })
 
-it('emite exclusivamente con HS256 aunque el llamador indique otro algoritmo', () => {
-  const token = issueAccessToken({ userId, sessionId, expiresAt: new Date(now + 60_000) }, {
-    ...config, algorithm: 'HS384',
+it.each([
+  ['el máximo de 900 segundos', now + 1_000_000, iat + 900],
+  ['el vencimiento absoluto de la sesión', now + 60_399, iat + 60],
+])('mantiene la política fija y respeta %s con una configuración alternativa', (_case, deadline, exp) => {
+  const token = issueAccessToken({ userId, sessionId, expiresAt: new Date(deadline) }, {
+    ...config, algorithm: 'HS384', issuer: 'otro-emisor', audience: 'otra-audiencia', maxAccessLifetimeSeconds: 1800,
   })
 
-  expect(jwt.decode(token, { complete: true }).header.alg).toBe('HS256')
-  expect(verifyAccessToken(token, config)).toEqual({ sub: userId, sid: sessionId, exp: iat + 60 })
+  const { header, payload } = jwt.decode(token, { complete: true })
+  expect(header.alg).toBe('HS256')
+  expect(payload).toEqual({ sub: userId, sid: sessionId, iss: 'cuidalia-api', aud: 'cuidalia-api', iat, exp })
+  expect(verifyAccessToken(token, config)).toEqual({ sub: userId, sid: sessionId, exp })
 })
 
 it.each([

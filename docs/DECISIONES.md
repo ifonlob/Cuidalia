@@ -464,3 +464,5 @@ Los detalles y las pruebas previstas quedan en [RF-01-CONTRATO-HTTP.md](RF-01-CO
 ### Núcleo JWT compartido · #128
 
 Compartimos la configuración, la verificación y la emisión del access entre BE-2, BE-3 y BE-4 para evitar duplicar la lógica criptográfica y no hacer que una subtarea dependa de que las otras estén terminadas. Mantenemos HS256 con `JWT_SECRET` en Base64 estándar y al menos 32 bytes aleatorios decodificados; el emisor y la audiencia son `cuidalia-api`. Al emitir, calculamos `exp` según D2 sin redondear al alza y no firmamos si la sesión ha vencido o si `exp` no es estrictamente posterior a `iat`. La verificación criptográfica y estructural no decide la caducidad efectiva: BE-3 aplica la precedencia del contrato HTTP.
+
+Fijamos HS256, `iss` y `aud` como `cuidalia-api` y el máximo de 900 segundos en una política interna común. Del entorno solo cargamos el secreto; las utilidades no aceptan cambios de política del llamador.

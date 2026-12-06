@@ -43,6 +43,18 @@ it('solo verifica con HS256 aunque el llamador indique otro algoritmo', () => {
   expect(verifyAccessToken(sign({}, { algorithm: 'HS384' }), callerConfig)).toBeNull()
 })
 
+it.each([
+  ['otro emisor', { iss: 'otro-emisor' }, { issuer: 'otro-emisor' }],
+  ['otra audiencia', { aud: 'otra-audiencia' }, { audience: 'otra-audiencia' }],
+  ['900 segundos excedidos', { exp: now + 2 }, { maxAccessLifetimeSeconds: 1800 }],
+])('rechaza %s aunque la configuración del llamador lo permita', (_case, overrides, options) => {
+  expect(verifyAccessToken(sign(overrides), { ...config, ...options })).toBeNull()
+})
+
+it('rechaza una audiencia adicional aunque incluya cuidalia-api', () => {
+  expect(verifyAccessToken(sign({ aud: ['cuidalia-api', 'otra-audiencia'] }), config)).toBeNull()
+})
+
 it.each(Object.keys(claims))('rechaza un token sin %s', (claim) => {
   expect(verifyAccessToken(sign({ [claim]: undefined }), config)).toBeNull()
 })

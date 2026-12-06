@@ -1,4 +1,9 @@
-export const ACCESS_TOKEN_ALGORITHM = 'HS256'
+export const ACCESS_TOKEN_POLICY = Object.freeze({
+  algorithm: 'HS256',
+  issuer: 'cuidalia-api',
+  audience: 'cuidalia-api',
+  maxAccessLifetimeSeconds: 900,
+})
 
 export function loadJwtConfig(env = process.env) {
   const encoded = env.JWT_SECRET
@@ -8,11 +13,5 @@ export function loadJwtConfig(env = process.env) {
     throw new Error('JWT_SECRET debe contener al menos 32 bytes en Base64 estándar.')
   }
 
-  return Object.freeze({
-    secret,
-    algorithm: ACCESS_TOKEN_ALGORITHM,
-    issuer: 'cuidalia-api',
-    audience: 'cuidalia-api',
-    maxAccessLifetimeSeconds: 900,
-  })
+  return Object.freeze({ secret })
 }
