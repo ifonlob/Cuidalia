@@ -1,4 +1,4 @@
-import app from './app.js'
+import { createApp } from './app.js'
 import { connectDB } from './config/db.js'
 import { loadJwtConfig } from './config/jwt.js'
 import { loadSecurityConfig } from './config/security.js'
@@ -18,8 +18,9 @@ function readPort() {
 }
 
 async function startServer() {
+  let jwtConfig
   try {
-    loadJwtConfig()
+    jwtConfig = loadJwtConfig()
   } catch (error) {
     console.error(error.message)
     process.exit(1)
@@ -33,7 +34,7 @@ async function startServer() {
     process.exit(1)
   }
 
-  app.set('trust proxy', securityConfig.trustProxy)
+  const app = createApp({ securityConfig, jwtConfig })
 
   const mongoUri = process.env.MONGODB_URI
 

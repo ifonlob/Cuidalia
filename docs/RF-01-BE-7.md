@@ -15,12 +15,12 @@ Parte 1 de la tarea [#140](https://github.com/ifonlob/Cuidalia/issues/140) de RF
 
 ## Integración de la Parte 2
 
-La Parte 2 se hará cuando #132 (login) y #138 (logout) estén fusionados en `develop`. No se montan rutas de login o logout con dependencias simuladas.
+El plan original de [#140](https://github.com/ifonlob/Cuidalia/issues/140) situaba la Parte 2 después de fusionar #132 (login) y #138 (logout). Se acordó incorporar el cableado en esas mismas PR para que cada endpoint llegue a `develop` con persistencia real y sus protecciones. Este cambio de planificación requiere coordinación con Dani; no se montan rutas con dependencias simuladas. Helmet y CSP quedan fuera de este plan.
 
 ### Login
 
-1. Antes de `prepareLogin` de #132, añadir `requireAllowedOrigin(createValidateOrigin(publicOrigin))`, `createRequireClientHeader()` y `createLoginIpRateLimit()`.
-2. Después de `prepareLogin`, añadir `createLoginEmailGuard({ failureLimiter })` para comprobar el email ya parseado.
+1. Antes de `prepareLogin` de #132, aplicar `createLoginIpRateLimit()` a todas las peticiones de login, seguido de `requireAllowedOrigin(createValidateOrigin(publicOrigin))` y `createRequireClientHeader()`.
+2. `prepareLogin` valida el JSON y normaliza el email. Después, `createLoginEmailGuard({ failureLimiter })` comprueba la cuota de fallos de ese email.
 3. En el controlador, llamar a `failureLimiter.recordFailure(req.loginFailureKey)` ante `INVALID_CREDENTIALS` y `failureLimiter.reset(req.loginFailureKey)` tras un login correcto.
 4. Sustituir la generación inline de `randomBytes(32)` por `generateCsrfToken()`.
 5. Mantener el DTO exacto `{ accessToken, csrfToken, sessionId, user }` y la cookie fuera del JSON.
