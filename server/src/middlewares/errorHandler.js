@@ -7,6 +7,7 @@ const publicErrors = new Map([
       'REFRESH_TOKEN_REUSED', 'SESSION_ROTATION_LIMIT_REACHED',
     ],
     message: 'No se pudo autenticar la petición.',
+    messages: { SESSION_ROTATION_LIMIT_REACHED: 'Tu sesión ha finalizado. Vuelve a iniciar sesión.' },
   }],
   [403, {
     codes: ['INSUFFICIENT_ROLE', 'CSRF_INVALID', 'ORIGIN_NOT_ALLOWED', 'CLIENT_HEADER_REQUIRED'],
@@ -31,7 +32,7 @@ export function errorHandler(err, _req, res, next) {
   const code = publicError?.defaultCode ?? (publicError?.codes?.includes(err.code) ? err.code : undefined)
   if (code) {
     return res.status(err.status).json({
-      error: { code, message: publicError.message },
+      error: { code, message: publicError.messages?.[code] ?? publicError.message },
     })
   }
 

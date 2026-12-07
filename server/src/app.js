@@ -1,6 +1,7 @@
 import express from 'express'
 
 import { getMe } from './controllers/me.js'
+import { createRefreshController } from './controllers/refresh.js'
 import { createAuthenticate } from './middlewares/authenticate.js'
 import { errorHandler } from './middlewares/errorHandler.js'
 import { notFound } from './middlewares/notFound.js'
@@ -9,7 +10,8 @@ import { createAuthRouter } from './routes/auth.js'
 import { createCsrfRouter } from './routes/csrf.js'
 import healthRouter from './routes/health.js'
 import { createLogoutRouter } from './routes/logout.js'
-import { createSession, findSessionById, findSessionByRefreshHash, revokeSession } from './services/sessions.js'
+import { createRefreshRouter } from './routes/refresh.js'
+import { createSession, findSessionById, findSessionByRefreshHash, revokeSession, rotateRefreshToken } from './services/sessions.js'
 import { findUserById, findUserForLogin } from './services/users.js'
 import { validateCsrfToken } from './utils/csrfToken.js'
 
@@ -29,6 +31,10 @@ export function createApp({ securityConfig, jwtConfig } = {}) {
     app.get('/api/auth/me', createAuthenticate({ config: jwtConfig, findSessionById, findUserById }), getMe)
     app.use('/api/auth', createLogoutRouter({
       findSessionByRefreshHash, revokeSession, validateOrigin, validateCsrf: validateCsrfToken,
+    }))
+    app.use('/api/auth', createRefreshRouter({
+      findSessionByRefreshHash, findUserById, validateOrigin,
+      handleRefresh: createRefreshController({ config: jwtConfig, findSessionByRefreshHash, revokeSession, rotateRefreshToken }),
     }))
   }
   app.use(notFound)

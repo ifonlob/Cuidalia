@@ -1,9 +1,9 @@
 import cookieParser from 'cookie-parser'
 import { json, Router } from 'express'
-import { mongo } from 'mongoose'
 
 import { createLogoutController } from '../controllers/logout.js'
 import { requireAllowedOrigin } from '../middlewares/requireAllowedOrigin.js'
+import { sanitizeAuthError } from '../utils/sanitizeAuthError.js'
 import { parseLogout } from '../validation/logout.js'
 
 const parseJson = json({ limit: '1kb' })
@@ -29,11 +29,7 @@ function validateBody(req, res, next) {
 }
 
 function handleLogoutError(error, _req, res, next) {
-  const safeError = new Error('Error interno al cerrar la sesión.')
-  if (error instanceof mongo.MongoNetworkError || error instanceof mongo.MongoNotConnectedError) {
-    return next(Object.assign(safeError, { status: 503, code: 'SERVICE_UNAVAILABLE' }))
-  }
-  return next(safeError)
+  return next(sanitizeAuthError(error))
 }
 
 export function createLogoutRouter(dependencies) {
