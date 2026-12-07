@@ -476,3 +476,15 @@ Comprobamos el rol exclusivamente en `req.user.role`. Denegamos el acceso si fal
 Después de leer el usuario volvemos a evaluar la caducidad de la sesión con el `expiresAt` ya leído y la hora actual, sin otra consulta. Si vence mientras esperamos la lectura, mantenemos la precedencia de `SESSION_EXPIRED` sobre los estados de usuario y access.
 
 **Pendiente con BE-1:** comprobar con `findSessionById` y `findUserById` reales, en un MongoDB de pruebas aislado, qué excepciones se propagan si se pierde la conexión. Hasta entonces no ampliamos la clasificación del `503` a excepciones genéricas de Mongoose.
+
+## 2026-12-06 · #136 · RF-01 · Persistencia de `User` y `AuthSession`
+
+Pablo concentra los esquemas en `server/src/models/` y las operaciones concretas en `server/src/services/users.js` y `server/src/services/sessions.js`, sin repositorio genérico ni dependencia de Express. Las utilidades `normalizeEmail`, `isValidPasswordLength` y `verifyPassword` conservan exactamente la implementación de BE-2; `password.js` añade `hashPassword` con bcrypt coste 12 y rechazo de contraseñas de más de 72 bytes UTF-8 sin truncarlas.
+
+Las operaciones construyen documentos desde campos permitidos y devuelven objetos planos con proyección explícita. `createSession` devuelve `_id`, `userId` y el `expiresAt` exacto solicitado. `findSessionById` devuelve `revokedAt: null` cuando la sesión está activa, para que BE-3 lo distinga de una revocada. `findSessionByRefreshHash` devuelve `match: 'current' | 'consumed'` y oculta `csrfToken` salvo `includeCsrf: true`. `rotateRefreshToken` devuelve `rotated`, `rotation_limited` o `not_applied` con un motivo distinguible; `revokeSession` devuelve `revoked` o `not_revoked` con motivo. Los errores de MongoDB se propagan sin convertirlos en ausencias.
+
+Las pruebas de integración usan bases locales aisladas con prefijo `cuidalia_test_136_`, creadas y eliminadas solo por la suite. La URI base se toma de `MONGODB_TEST_URI` (por defecto `mongodb://127.0.0.1:27017`) y nunca de `MONGODB_URI`. El seed se ejecuta con `node --env-file-if-exists=.env src/seeds/run.js`, no añade scripts a `package.json` y es idempotente por email sin sobrescribir cuentas existentes.
+
+La integración con `feat/be-2` exigirá resolver el conflicto de los tres ficheros de utilidades: se conserva esta versión, idéntica en normalización y longitud y superconjunto en `password.js`. Con `feat/be-3` solo se comparten las firmas de `findSessionById` y `findUserById`.
+
+**Ayuda de la IA:** contrastó las firmas consumidas por BE-2 y BE-3, el mapa de datos y el contrato de persistencia; comparó embed/reference e índices y revisó las proyecciones y los límites de bcrypt.
