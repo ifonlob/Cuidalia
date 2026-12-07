@@ -18,4 +18,8 @@ Los errores pasan saneados al manejador HTTP central. Con MongoDB aislado se obs
 
 `server/tests/logout.persistence.test.js` usa la aplicación configurada y MongoDB real para comprobar huellas vigentes y consumidas, revocación que no se sobrescribe, idempotencia, precedencia, rechazo sin mutaciones y desconexión. Las pruebas con dobles conservan escenarios controlados de escritura no aplicada y fallo al releer.
 
+`server/tests/auth-lifecycle.persistence.test.js` verifica login → `/me` → logout contra los endpoints reales para ambos roles. Comprueba que se conserva otra sesión activa del mismo usuario, que un cierre pendiente de A no modifica la cookie ni la sesión de B, que el access aún vigente de una sesión revocada recibe `SESSION_REVOKED` y que una desconexión no produce un falso éxito.
+
+Con MongoDB 8.0.38 aislado pasaron las 421 pruebas del servidor, incluidas 66 específicas de logout y 4 del ciclo conjunto. El linter también pasó. La prueba de desconexión cierra el cliente real y lo vuelve a conectar; no reproduce todos los fallos de red posibles.
+
 Quedan pendientes la comprobación en navegador a través del proxy HTTPS desplegado y las garantías HTTP que requieren BE-4: renovación, reutilización, límite de rotaciones, concurrencia logout/refresh y recuperación automática completa del cliente.
