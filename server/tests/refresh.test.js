@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { createServer } from 'node:net'
 import express from 'express'
 import jwt from 'jsonwebtoken'
 import { mongo } from 'mongoose'
@@ -153,4 +154,53 @@ it.each(['findSessionByRefreshHash', 'rotateRefreshToken', 'revokeSession'])('sa
   const f = fixture(operation === 'revokeSession' ? 'consumed' : 'current')
   f[operation].mockRejectedValue(new mongo.MongoNotConnectedError(detail))
   rejected(await f.post(), 503, 'SERVICE_UNAVAILABLE')
+})
+
+it('devuelve 503 si el driver real no puede seleccionar un servidor por un fallo de red', async () => {
+  // Reserva un puerto local sin MongoDB y cierra las conexiones sin responder al driver.
+  const listener = createServer((socket) => socket.destroy())
+  await new Promise((resolve, reject) => {
+    listener.once('error', reject)
+    listener.listen(0, '127.0.0.1', resolve)
+  })
+  const { port } = listener.address()
+  const client = new mongo.MongoClient(`mongodb://127.0.0.1:${port}`, { serverSelectionTimeoutMS: 300 })
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const f = fixture()
+  let observed
+  f.findSessionByRefreshHash.mockImplementationOnce(async () => {
+    try {
+      await client.db('cuidalia_test_refresh').collection('sessions').findOne({})
+    } catch (error) {
+      observed = error
+      throw error
+    }
+  })
+
+  try {
+    const response = await f.post()
+    expect(observed).toBeInstanceOf(mongo.MongoServerSelectionError)
+    expect(observed.cause).toBeInstanceOf(mongo.MongoNetworkError)
+    rejected(response, 503, 'SERVICE_UNAVAILABLE')
+    expect(response.text.includes(observed.message)).toBe(false)
+    expect(response.text.includes(`127.0.0.1:${port}`)).toBe(false)
+    expect(f.findUserById).not.toHaveBeenCalled()
+    expect(f.rotateRefreshToken).not.toHaveBeenCalled()
+    expect(f.revokeSession).not.toHaveBeenCalled()
+    expect(log).not.toHaveBeenCalled()
+  } finally {
+    await client.close()
+    await new Promise((resolve) => listener.close(resolve))
+  }
+})
+
+it('no trata como temporal un fallo de selección con otra causa', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const f = fixture()
+  const cause = new mongo.MongoServerError({ message: detail, code: 18 })
+  f.findSessionByRefreshHash.mockRejectedValue(new mongo.MongoServerSelectionError(detail, { error: cause }))
+  rejected(await f.post(), 500, 'INTERNAL_ERROR')
+  expect(f.rotateRefreshToken).not.toHaveBeenCalled()
+  expect(f.revokeSession).not.toHaveBeenCalled()
+  expect(log).toHaveBeenCalledExactlyOnceWith('Error interno al procesar una petición.')
 })
