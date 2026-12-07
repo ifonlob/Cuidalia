@@ -475,7 +475,7 @@ Comprobamos el rol exclusivamente en `req.user.role`. Denegamos el acceso si fal
 
 Después de leer el usuario volvemos a evaluar la caducidad de la sesión con el `expiresAt` ya leído y la hora actual, sin otra consulta. Si vence mientras esperamos la lectura, mantenemos la precedencia de `SESSION_EXPIRED` sobre los estados de usuario y access.
 
-**Pendiente con BE-1:** comprobar con `findSessionById` y `findUserById` reales, en un MongoDB de pruebas aislado, qué excepciones se propagan si se pierde la conexión. Hasta entonces no ampliamos la clasificación del `503` a excepciones genéricas de Mongoose.
+Las pruebas con MongoDB aislado confirmaron que `findSessionById` y `findUserById` propagan `MongoNotConnectedError` al cerrar la conexión. BE-3 lo devuelve como `503 SERVICE_UNAVAILABLE`, igual que BE-2. Los errores inesperados siguen siendo `500`; no se clasifican por sus metadatos HTTP ni por pertenecer genéricamente a Mongoose.
 
 ## 2026-12-06 · #136 · RF-01 · Persistencia de `User` y `AuthSession`
 

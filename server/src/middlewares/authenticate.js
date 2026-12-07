@@ -44,7 +44,7 @@ export function createAuthenticate({ findSessionById, findUserById, config = loa
 
       user = await findUserById(userId)
     } catch (error) {
-      if (!(error instanceof mongo.MongoNetworkError)) {
+      if (!(error instanceof mongo.MongoNetworkError || error instanceof mongo.MongoNotConnectedError)) {
         return next(new Error('Fallo inesperado de persistencia.'))
       }
       return reject(res, 'SERVICE_UNAVAILABLE', 'No se pudo comprobar la sesión. Inténtalo más tarde.', 503)

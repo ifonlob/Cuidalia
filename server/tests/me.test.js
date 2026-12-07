@@ -52,7 +52,7 @@ it('sin bearer no consulta persistencia ni ejecuta el controlador', async () => 
   expect(route.controller).not.toHaveBeenCalled()
 })
 
-it('mantiene /api/auth/me sin montar en la aplicación real', async () => {
+it('no monta /api/auth/me en la aplicación sin configuración de arranque', async () => {
   const response = await request(app).get('/api/auth/me')
   expect(response.status).toBe(404)
 })
