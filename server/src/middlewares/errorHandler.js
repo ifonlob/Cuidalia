@@ -1,14 +1,41 @@
+const publicErrors = new Map([
+  [400, { defaultCode: 'VALIDATION_ERROR', message: 'Revisa los datos de la petición.' }],
+  [401, {
+    codes: [
+      'INVALID_CREDENTIALS', 'ACCESS_TOKEN_MISSING', 'ACCESS_TOKEN_INVALID', 'ACCESS_TOKEN_EXPIRED',
+      'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED', 'REFRESH_TOKEN_INVALID',
+      'REFRESH_TOKEN_REUSED', 'SESSION_ROTATION_LIMIT_REACHED',
+    ],
+    message: 'No se pudo autenticar la petición.',
+  }],
+  [403, {
+    codes: ['INSUFFICIENT_ROLE', 'CSRF_INVALID', 'ORIGIN_NOT_ALLOWED', 'CLIENT_HEADER_REQUIRED'],
+    message: 'La petición no está permitida.',
+  }],
+  [404, { defaultCode: 'RESOURCE_NOT_FOUND', message: 'No se encontró el recurso.' }],
+  [409, {
+    codes: ['RESOURCE_STATE_CONFLICT', 'SESSION_MISMATCH'],
+    message: 'La petición no se puede completar en el estado actual.',
+  }],
+])
+
+const internalLogMessage = 'Error interno al procesar una petición.'
+
 export function errorHandler(err, _req, res, next) {
   if (res.headersSent) {
-    return next(err)
+    return next(new Error(internalLogMessage))
   }
 
-  const status = err.status || 500
+  const publicError = publicErrors.get(err.status)
+  const code = publicError?.defaultCode ?? (publicError?.codes?.includes(err.code) ? err.code : undefined)
+  if (code) {
+    return res.status(err.status).json({
+      error: { code, message: publicError.message },
+    })
+  }
 
-  console.error(err)
-
-  return res.status(status).json({
-    status: 'error',
-    message: status >= 500 ? 'Internal server error' : 'Request error',
+  console.error(internalLogMessage)
+  return res.status(500).json({
+    error: { code: 'INTERNAL_ERROR', message: 'No se pudo procesar la petición.' },
   })
 }
