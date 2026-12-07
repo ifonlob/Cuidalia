@@ -7,6 +7,7 @@ import request from 'supertest'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import app from '../src/app.js'
+import { createValidateOrigin } from '../src/middlewares/requireAllowedOrigin.js'
 import { createAuthRouter } from '../src/routes/auth.js'
 import { verifyAccessToken } from '../src/utils/verifyAccessToken.js'
 
@@ -27,8 +28,10 @@ function setup({ role = 'cuidador', secure = false } = {}) {
   const findUserForLogin = vi.fn().mockResolvedValue(user)
   const createSession = vi.fn(async (data) => ({ ...data, _id: sessionId }))
   const testApp = express()
-  testApp.use('/api/auth', createAuthRouter({ config, findUserForLogin, createSession, secure }))
-  return { post: () => request(testApp).post('/api/auth/login'), user, findUserForLogin, createSession }
+  const origin = 'https://cuidalia.example'
+  testApp.use('/api/auth', createAuthRouter({ config, findUserForLogin, createSession, secure, validateOrigin: createValidateOrigin(origin) }))
+  const post = () => request(testApp).post('/api/auth/login').set('Origin', origin).set('X-Cuidalia-Client', 'web')
+  return { post, user, findUserForLogin, createSession }
 }
 
 function expectError(response, status, code) {
@@ -111,6 +114,6 @@ it('no envía cookie ni credenciales si falla la firma tras crear la sesión', a
   expect(createSession).toHaveBeenCalledTimes(1)
 })
 
-it('no monta el login en la aplicación real', async () => {
+it('no monta el login si la aplicación no recibe configuración de arranque', async () => {
   expect((await request(app).post('/api/auth/login').send({ email, password })).status).toBe(404)
 })

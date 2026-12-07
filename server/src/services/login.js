@@ -1,6 +1,5 @@
-import { randomBytes } from 'node:crypto'
-
 import { loadJwtConfig } from '../config/jwt.js'
+import { generateCsrfToken } from '../utils/csrfToken.js'
 import { isAccessTokenId } from '../utils/isAccessTokenId.js'
 import { issueAccessToken } from '../utils/issueAccessToken.js'
 import { verifyPassword } from '../utils/password.js'
@@ -25,7 +24,7 @@ export function createLogin({ findUserForLogin, createSession, config = loadJwtC
     if (!isAccessTokenId(userId)) throw new Error('Identificador de usuario inválido.')
 
     const refreshToken = generateRefreshToken()
-    const csrfToken = randomBytes(32).toString('base64url')
+    const csrfToken = generateCsrfToken()
     const deadline = Date.now() + sessionLifetimeMs
     const session = await createSession({
       userId: user._id,
