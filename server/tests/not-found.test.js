@@ -8,6 +8,8 @@ describe('unknown routes', () => {
     const response = await request(app).get('/api/does-not-exist')
 
     expect(response.status).toBe(404)
-    expect(response.body).toEqual({ status: 'error', message: 'Not found' })
+    expect(response.body).toEqual({
+      error: { code: 'RESOURCE_NOT_FOUND', message: expect.any(String) },
+    })
   })
 })
