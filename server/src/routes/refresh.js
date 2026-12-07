@@ -6,16 +6,27 @@ import { requireAllowedOrigin } from '../middlewares/requireAllowedOrigin.js'
 import { isAccessTokenId } from '../utils/isAccessTokenId.js'
 import { isCsrfTokenFormat, validateCsrfToken } from '../utils/csrfToken.js'
 import { hashRefreshToken, isRefreshTokenFormat } from '../utils/refreshToken.js'
+import { sanitizeAuthError } from '../utils/sanitizeAuthError.js'
 
 function rejectRefresh(next, status, code) {
   return next(Object.assign(new Error('Renovación rechazada.'), { status, code }))
+}
+
+function sanitizeFailures(step) {
+  return async (req, res, next) => {
+    try {
+      return await step(req, res, next)
+    } catch (error) {
+      return next(sanitizeAuthError(error))
+    }
+  }
 }
 
 export function createRefreshRouter({ validateOrigin, findSessionByRefreshHash, findUserById, handleRefresh, ...limits }) {
   const router = Router()
   const { byIp, bySession } = createRefreshRateLimits(limits)
 
-  router.post('/refresh', byIp, requireAllowedOrigin(validateOrigin), cookieParser(), async (req, _res, next) => {
+  const checkSession = async (req, _res, next) => {
     const token = req.cookies.refreshToken
     if (!isRefreshTokenFormat(token)) return rejectRefresh(next, 401, 'REFRESH_TOKEN_INVALID')
 
@@ -39,6 +50,8 @@ export function createRefreshRouter({ validateOrigin, findSessionByRefreshHash, 
     req.refreshSession = session
     req.presentedRefreshHash = presentedHash
     return next()
-  }, bySession, handleRefresh)
+  }
+  router.post('/refresh', byIp, requireAllowedOrigin(validateOrigin), cookieParser(),
+    sanitizeFailures(checkSession), bySession, sanitizeFailures(handleRefresh))
   return router
 }
