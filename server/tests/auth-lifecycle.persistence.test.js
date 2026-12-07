@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto'
+import jwt from 'jsonwebtoken'
 import mongoose from 'mongoose'
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { createApp } from '../src/app.js'
 import { connectDB, disconnectDB } from '../src/config/db.js'
@@ -23,6 +24,7 @@ beforeEach(async () => {
   await clearCollections(AuthSession, User)
   app = createApp({ securityConfig: { publicOrigin: origin, trustProxy: false }, jwtConfig })
 })
+afterEach(() => vi.restoreAllMocks())
 
 async function login(user) {
   const { body, headers } = await request(app).post('/api/auth/login')
@@ -51,6 +53,80 @@ function logout(loginSession, { cookie = loginSession.cookie, csrfToken = loginS
   return request(app).post('/api/auth/logout').set('Origin', origin).set('Cookie', cookie)
     .set('X-CSRF-Token', csrfToken).send({ sessionId: loginSession.sessionId })
 }
+
+function recover(cookie) {
+  return request(app).get('/api/auth/csrf').set('Cookie', cookie)
+}
+
+function refresh(session, csrfToken = session.csrfToken) {
+  return request(app).post('/api/auth/refresh').set('Origin', origin).set('Cookie', session.cookie)
+    .set('X-CSRF-Token', csrfToken)
+}
+
+it.each(['coordinador', 'cuidador'])('conserva CSRF e identidad durante el ciclo real de renovación de %s', async (role) => {
+  const active = await login(await createUser(userData({ role })))
+  const identity = await me(active).expect(200)
+  const recovered = await recover(active.cookie).expect(200)
+  expect(recovered.body).toEqual({ csrfToken: active.csrfToken, sessionId: active.sessionId })
+  const before = await AuthSession.findById(active.sessionId).select('+csrfToken').lean()
+
+  const renewed = await refresh(active, recovered.body.csrfToken).expect(200)
+  expect(Object.keys(renewed.body)).toEqual(['accessToken'])
+  const [header] = renewed.headers['set-cookie']
+  const cookie = header.split(';')[0]
+  expect(cookie === active.cookie).toBe(false)
+  expect(header).toContain(`Expires=${before.expiresAt.toUTCString()}`)
+  const stored = await AuthSession.findById(active.sessionId).select('+csrfToken').lean()
+  expect(stored.expiresAt).toEqual(before.expiresAt)
+  expect(stored.csrfToken === before.csrfToken).toBe(true)
+  expect(stored.consumedRefreshHashes).toEqual([before.currentRefreshHash])
+  expect(stored.currentRefreshHash === hashRefreshToken(cookie.split('=')[1])).toBe(true)
+  expect((await recover(cookie).expect(200)).body).toEqual(recovered.body)
+  const rotated = { ...active, accessToken: renewed.body.accessToken, cookie }
+  expect((await me(rotated).expect(200)).body).toEqual(identity.body)
+
+  await logout(rotated).expect(204)
+  const revoked = await AuthSession.findById(active.sessionId).lean()
+  expect(revoked.revocationReason).toBe('logout')
+  expect(revoked.revokedAt).toBeInstanceOf(Date)
+  for (const credentials of [active, rotated]) {
+    expect((await me(credentials).expect(401)).body.error.code).toBe('SESSION_REVOKED')
+    const denied = await refresh(credentials).expect(401)
+    expect(denied.body.error.code).toBe('SESSION_REVOKED')
+    expect(denied.headers['set-cookie']).toBeUndefined()
+  }
+})
+
+it.each(['respuesta descartada', 'firma fallida'])('recupera CSRF y revoca al repetir tras %s', async (failure) => {
+  const active = await login(await createUser(userData()))
+  const before = await AuthSession.findById(active.sessionId).lean()
+  if (failure === 'firma fallida') {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(jwt, 'sign').mockImplementationOnce(() => { throw new Error('Fallo de firma ficticio.') })
+    const failed = await refresh(active).expect(500)
+    expect(failed.headers['set-cookie']).toBeUndefined()
+    expect(failed.body.error.code).toBe('INTERNAL_ERROR')
+  } else {
+    // El cliente no conserva ninguna credencial de la respuesta exitosa.
+    await refresh(active).expect(200)
+  }
+
+  const rotated = await AuthSession.findById(active.sessionId).lean()
+  expect(rotated.consumedRefreshHashes).toEqual([before.currentRefreshHash])
+  expect(rotated.currentRefreshHash === before.currentRefreshHash).toBe(false)
+  expect(rotated.revokedAt).toBeNull()
+  const recovered = await recover(active.cookie).expect(200)
+  expect(recovered.body).toEqual({ csrfToken: active.csrfToken, sessionId: active.sessionId })
+  expect(await AuthSession.findById(active.sessionId).lean()).toEqual(rotated)
+  const reused = await refresh(active, recovered.body.csrfToken).expect(401)
+  expect(reused.body.error.code).toBe('REFRESH_TOKEN_REUSED')
+  expect(reused.headers['set-cookie']).toBeUndefined()
+  const revoked = await AuthSession.findById(active.sessionId).lean()
+  expect(revoked.revocationReason).toBe('refresh_reuse')
+  expect(revoked.consumedRefreshHashes).toEqual(rotated.consumedRefreshHashes)
+  expect(revoked.currentRefreshHash === rotated.currentRefreshHash).toBe(true)
+  await recover(active.cookie).expect(401)
+})
 
 it.each(['coordinador', 'cuidador'])('login → /me → logout revoca solo la sesión cerrada de %s', async (role) => {
   const user = await createUser(userData({ role }))
