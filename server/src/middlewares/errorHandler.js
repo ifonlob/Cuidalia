@@ -17,6 +17,7 @@ const publicErrors = new Map([
     codes: ['RESOURCE_STATE_CONFLICT', 'SESSION_MISMATCH'],
     message: 'La petición no se puede completar en el estado actual.',
   }],
+  [503, { codes: ['SERVICE_UNAVAILABLE'], message: 'El servicio no está disponible. Inténtalo más tarde.' }],
 ])
 
 const internalLogMessage = 'Error interno al procesar una petición.'
