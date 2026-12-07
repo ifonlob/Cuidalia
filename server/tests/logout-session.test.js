@@ -19,28 +19,29 @@ it.each([undefined, '', 'malformado', `${refreshToken} `])('no consulta con cook
   expect(find).not.toHaveBeenCalled()
 })
 
-it.each(['vigente', 'consumida'])('identifica solo por huella y admite coincidencia %s', async (match) => {
-  const find = vi.fn().mockResolvedValue({ session, match })
-  expect(await identifyLogoutSession({ sessionId: String(sessionId), refreshToken }, find)).toEqual({ kind: 'active', session })
+it.each(['current', 'consumed'])('identifica solo por huella y admite coincidencia %s', async (match) => {
+  const record = { ...session, match }
+  const find = vi.fn().mockResolvedValue(record)
+  expect(await identifyLogoutSession({ sessionId: String(sessionId), refreshToken }, find)).toEqual({ kind: 'active', session: record })
   expect(find).toHaveBeenCalledExactlyOnceWith(hash, { includeCsrf: true })
 })
 
 it.each([
   null,
-  { session: { ...session, expiresAt: new Date(now) }, match: 'vigente' },
-  { session: { ...session, revokedAt: new Date(now - 1) }, match: 'consumida' },
+  { ...session, expiresAt: new Date(now), match: 'current' },
+  { ...session, revokedAt: new Date(now - 1), match: 'consumed' },
 ])('clasifica huella desconocida o sesión no activa sin suponer revocación', async (record) => {
   expect(await identifyLogoutSession({ sessionId: String(sessionId), refreshToken }, async () => record)).toEqual({ kind: 'inactive' })
 })
 
 it('devuelve mismatch solo cuando la sesión identificada está activa', async () => {
-  const result = await identifyLogoutSession({ sessionId: String(new Types.ObjectId()), refreshToken }, async () => ({ session, match: 'vigente' }))
+  const result = await identifyLogoutSession({ sessionId: String(new Types.ObjectId()), refreshToken }, async () => ({ ...session, match: 'current' }))
   expect(result).toEqual({ kind: 'mismatch' })
 })
 
 it('no trata una fecha inválida como ausencia de sesión', async () => {
   await expect(identifyLogoutSession({ sessionId: String(sessionId), refreshToken }, async () => ({
-    session: { ...session, expiresAt: new Date(NaN) }, match: 'vigente',
+    ...session, expiresAt: new Date(NaN), match: 'current',
   }))).rejects.toThrow()
 })
 

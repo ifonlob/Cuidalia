@@ -1,17 +1,13 @@
 import { isAccessTokenId } from '../utils/isAccessTokenId.js'
-import { hashRefreshToken } from '../utils/refreshToken.js'
+import { hashRefreshToken, isRefreshTokenFormat } from '../utils/refreshToken.js'
 
 export async function identifyLogoutSession({ sessionId, refreshToken }, findSessionByRefreshHash) {
-  if (typeof refreshToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(refreshToken) ||
-      Buffer.from(refreshToken, 'base64url').toString('base64url') !== refreshToken) {
-    return { kind: 'inactive' }
-  }
+  if (!isRefreshTokenFormat(refreshToken)) return { kind: 'inactive' }
 
-  const found = await findSessionByRefreshHash(hashRefreshToken(refreshToken), { includeCsrf: true })
-  if (found === null) return { kind: 'inactive' }
+  const session = await findSessionByRefreshHash(hashRefreshToken(refreshToken), { includeCsrf: true })
+  if (session === null) return { kind: 'inactive' }
 
-  const { session, match } = found
-  if (!session || !['vigente', 'consumida'].includes(match) || !isAccessTokenId(String(session._id)) ||
+  if (!session || !['current', 'consumed'].includes(session.match) || !isAccessTokenId(String(session._id)) ||
       !(session.expiresAt instanceof Date) || !Number.isFinite(session.expiresAt.getTime()) ||
       !(session.revokedAt === null || (session.revokedAt instanceof Date && Number.isFinite(session.revokedAt.getTime())))) {
     throw new Error('Resultado de sesión inconsistente.')
@@ -33,9 +29,9 @@ export function createLogout({ findSessionByRefreshHash, revokeSession, validate
     }
     if (await validateCsrf(input.csrfToken, session.csrfToken) !== true) return { kind: 'csrf_invalid' }
 
-    const revoked = await revokeSession(session._id, 'logout')
-    if (revoked === true) return { kind: 'done' }
-    if (revoked !== false) throw new Error('Resultado de revocación inconsistente.')
+    const result = await revokeSession(session._id, 'logout')
+    if (result?.status === 'revoked' && String(result.sessionId) === String(session._id)) return { kind: 'done' }
+    if (result?.status !== 'not_revoked') throw new Error('Resultado de revocación inconsistente.')
 
     const current = await identifyLogoutSession(input, findSessionByRefreshHash)
     if (current.kind === 'inactive') return { kind: 'done' }

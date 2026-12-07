@@ -5,6 +5,7 @@ import request from 'supertest'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import app from '../src/app.js'
+import { errorHandler } from '../src/middlewares/errorHandler.js'
 import { createLogoutRouter } from '../src/routes/logout.js'
 
 const now = 1_800_000_000_000
@@ -18,14 +19,15 @@ afterEach(() => vi.restoreAllMocks())
 
 function setup() {
   const deps = {
-    findSessionByRefreshHash: vi.fn().mockResolvedValue({ session, match: 'vigente' }),
-    revokeSession: vi.fn().mockResolvedValue(true),
+    findSessionByRefreshHash: vi.fn().mockResolvedValue({ ...session, match: 'current' }),
+    revokeSession: vi.fn().mockResolvedValue({ status: 'revoked', sessionId: id }),
     validateCsrf: vi.fn().mockResolvedValue(true),
     validateOrigin: vi.fn().mockResolvedValue(true),
     secure: true,
   }
   const testApp = express()
   testApp.use('/api/auth', createLogoutRouter(deps))
+  testApp.use(errorHandler)
   const post = () => request(testApp).post('/api/auth/logout')
     .set('Origin', 'https://cuidalia.example').set('Cookie', `refreshToken=${refresh}`)
     .set('X-CSRF-Token', 'csrf-ficticio')
@@ -51,13 +53,13 @@ function expectDone(response) {
   ].sort())
 }
 
-it.each(['vigente', 'consumida'])('revoca con refresh %s sin requerir bearer y solo entonces elimina la cookie', async (match) => {
+it.each(['current', 'consumed'])('revoca con refresh %s sin requerir bearer y solo entonces elimina la cookie', async (match) => {
   const fixture = setup()
-  fixture.findSessionByRefreshHash.mockResolvedValue({ session, match })
+  fixture.findSessionByRefreshHash.mockResolvedValue({ ...session, match })
   fixture.revokeSession.mockImplementationOnce(async () => {
     expect(fixture.validateOrigin).toHaveBeenCalledExactlyOnceWith('https://cuidalia.example')
     expect(fixture.validateCsrf).toHaveBeenCalledExactlyOnceWith('csrf-ficticio', session.csrfToken)
-    return true
+    return { status: 'revoked', sessionId: id }
   })
   expectDone(await fixture.post().send({ sessionId: String(id) }))
   expect(fixture.findSessionByRefreshHash).toHaveBeenCalledExactlyOnceWith(hash, { includeCsrf: true })
@@ -76,8 +78,8 @@ it('sin cookie no consulta ni exige CSRF y elimina la cookie', async () => {
 
 it.each([
   null,
-  { session: { ...session, expiresAt: new Date(now) }, match: 'consumida' },
-  { session: { ...session, revokedAt: new Date(now - 1) }, match: 'vigente' },
+  { ...session, expiresAt: new Date(now), match: 'consumed' },
+  { ...session, revokedAt: new Date(now - 1), match: 'current' },
 ])('huella desconocida o sesión no activa permite el cierre idempotente', async (record) => {
   const fixture = setup()
   fixture.findSessionByRefreshHash.mockResolvedValue(record)
@@ -133,19 +135,22 @@ it.each([
   const fixture = setup()
   fixture[operation].mockRejectedValue(error)
   expectError(await fixture.post().send({ sessionId: String(id) }), status, code)
-  expect(log).not.toHaveBeenCalled()
+  if (status === 500) expect(log).toHaveBeenCalledExactlyOnceWith('Error interno al procesar una petición.')
+  else expect(log).not.toHaveBeenCalled()
 })
 
 it('no borra la cookie si no puede confirmar una revocación concurrente', async () => {
   const fixture = setup()
-  fixture.revokeSession.mockResolvedValue(false)
+  fixture.revokeSession.mockResolvedValue({ status: 'not_revoked', reason: 'condition_not_met' })
+  vi.spyOn(console, 'error').mockImplementation(() => {})
   expectError(await fixture.post().send({ sessionId: String(id) }), 500, 'INTERNAL_ERROR')
+  expect(fixture.findSessionByRefreshHash).toHaveBeenCalledTimes(2)
 })
 
 it('no supone éxito si falla la lectura tras una revocación no aplicada', async () => {
   const fixture = setup()
-  fixture.revokeSession.mockResolvedValue(false)
-  fixture.findSessionByRefreshHash.mockResolvedValueOnce({ session, match: 'vigente' })
+  fixture.revokeSession.mockResolvedValue({ status: 'not_revoked', reason: 'already_revoked' })
+  fixture.findSessionByRefreshHash.mockResolvedValueOnce({ ...session, match: 'current' })
     .mockRejectedValueOnce(new mongo.MongoNetworkError(secretDetail))
   expectError(await fixture.post().send({ sessionId: String(id) }), 503, 'SERVICE_UNAVAILABLE')
 })
@@ -153,8 +158,8 @@ it('no supone éxito si falla la lectura tras una revocación no aplicada', asyn
 it('logout repetido confirma estado no activo sin otra revocación', async () => {
   const fixture = setup()
   fixture.revokeSession.mockImplementationOnce(async () => {
-    fixture.findSessionByRefreshHash.mockResolvedValue({ session: { ...session, revokedAt: new Date(now) }, match: 'consumida' })
-    return true
+    fixture.findSessionByRefreshHash.mockResolvedValue({ ...session, revokedAt: new Date(now), match: 'consumed' })
+    return { status: 'revoked', sessionId: id }
   })
   expectDone(await fixture.post().send({ sessionId: String(id) }))
   expectDone(await fixture.post().send({ sessionId: String(id) }))
@@ -165,6 +170,6 @@ it('no permite construir el router sin los controles y operaciones reales', () =
   expect(() => createLogoutRouter({})).toThrow(TypeError)
 })
 
-it('no monta el logout en producción', async () => {
+it('no monta el logout en la aplicación sin configuración de arranque', async () => {
   expect((await request(app).post('/api/auth/logout').send({ sessionId: String(id) })).status).toBe(404)
 })

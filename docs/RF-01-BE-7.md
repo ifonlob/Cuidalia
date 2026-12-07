@@ -27,42 +27,7 @@ El plan original de [#140](https://github.com/ifonlob/Cuidalia/issues/140) situa
 
 ### Logout
 
-`createLogoutRouter` de #138 recibe `validateOrigin` y `validateCsrf`. Se conectan así:
-
-```js
-const validateOrigin = createValidateOrigin(securityConfig.publicOrigin)
-const validateCsrf = (presented, expected) => validateCsrfToken(presented, expected)
-
-createLogoutRouter({
-  findSessionByRefreshHash: findSessionForLogout,
-  revokeSession,
-  validateOrigin,
-  validateCsrf,
-})
-```
-
-### Adaptación de persistencia
-
-`findSessionByRefreshHash` de `develop` devuelve un objeto plano:
-
-```js
-{ _id, userId, expiresAt, revokedAt, match: 'current' | 'consumed', csrfToken }
-```
-
-BE-5 espera `{ session, match }` y los valores `'vigente' | 'consumida'`. Antes de integrar hay que adaptar una de las dos partes. La recuperación de CSRF ya acepta ambas formas y ambos vocabularios; no se cambia la persistencia.
-
-```js
-async function findSessionForLogout(hash, options) {
-  const result = await findSessionByRefreshHash(hash, options)
-  if (!result) return null
-  return {
-    session: result,
-    match: result.match === 'current' ? 'vigente' : 'consumida',
-  }
-}
-```
-
-No se debe cambiar el significado de `current/consumed` en persistencia para acomodar el borrador.
+La PR #138 completa el cableado de logout en `server/src/app.js`. `createLogoutRouter` recibe el validador creado con `createValidateOrigin(securityConfig.publicOrigin)` y `validateCsrfToken`; reutiliza `requireAllowedOrigin` para proteger la entrada. El servicio consume directamente el objeto plano de `findSessionByRefreshHash` (`current` o `consumed`) y el resultado explícito de `revokeSession`, sin cambiar persistencia ni introducir un adaptador. Véase [BE-5](RF-01-BE-5.md) para el orden de los controles y las pruebas.
 
 ## Configuración
 
