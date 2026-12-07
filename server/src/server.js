@@ -1,6 +1,7 @@
 import app from './app.js'
 import { connectDB } from './config/db.js'
 import { loadJwtConfig } from './config/jwt.js'
+import { loadSecurityConfig } from './config/security.js'
 
 const DEFAULT_PORT = 3000
 
@@ -23,6 +24,16 @@ async function startServer() {
     console.error(error.message)
     process.exit(1)
   }
+
+  let securityConfig
+  try {
+    securityConfig = loadSecurityConfig()
+  } catch (error) {
+    console.error(error.message)
+    process.exit(1)
+  }
+
+  app.set('trust proxy', securityConfig.trustProxy)
 
   const mongoUri = process.env.MONGODB_URI
 
