@@ -74,6 +74,7 @@ Un fallo de red, `429` o `503` produce `unavailable`; no se borra la sesión ni 
 - `src/features/auth/AuthProvider.test.jsx`: contexto sin credenciales, `unavailable` y StrictMode.
 - `src/features/auth/pendingLogout.test.js`: almacenamiento mínimo y tolerancia a errores.
 - `src/features/auth/coordination.test.js`: lock, canal y fallback.
+- `src/features/auth/twoTabs.test.js`: dos pestañas con lock compartido, control sin serialización y propagación de logout sin compartir credenciales.
 
 `npm test`, `npm run lint` y `npm run build` pasan en `client/`.
 
