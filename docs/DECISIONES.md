@@ -488,3 +488,9 @@ Las pruebas de integración usan bases locales aisladas con prefijo `cuidalia_te
 La integración con `feat/be-2` exigirá resolver el conflicto de los tres ficheros de utilidades: se conserva esta versión, idéntica en normalización y longitud y superconjunto en `password.js`. Con `feat/be-3` solo se comparten las firmas de `findSessionById` y `findUserById`.
 
 **Ayuda de la IA:** contrastó las firmas consumidas por BE-2 y BE-3, el mapa de datos y el contrato de persistencia; comparó embed/reference e índices y revisó las proyecciones y los límites de bcrypt.
+
+## 2026-12-08 · #102 · QA-1 · Aislamiento entre cuidadores
+
+Para cerrar QA-1 sin adelantar #107, se acordó añadir una prueba de contrato en `server/tests/resource-isolation.test.js` con dos empresas y usuarios ficticios, montando una ruta de prueba dentro del propio test con los middlewares reales `createAuthenticate` y `requireRole`. La consulta restringida replica el patrón de D9: el cuidador solo accede a recursos de su empresa asignados a él; el coordinador accede a los de su empresa; un recurso de otro cuidador, de otra empresa o inexistente produce el mismo `404 RESOURCE_NOT_FOUND`, sin revelar su existencia. No se crean rutas, modelos ni servicios de producción. La prueba demuestra la composición esperada y se complementará con las pruebas de endpoints reales de #103–#107.
+
+Ayuda de la IA: contrastó el patrón con D9, revisó los middlewares reales y comprobó que la prueba usa solo datos ficticios y no amplía el MVP.

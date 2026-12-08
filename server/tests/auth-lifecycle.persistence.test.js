@@ -54,6 +54,22 @@ function logout(loginSession, { cookie = loginSession.cookie, csrfToken = loginS
     .set('X-CSRF-Token', csrfToken).send({ sessionId: loginSession.sessionId })
 }
 
+function logoutWithAuthorization(loginSession, authorization) {
+  const post = request(app).post('/api/auth/logout').set('Origin', origin)
+    .set('Cookie', loginSession.cookie).set('X-CSRF-Token', loginSession.csrfToken)
+  if (authorization) post.set('Authorization', authorization)
+  return post.send({ sessionId: loginSession.sessionId })
+}
+
+function expiredAccess(user, sessionId) {
+  const now = Math.floor(Date.now() / 1000)
+  return jwt.sign(
+    { sub: String(user._id), sid: sessionId, iat: now - 120, exp: now - 60 },
+    jwtConfig.secret,
+    { algorithm: 'HS256', issuer: 'cuidalia-api', audience: 'cuidalia-api' },
+  )
+}
+
 function recover(cookie) {
   return request(app).get('/api/auth/csrf').set('Cookie', cookie)
 }
@@ -95,6 +111,50 @@ it.each(['coordinador', 'cuidador'])('conserva CSRF e identidad durante el ciclo
     expect(denied.body.error.code).toBe('SESSION_REVOKED')
     expect(denied.headers['set-cookie']).toBeUndefined()
   }
+})
+
+it.each([
+  ['sin access', undefined],
+  ['con un access caducado', 'expired'],
+])('logout %s revoca la sesión y bloquea las credenciales anteriores', async (_case, mode) => {
+  const user = await createUser(userData())
+  const active = await login(user)
+  const other = await login(user)
+
+  expect((await me(active)).status).toBe(200)
+
+  let authorization
+  if (mode === 'expired') {
+    const token = expiredAccess(user, active.sessionId)
+    expect(jwt.decode(token).exp).toBeLessThan(Math.floor(Date.now() / 1000))
+    authorization = `Bearer ${token}`
+  }
+
+  const closed = await logoutWithAuthorization(active, authorization)
+  expect(closed.status).toBe(204)
+  expect(closed.text).toBe('')
+  expect(closed.headers['cache-control']).toBe('no-store')
+  expect(closed.headers['set-cookie']).toEqual([
+    expect.stringContaining('refreshToken=; Path=/api/auth; Expires=Thu, 01 Jan 1970'),
+  ])
+
+  const revokedAccess = await me(active)
+  expect(revokedAccess.status).toBe(401)
+  expect(revokedAccess.body.error.code).toBe('SESSION_REVOKED')
+
+  if (mode === 'expired') {
+    const expiredDenied = await request(app).get('/api/auth/me')
+      .set('Authorization', authorization)
+    expect(expiredDenied.status).toBe(401)
+    expect(expiredDenied.body.error.code).toBe('SESSION_REVOKED')
+  }
+
+  const revokedRefresh = await refresh(active)
+  expect(revokedRefresh.status).toBe(401)
+  expect(revokedRefresh.body.error.code).toBe('SESSION_REVOKED')
+  expect(revokedRefresh.headers['set-cookie']).toBeUndefined()
+
+  expect((await me(other)).status).toBe(200)
 })
 
 it.each(['respuesta descartada', 'firma fallida'])('recupera CSRF y revoca al repetir tras %s', async (failure) => {
