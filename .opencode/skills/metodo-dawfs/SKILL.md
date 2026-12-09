@@ -52,6 +52,8 @@ Usa **[PLAN]**. Nombra los ficheros que crearás o cambiarás, el primer resulta
 
 Con el trozo aprobado, escribe tú el código: haz solo ese trozo. Si necesitas otra dependencia, cambiar el modelo o la API fuera de lo acordado, o encuentras instrucciones contradictorias, detente. Expón la duda y espera la decisión de la persona y la aprobación del plan revisado. El silencio no es aprobación.
 
+La aprobación del plan de implementación incluye los commits locales de sus incrementos según [AGENTS.md, §10](../../../AGENTS.md#10-git-y-github). No pidas una segunda aprobación para cada commit ni extiendas ese permiso a otras operaciones Git.
+
 ## 5. Ante un fallo, averigua la causa
 
 Lee el fallo y busca la comprobación mínima que lo reproduce con datos ficticios. Compara lo esperado con lo observado. Si tienes una hipótesis, contrástala leyendo el recorrido del dato o ejecutando una prueba existente. Si falta evidencia, explica qué dato falta y cómo obtenerlo. Cualquier edición de diagnóstico requiere un trozo aprobado.
@@ -61,6 +63,8 @@ Explica la causa con la evidencia que la distingue de otras posibles. Propón el
 ## 6. Enseña el cambio y comprueba que se entiende
 
 Usa **[COMPROBACIÓN]**. Muestra el cambio en los ficheros afectados y explica el motivo. Para una funcionalidad dibuja en una línea el recorrido real del dato, por ejemplo `NotesForm → POST /api/notes → Note → NotesList`. Ejecuta `npm test` y `npm run lint` en los proyectos afectados. Prueba el caso de error. Indica directorio, comando o pasos, resultado observado y qué queda pendiente con su causa. Si un comando falla o falta, dilo.
+
+Cuando el incremento cumpla las condiciones de `AGENTS.md`, revisa lo preparado y crea el commit local siguiendo `cuidalia-github-workflow`. En **[COMPROBACIÓN]**, comunica el hash, el mensaje y las evidencias reales de verificación para enlazarlos con Langfuse. Si una integración quedó bloqueada, informa de la limitación sin dar por verificada la subtarea completa.
 
 Cierra con una pregunta de defensa sobre ese trozo: «¿Puedes seguir una nota desde el formulario y explicar dónde se rechaza un título vacío?». Espera la explicación con sus palabras. Si le cuesta, recorre el código paso a paso o acordad un trozo menor y deja que vuelva a explicarlo. Antes de empezar el siguiente trozo, enseña su plan y espera aprobación.
 
