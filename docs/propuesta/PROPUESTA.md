@@ -182,17 +182,17 @@ La selección final de dependencias se mantendrá reducida y documentada en `pac
 
 El backend se implementará con Node.js y Express, exponiendo una API REST que gestionará autenticación, usuarios, turnos, disponibilidad y sustituciones.
 
-La autenticación se basará en credenciales y tokens JWT. La propuesta técnica contempla un *access token* de duración corta y un *refresh token* almacenado en una cookie `httpOnly`. Las contraseñas se almacenarán mediante un hash creado con `bcrypt`, nunca en texto plano. Para ello se utilizarán bibliotecas como `jsonwebtoken` y `cookie-parser`.
+RF-01 usa un JWT de acceso en memoria, con una vigencia de hasta 15 minutos limitada por la sesión, y un refresh opaco rotatorio en una cookie `HttpOnly`. La autenticación mantiene estado en MongoDB: cada petición protegida verifica su `AuthSession` revocable, su usuario activo y los permisos por rol y pertenencia. La sesión dura como máximo siete días desde el login. Las contraseñas se almacenan como hash con `bcrypt`. El contrato de API y los casos límite se definen en [DECISIONES.md](../DECISIONES.md).
 
 El backend incluirá middleware de autenticación y autorización por rol, validación de entradas y configuración de seguridad. Se valorará utilizar:
 
 - **Mongoose:** definir esquemas, validar documentos y establecer referencias entre colecciones de MongoDB.
 - **Zod:** validar cuerpos, parámetros y consultas recibidos por la API.
 - **Helmet:** configurar cabeceras HTTP de seguridad.
-- **CORS:** permitir únicamente los orígenes necesarios para el frontend.
+- **Proxy `/api`:** mismo origen para el navegador en desarrollo y producción; no se necesita CORS para RF-01.
 - **express-rate-limit:** limitar intentos de acceso y reducir peticiones abusivas.
-- **dotenv:** cargar secretos y configuración desde variables de entorno.
-- **Jest y Supertest:** realizar pruebas de integración de endpoints y respuestas HTTP.
+- **Variables de entorno:** usar las opciones nativas de carga de Node.js del repositorio.
+- **Vitest y Supertest:** realizar pruebas de integración de endpoints y respuestas HTTP.
 
 La gestión de cookies debe configurarse con atributos apropiados para el despliegue, como `Secure`, `HttpOnly` y `SameSite`, junto con medidas frente a solicitudes no autorizadas cuando sean necesarias. La clave de MongoDB, los secretos JWT y cualquier clave de API permanecerán en variables de entorno y no se subirán al repositorio.
 
@@ -211,24 +211,11 @@ Referencias oficiales:
 
 ### 2.6. Base de datos: MongoDB
 
-Se utilizará MongoDB como base de datos documental y Mongoose para definir modelos y validaciones. El diseño es preliminar y se irá ajustando a medida que se implemente el MVP. Para la primera versión se priorizarán los datos necesarios para usuarios, turnos y sustituciones.
+Se utilizará MongoDB como base de datos documental y Mongoose para definir modelos y validaciones. El MVP tendrá una sola empresa de demostración con ámbito explícito mediante `companyId`. Solo las pruebas pueden usar una segunda empresa para validar el aislamiento. El [mapa de datos del MVP](../MAPA_DE_DATOS.md) recoge las decisiones vigentes; los esquemas operativos y sus estados son preliminares.
 
 #### Colecciones principales
 
-**`users`** almacena los usuarios de la aplicación y su rol. En los cuidadores incluirá los datos operativos necesarios para consultar disponibilidad y requisitos del servicio.
-
-```text
-users
-  _id, nombre, email, passwordHash, rol,
-  telefono,
-  perfilCuidador: {
-    formacion[], experiencia,
-    puedeUsarGrua,
-    alergiaMascotas,
-    transporte,
-    ubicacion: { lat, lng }
-  }
-```
+**`User` y `AuthSession`** se definen en los [modelos de RF-01](../MAPA_DE_DATOS.md#modelos-de-rf-01). El [contrato interno](../RF-01-PERSISTENCIA.md) describe sus operaciones sin ampliar el alcance del MVP.
 
 **`assistedPersons`** representa a las personas atendidas y contiene solo los datos necesarios para la función correspondiente. Los datos de salud, medicación y dependencia se consideran especialmente sensibles y no se utilizarán datos reales en la demo académica.
 
@@ -285,6 +272,8 @@ Se crearán índices en `visits` para las búsquedas frecuentes, especialmente p
 - **Backend:** se propone Render para alojar la API Express. El servicio gratuito puede suspenderse tras 15 minutos sin tráfico y tardar alrededor de un minuto en reactivarse. Esta limitación se comunicará durante la demo y no se almacenarán archivos persistentes en el sistema de archivos del servidor.
 - **Base de datos:** MongoDB Atlas, con su clúster gratuito. La documentación actual indica un límite de almacenamiento de 0,5 GB, suficiente para un conjunto de datos pequeño y ficticio, siempre que se respeten sus restricciones operativas.
 - **Control de versiones:** Git y GitHub para alojar el código, gestionar issues y revisar Pull Requests.
+
+La API se consumirá mediante `/api` en el origen HTTPS del frontend. La comprobación del proxy en #102 empieza al inicio de RF-01 y se completa en un navegador real con login, recarga, renovación y logout. No se depende de cookies de terceros.
 
 Las condiciones de los planes gratuitos pueden cambiar y deben comprobarse al realizar el despliegue. Referencias oficiales:
 - [Vercel Hobby](https://vercel.com/docs/plans/hobby)
@@ -432,4 +421,3 @@ El uso del stack MERN, el empleo de datos ficticios, la autenticación por roles
 - [MongoDB Atlas: límites del clúster gratuito](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/)
 - [Apple: Web Push en aplicaciones web](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)
 - [Reglamento General de Protección de Datos (RGPD)](https://eur-lex.europa.eu/eli/reg/2016/679/oj?locale=es)
-

@@ -1,3 +1,3 @@
-export function notFound(_req, res) {
-  return res.status(404).json({ status: 'error', message: 'Not found' })
+export function notFound(_req, _res, next) {
+  return next(Object.assign(new Error('Recurso no encontrado.'), { status: 404 }))
 }
