@@ -56,25 +56,24 @@ Reglas específicas conocidas de CUIDALIA:
 
 ### 2.1. Acciones que requieren autorización explícita
 
-Respetar siempre las reglas de aprobación de `AGENTS.md`. En particular, no asumir que la autorización para implementar una Issue incluye autorización para realizar operaciones remotas o irreversibles.
+[AGENTS.md, §10](../../../AGENTS.md#10-git-y-github) es la fuente de verdad para autorizar operaciones Git. La aprobación del plan de implementación cubre los commits locales en los términos de esa sección, no las operaciones que requieren autorización separada.
 
 Requieren petición y confirmación explícitas, según `AGENTS.md`:
 
 - Crear, editar o cerrar Issues.
 - Crear, editar o eliminar campos, etiquetas, plantillas o elementos del Project.
 - Crear o modificar ramas cuando el procedimiento del equipo así lo requiera.
-- Ejecutar `git commit`.
-- Ejecutar `git push`.
+- Ejecutar `git push`, un merge, un rebase o una modificación del historial existente.
 - Crear o modificar un Pull Request.
 - Aprobar, cerrar o fusionar Pull Requests.
 - Modificar reglas de protección, secretos, variables, permisos o configuración de Actions.
 - Crear, modificar o eliminar workflows y ficheros de configuración del repositorio.
 - Cambiar scripts, dependencias, estructura, versiones o configuración del proyecto.
-- Borrar, migrar o sobrescribir datos o historial.
+- Borrar, migrar o sobrescribir datos.
 
 Una autorización puede cubrir un conjunto de operaciones si el usuario las enumera de forma inequívoca. Ejemplo de autorización suficientemente concreta:
 
-> Autorizo para la Issue #123 crear la rama, implementar el alcance aprobado, ejecutar las comprobaciones, preparar y realizar los commits, hacer push y abrir el PR hacia develop. No autorizo aprobar ni fusionar el PR.
+> Para la Issue #123, además del plan de implementación aprobado, autorizo crear la rama indicada, hacer push de esa rama y abrir el PR hacia develop. No autorizo aprobar ni fusionar el PR.
 
 No interpretar frases genéricas como «hazlo todo» como autorización para aprobar o fusionar. La aprobación y la fusión permanecen bajo control humano salvo petición explícita posterior y compatible con `AGENTS.md`.
 
@@ -349,7 +348,7 @@ Durante el trabajo:
 - Usar datos ficticios y mínimos.
 - Ejecutar las comprobaciones pertinentes y registrar los resultados reales.
 - No afirmar que una prueba ha pasado si no se ha ejecutado y comprobado su salida.
-- Si una prueba no puede ejecutarse por falta de MongoDB, configuración o dependencias, indicar el bloqueo y no presentar el trabajo como verificado.
+- Si una comprobación de integración queda bloqueada por una dependencia externa, aplicar la excepción de commit local de `AGENTS.md` y no dar por verificada la subtarea completa ni lista para integrar.
 
 Al completar cada unidad, revisar `git status`, las diferencias y los criterios de aceptación. Si se detecta una necesidad fuera del alcance, documentarla y solicitar una Issue o decisión separada.
 
@@ -370,7 +369,7 @@ Revisar también los archivos nuevos y no rastreados; `git diff` por sí solo no
 
 ### 9.2. Selección de archivos
 
-- Añadir únicamente archivos relacionados con la Issue.
+- Añadir únicamente los cambios del incremento aprobado y preservar lo que ya estuviera en el índice y fuera ajeno al incremento. Si no puedes aislarlo sin alterarlo, no hagas el commit y consulta.
 - Preferir rutas explícitas en `git add`.
 - No usar `git add .` ni `git add -A` indiscriminadamente.
 - Revisar el área de staging después de añadir:
@@ -385,7 +384,7 @@ git diff --cached
 
 ### 9.3. Mensajes de commit
 
-Usar la convención establecida en `AGENTS.md` o `docs/DECISIONES.md`. Si el equipo ha aprobado Conventional Commits, emplear el formato:
+Usar Conventional Commits en inglés, como exige `AGENTS.md`:
 
 ```text
 <tipo>(<ámbito>): <descripción breve en inglés>
@@ -400,11 +399,11 @@ test(auth): cover invalid credentials
 docs(api): document authentication endpoints
 ```
 
-No imponer Conventional Commits si aún no ha sido acordado. No usar mensajes genéricos como `changes`, `update` o `fix`.
+No usar mensajes genéricos como `changes`, `update` o `fix`.
 
 ### 9.4. Autorización y ejecución
 
-La skill puede analizar el diff y proponer el mensaje de commit automáticamente. Ejecutar `git commit` solo tras la autorización explícita requerida por `AGENTS.md`. Si la autorización cubre todos los commits de la Issue, no pedir confirmación adicional para cada commit pequeño, siempre que no cambie el alcance autorizado.
+Antes de ejecutar `git commit`, comprobar que el incremento está autorizado y verificado según `AGENTS.md`, sin exigir una confirmación individual si el plan ya lo cubre. Después, comprobar el hash y el mensaje creados y comunicar ambos con los resultados y limitaciones de la verificación en **[COMPROBACIÓN]**.
 
 ## 10. Push de la rama
 

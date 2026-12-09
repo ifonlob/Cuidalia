@@ -119,6 +119,7 @@ Ejecuta los comandos desde la carpeta correspondiente, no desde la raíz:
 
 - Explica las decisiones y las comprobaciones en español.
 - Usa inglés para identificadores de código, nombres de rutas, nombres de ramas y mensajes de commit.
+- Escribe mensajes de commit en formato Conventional Commits (`tipo(ámbito): descripción breve en inglés`). Cada commit debe tener una sola responsabilidad.
 - Mantén nombres descriptivos, funciones pequeñas y responsabilidades claras.
 - Sigue el estilo del fichero equivalente más cercano; no reformatees archivos ajenos al cambio.
 - Actualiza `README.md` o la documentación afectada cuando cambien instalación, variables, comandos, endpoints o comportamiento.
@@ -145,7 +146,7 @@ Sigue este flujo en cada issue:
 6. **[PLAN]:** enumera archivos, pasos pequeños, dependencias, skills que se aplicarán y comprobaciones. Espera aprobación antes de editar.
 7. **Implementación:** implementa un paso cada vez y explica el código. Aplica TDD cuando corresponda y no conviertas una issue pequeña en una reescritura general.
 8. **[COMPROBACIÓN]:** ejecuta tests, linter y el caso de error. Muestra comandos y resultados reales. Si hay un fallo inesperado, diagnostícalo con `systematic-debugging` antes de cambiar código.
-9. Resume archivos modificados, decisiones, skills aplicadas, riesgos y pasos manuales pendientes.
+9. **Commit local y cierre:** registra cada incremento funcional verificado según la sección 10. En la conversación, indica el hash, el mensaje, los comandos y sus resultados reales, y cualquier limitación para relacionar el commit con la traza de Langfuse. Resume archivos modificados, decisiones, skills aplicadas, riesgos y pasos manuales pendientes. No inventes evidencias ni reconstruyas artificialmente el historial de desarrollo.
 
 Si la issue deja una decisión importante abierta, no elijas por el equipo ni modifiques archivos: pregunta y espera. Las skills técnicas no autorizan a ampliar el alcance, cambiar decisiones del equipo ni saltarse aprobaciones.
 
@@ -157,8 +158,9 @@ Si la issue deja una decisión importante abierta, no elijas por el equipo ni mo
 - Nunca hagas push directo a `main` o `develop`.
 - Usa obligatoriamente `cuidalia-github-workflow` para cualquier operación o planificación que afecte a Issues, ramas, commits, push, Pull Requests, GitHub Projects, etiquetas, reglas de repositorio o GitHub Actions.
 - Usa **GitHub CLI (`gh`) para consultar y operar sobre GitHub**. Usa `git` para el estado y las operaciones locales del repositorio (ramas locales, staging, commits y push). No sustituyas `gh` por peticiones HTTP propias, `curl`, navegación manual o conectores externos.
-- Antes de operar, verifica repositorio, identidad autenticada, rama, estado local y permisos. Si hay cambios locales ajenos o un contexto ambiguo, detente y pregunta.
-- El agente no ejecuta `git commit`, `git push`, `gh issue close`, `gh pr review --approve` ni `gh pr merge` sin petición expresa y confirmación de la persona responsable. Una autorización puede cubrir varias acciones solo cuando enumera claramente el alcance y la Issue afectada.
+- Este `AGENTS.md` es la fuente de verdad para autorizar operaciones Git. Antes de operar, verifica repositorio, identidad autenticada, rama, estado local y permisos. Deja intactos los cambios locales ajenos: no los añadas al índice ni los incluyas en el commit. Si no puedes aislarlos con seguridad o el contexto es ambiguo, detente y pregunta.
+- Aprobar un `[PLAN]` de implementación autoriza los commits locales de los incrementos incluidos en su alcance, sin pedir confirmación individual. Haz cada commit tras completar TDD cuando corresponda, superar las comprobaciones pertinentes y revisar lo preparado. Si una comprobación de integración queda bloqueada por una dependencia externa, puedes crear el commit local si las demás comprobaciones aplicables pasan y documentas qué quedó bloqueado y por qué. Eso no verifica la subtarea completa ni la deja lista para integrar. No apliques esta autorización retroactivamente a planes que prohibían commits.
+- `git push`, cualquier merge o rebase, y cualquier modificación del historial existente (por ejemplo, `commit --amend`), requieren autorización explícita y separada de la aprobación del plan de implementación. Mantén también la petición expresa y confirmación para `gh issue close` y `gh pr review --approve`. Una autorización explícita puede cubrir varias operaciones solo si enumera el alcance y la Issue afectada.
 - Nunca apruebes tu propio PR. La aprobación debe hacerla otra persona del estudio. No fusiones un PR por iniciativa propia.
 - La Issue se cierra **cuando el PR que la resuelve se ha fusionado correctamente en `develop`**. Abrir, aprobar o cerrar un PR sin merge no cierra la Issue.
 - No dependas de `Closes #N`, `Fixes #N` o `Resolves #N` para cerrar Issues mediante PR dirigidos a `develop`. La automatización de CUIDALIA debe identificar de forma inequívoca la Issue vinculada, comprobar que el PR está merged y que su base es `develop`, y cerrarla con GitHub CLI (`gh`). El workflow debe ser idempotente y no cerrar nada si la referencia es ambigua o inválida.
