@@ -17,6 +17,25 @@ export function userData(overrides = {}) {
   }
 }
 
+export function assistedPersonData(overrides = {}) {
+  return {
+    name: 'Ana Ejemplo',
+    companyId: COMPANY_ID,
+    ...overrides,
+  }
+}
+
+export function visitData(overrides = {}) {
+  return {
+    companyId: COMPANY_ID,
+    assistedPersonId: new Types.ObjectId(),
+    caregiverId: new Types.ObjectId(),
+    startAt: new Date('2026-12-07T08:00:00Z'),
+    endAt: new Date('2026-12-07T10:00:00Z'),
+    ...overrides,
+  }
+}
+
 export function sessionData(overrides = {}) {
   return {
     userId: new Types.ObjectId(),
