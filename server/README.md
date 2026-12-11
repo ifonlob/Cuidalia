@@ -101,7 +101,7 @@ server/
 │   ├── config/security.js        # Origen público y trust proxy
 │   ├── controllers/              # health y recuperación de CSRF
 │   ├── middlewares/              # 404, errores, origen, cabecera de cliente y límites
-│   ├── models/                   # User y AuthSession
+│   ├── models/                   # User, AuthSession, AssistedPerson y Visit
 │   ├── routes/                   # health y /api/auth/csrf
 │   ├── seeds/                    # Datos ficticios idempotentes
 │   ├── services/                 # Persistencia, recuperación de CSRF y fallos de login
@@ -143,6 +143,6 @@ Si falta `MONGODB_URI`, `JWT_SECRET` o `PUBLIC_ORIGIN` en producción, o la cone
 
 ## Alcance
 
-Este servidor cubre la base del Sprint 1, la capa de persistencia de RF-01 y la primera parte de BE-7: conexión a MongoDB, salud, 404, errores centralizados, modelos `User` y `AuthSession`, operaciones atómicas de sesión, seed, recuperación de CSRF y utilidades de origen, cabecera de cliente y límites de login.
+Este servidor cubre la base del Sprint 1, la capa de persistencia de RF-01 y la primera parte de BE-7: conexión a MongoDB, salud, 404, errores centralizados, modelos `User`, `AuthSession`, `AssistedPerson` y `Visit`, operaciones atómicas de sesión, seed, recuperación de CSRF y utilidades de origen, cabecera de cliente y límites de login.
 
 El login y el logout siguen en los borradores #132 y #138; su conexión con estas defensas es la Parte 2 de #140. Helmet/CSP, refresh y el resto de funcionalidades se añadirán en tareas posteriores. OpenRouteService queda fuera del MVP.
