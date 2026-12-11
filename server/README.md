@@ -132,6 +132,8 @@ node --env-file-if-exists=.env src/seeds/run.js
 
 Crea, solo si no existen, un coordinador activo, dos cuidadores activos de la misma empresa y un usuario inactivo, con datos y credenciales ficticias definidas en `src/seeds/demoUsers.js`. Es idempotente: repetirlo no duplica usuarios ni sobrescribe cuentas existentes. No se añade un script npm para no modificar `package.json` en esta issue.
 
+El mismo comando siembra los cuadrantes ficticios de `src/seeds/quadrants.js`: personas atendidas y visitas de la empresa demo con la semana del 7 al 13 de diciembre de 2026 en `Europe/Madrid` (guardadas como instantes UTC), incluidos casos límite del periodo, más una segunda empresa ficticia solo para comprobar el aislamiento. Repetirlo tampoco duplica personas ni visitas. Ejecuta el seed únicamente contra una base local de demostración o de pruebas, nunca contra una compartida o de producción.
+
 ## Arranque manual
 
 ```bash
