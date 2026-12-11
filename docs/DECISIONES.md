@@ -494,3 +494,11 @@ La integración con `feat/be-2` exigirá resolver el conflicto de los tres fiche
 Para cerrar QA-1 sin adelantar #107, se acordó añadir una prueba de contrato en `server/tests/resource-isolation.test.js` con dos empresas y usuarios ficticios, montando una ruta de prueba dentro del propio test con los middlewares reales `createAuthenticate` y `requireRole`. La consulta restringida replica el patrón de D9: el cuidador solo accede a recursos de su empresa asignados a él; el coordinador accede a los de su empresa; un recurso de otro cuidador, de otra empresa o inexistente produce el mismo `404 RESOURCE_NOT_FOUND`, sin revelar su existencia. No se crean rutas, modelos ni servicios de producción. La prueba demuestra la composición esperada y se complementará con las pruebas de endpoints reales de #103–#107.
 
 Ayuda de la IA: contrastó el patrón con D9, revisó los middlewares reales y comprobó que la prueba usa solo datos ficticios y no amplía el MVP.
+
+## 2026-12-11 · #103 · S3-01 · Periodo de consulta de Cuadrantes
+
+Irene y Daniel acordaron que Cuadrantes abre en la semana actual en `Europe/Madrid`, del lunes a las 00:00 al lunes siguiente a las 00:00 (fin exclusivo), porque facilita la planificación semanal de coordinación. El frontend calcula ambos límites en el calendario de Madrid y envía `from` y `to` como instantes ISO 8601 en UTC (`Z`), en vez de enviar fechas de calendario, para que la API reciba límites inequívocos. Los instantes se guardan en UTC y la interfaz muestra los horarios en `Europe/Madrid`, con independencia de la zona del navegador.
+
+Se incluyen los turnos que solapan total o parcialmente el periodo (`startAt < to` y `endAt > from`): un turno que empezó la noche anterior y sigue dentro del primer día aparece; si termina justo en `from`, no. La ruta y el DTO no se cierran con esta decisión. Véase el [borrador del contrato HTTP de RF-02](RF-02-CONTRATO-HTTP.md).
+
+Ayuda de la IA: comparó fechas de calendario con instantes UTC y documentó ejemplos de medianoche, límites exclusivos y cambio de hora.
