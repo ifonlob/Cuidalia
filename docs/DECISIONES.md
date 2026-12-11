@@ -502,3 +502,9 @@ Irene y Daniel acordaron que Cuadrantes abre en la semana actual en `Europe/Madr
 Se incluyen los turnos que solapan total o parcialmente el periodo (`startAt < to` y `endAt > from`): un turno que empezó la noche anterior y sigue dentro del primer día aparece; si termina justo en `from`, no. La ruta y el DTO no se cierran con esta decisión. Véase el [borrador del contrato HTTP de RF-02](RF-02-CONTRATO-HTTP.md).
 
 Ayuda de la IA: comparó fechas de calendario con instantes UTC y documentó ejemplos de medianoche, límites exclusivos y cambio de hora.
+
+## 2026-12-11 · #103 · RF-02 · Persistencia de `Visit`
+
+Alejandro eligió guardar `companyId` en cada `Visit`, junto con `startAt` y `endAt` como `Date` validados (`endAt > startAt`), referencias a `AssistedPerson` y al cuidador `User`, y un `status` inicial mínimo (`scheduled`), porque la consulta del cuadrante filtra por la empresa del coordinador y un periodo ordenando por `startAt`, y ese índice compuesto lo resuelve directamente. Descartó derivar la empresa desde `AssistedPerson` porque complicaría la consulta principal, y descartó guardar `affected` en S3 porque su representación corresponde a la decisión de Sprint 4. La coherencia de empresa entre visita, persona atendida y cuidador deberá garantizarse en la capa de persistencia, porque MongoDB no impone claves ajenas.
+
+Ayuda de la IA: contrastó la propuesta con `MAPA_DE_DATOS.md`, la consulta de #103 y las referencias de diseño de esquemas e índices.
