@@ -43,6 +43,37 @@ Este apartado describe el esquema acordado, no modelos ya implementados. Véanse
 
 No se almacena `status`. Una sesión está activa si `revokedAt` es `null` y `expiresAt > ahora`; está revocada si tiene `revokedAt` y caducada si `expiresAt <= ahora`. Las dos últimas condiciones pueden coexistir: se aplica la precedencia de [D11](DECISIONES.md#códigos-401-y-precedencia-d11). Si el documento ya no existe, no se presupone que se pueda recuperar su último estado.
 
+## Modelos de RF-02
+
+Este apartado describe el esquema acordado para Cuadrantes en #154, no modelos ya implementados. La justificación está en `DECISIONES.md` («Persistencia de `Visit`») y las operaciones previstas en `RF-02-PERSISTENCIA.md`.
+
+### Visit
+
+| Campo | Tipo | Restricción o finalidad |
+| --- | --- | --- |
+| `_id` | `ObjectId` | Identificador único generado por MongoDB. |
+| `companyId` | `ObjectId` | Obligatorio. Empresa propietaria, asignada por el servidor; permite filtrar el cuadrante sin derivar el ámbito desde otras colecciones. |
+| `assistedPersonId` | `ObjectId` | Obligatorio. Referencia lógica a `AssistedPerson` de la misma empresa. |
+| `caregiverId` | `ObjectId` | Obligatorio. Referencia lógica a un `User` con rol `cuidador` de la misma empresa. |
+| `startAt`, `endAt` | `Date` | Obligatorios, instantes UTC del servicio. `endAt` debe ser posterior a `startAt`; el modelo rechaza intervalos incoherentes. |
+| `status` | `String` | Obligatorio, `scheduled` por defecto. Enum cerrado en S3 con el único valor `scheduled`; la representación de `affected` se decide en Sprint 4 y no se almacena en S3. |
+| `createdAt`, `updatedAt` | `Date` | Gestionados automáticamente. |
+
+**Índice:** `{ companyId: 1, startAt: 1 }`, para la consulta del cuadrante por empresa y periodo ordenada por `startAt`; la condición de solape `endAt > from` se filtra sobre ese conjunto. No se crean en S3 índices para consultas de sprints posteriores (solapamientos de RF-04) sin una consulta que los justifique.
+
+MongoDB no impone claves ajenas: las operaciones de persistencia y los seeds comprueban que la persona atendida y el cuidador existen, pertenecen a la misma `companyId` que la visita y que el cuidador tiene rol `cuidador`. El modelo valida tipos, obligatoriedad, el intervalo `endAt > startAt` y el enum de `status`.
+
+### AssistedPerson
+
+| Campo | Tipo | Restricción o finalidad |
+| --- | --- | --- |
+| `_id` | `ObjectId` | Identificador único generado por MongoDB. |
+| `name` | `String` | Obligatorio, sin espacios sobrantes al principio ni al final. Nombre ficticio mínimo que muestra el cuadrante. |
+| `companyId` | `ObjectId` | Obligatorio. Empresa propietaria, asignada por el servidor. |
+| `createdAt`, `updatedAt` | `Date` | Gestionados automáticamente. |
+
+No se guarda en el MVP dirección, contacto, familiares ni información sanitaria de la persona atendida. Solo se necesita el índice nativo de `_id`, porque el cuadrante resuelve la persona desde `Visit.assistedPersonId`.
+
 ## Relaciones del MVP
 
 | Relación                                         | Cardinalidad                                   | Decisión                                                               | Consulta que la justifica                                                                      |
