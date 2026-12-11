@@ -11,8 +11,10 @@ import { createCsrfRouter } from './routes/csrf.js'
 import healthRouter from './routes/health.js'
 import { createLogoutRouter } from './routes/logout.js'
 import { createRefreshRouter } from './routes/refresh.js'
+import { createVisitsRouter } from './routes/visits.js'
 import { createSession, findSessionById, findSessionByRefreshHash, revokeSession, rotateRefreshToken } from './services/sessions.js'
 import { findUserById, findUserForLogin } from './services/users.js'
+import { listVisitsByCompanyInPeriod } from './services/visits.js'
 import { validateCsrfToken } from './utils/csrfToken.js'
 
 export function createApp({ securityConfig, jwtConfig } = {}) {
@@ -29,6 +31,10 @@ export function createApp({ securityConfig, jwtConfig } = {}) {
       validateOrigin,
     }))
     app.get('/api/auth/me', createAuthenticate({ config: jwtConfig, findSessionById, findUserById }), getMe)
+    app.use('/api/visits', createVisitsRouter({
+      authenticate: createAuthenticate({ config: jwtConfig, findSessionById, findUserById }),
+      listVisitsByCompanyInPeriod,
+    }))
     app.use('/api/auth', createLogoutRouter({
       findSessionByRefreshHash, revokeSession, validateOrigin, validateCsrf: validateCsrfToken,
     }))
