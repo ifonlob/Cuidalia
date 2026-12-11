@@ -73,3 +73,39 @@ export async function createVisit(data) {
 
   return toCreatedVisit(visit)
 }
+
+function toListedVisit(visit) {
+  return {
+    _id: visit._id,
+    companyId: visit.companyId,
+    startAt: visit.startAt,
+    endAt: visit.endAt,
+    status: visit.status,
+    assistedPerson: visit.assistedPersonId
+      ? { name: visit.assistedPersonId.name }
+      : null,
+    caregiver: visit.caregiverId ? { name: visit.caregiverId.name } : null,
+  }
+}
+
+export async function listVisitsByCompanyInPeriod(companyId, from, to) {
+  const visits = await Visit.find({
+    companyId,
+    startAt: { $lt: to },
+    endAt: { $gt: from },
+  })
+    .sort({ startAt: 1, _id: 1 })
+    .populate({
+      path: 'assistedPersonId',
+      select: '_id name companyId',
+      match: { companyId },
+    })
+    .populate({
+      path: 'caregiverId',
+      select: '_id name companyId role',
+      match: { companyId, role: 'cuidador' },
+    })
+    .lean()
+
+  return visits.map(toListedVisit)
+}

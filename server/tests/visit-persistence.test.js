@@ -1,10 +1,11 @@
-import { Types } from 'mongoose'
+import mongoose, { Types } from 'mongoose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { connectDB, disconnectDB } from '../src/config/db.js'
 import AssistedPerson from '../src/models/AssistedPerson.js'
 import User from '../src/models/User.js'
 import Visit from '../src/models/Visit.js'
-import { createVisit } from '../src/services/visits.js'
+import { createVisit, listVisitsByCompanyInPeriod } from '../src/services/visits.js'
 import {
   COMPANY_ID,
   OTHER_COMPANY_ID,
@@ -174,5 +175,220 @@ describe('persistencia de visitas', () => {
 
       expect(await Visit.countDocuments({})).toBe(0)
     })
+  })
+
+  describe('listVisitsByCompanyInPeriod', () => {
+    const FROM = new Date('2026-12-07T00:00:00Z')
+    const TO = new Date('2026-12-08T00:00:00Z')
+
+    async function createFixtures({
+      companyId = COMPANY_ID,
+      personName = 'Ana Ejemplo',
+      caregiverName = 'Luis Ejemplo',
+      caregiverEmail = 'luis@cuidalia.example',
+    } = {}) {
+      const person = await AssistedPerson.create(
+        assistedPersonData({ name: personName, companyId }),
+      )
+      const caregiver = await User.create(
+        userData({
+          name: caregiverName,
+          email: caregiverEmail,
+          companyId,
+          role: 'cuidador',
+        }),
+      )
+      return { person, caregiver }
+    }
+
+    async function createScheduledVisit(fixtures, startAt, endAt) {
+      return createVisit({
+        companyId: fixtures.person.companyId,
+        assistedPersonId: fixtures.person._id,
+        caregiverId: fixtures.caregiver._id,
+        startAt,
+        endAt,
+      })
+    }
+
+    it('devuelve solo las visitas que solapan el periodo, ordenadas por inicio', async () => {
+      const fixtures = await createFixtures()
+
+      await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-06T22:00:00Z'),
+        new Date('2026-12-07T00:00:00Z'),
+      )
+      await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-07T08:00:00Z'),
+        new Date('2026-12-07T10:00:00Z'),
+      )
+      await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-06T23:00:00Z'),
+        new Date('2026-12-07T01:00:00Z'),
+      )
+      await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-08T00:00:00Z'),
+        new Date('2026-12-08T02:00:00Z'),
+      )
+      await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-08T03:00:00Z'),
+        new Date('2026-12-08T04:00:00Z'),
+      )
+
+      const visits = await listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO)
+
+      expect(visits.map((visit) => visit.startAt.toISOString())).toEqual([
+        '2026-12-06T23:00:00.000Z',
+        '2026-12-07T08:00:00.000Z',
+      ])
+    })
+
+    it('no devuelve visitas de otra empresa en el mismo periodo', async () => {
+      const own = await createFixtures()
+      const other = await createFixtures({
+        companyId: OTHER_COMPANY_ID,
+        personName: 'Otra Persona',
+        caregiverName: 'Otro Cuidador',
+        caregiverEmail: 'otro@cuidalia.example',
+      })
+      const ownVisit = await createScheduledVisit(
+        own,
+        new Date('2026-12-07T08:00:00Z'),
+        new Date('2026-12-07T10:00:00Z'),
+      )
+      await createScheduledVisit(
+        other,
+        new Date('2026-12-07T08:00:00Z'),
+        new Date('2026-12-07T10:00:00Z'),
+      )
+
+      const visits = await listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO)
+
+      expect(visits).toHaveLength(1)
+      expect(visits[0]._id).toEqual(ownVisit._id)
+      expect(visits[0].assistedPerson).toEqual({ name: 'Ana Ejemplo' })
+      expect(JSON.stringify(visits)).not.toContain('Otra Persona')
+      expect(JSON.stringify(visits)).not.toContain('Otro Cuidador')
+    })
+
+    it('desempata visitas con el mismo inicio por _id', async () => {
+      const fixtures = await createFixtures()
+      const first = await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-07T08:00:00Z'),
+        new Date('2026-12-07T10:00:00Z'),
+      )
+      const second = await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-07T08:00:00Z'),
+        new Date('2026-12-07T10:00:00Z'),
+      )
+
+      const visits = await listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO)
+
+      expect(visits.map((visit) => String(visit._id))).toEqual(
+        [first._id, second._id].map(String).sort(),
+      )
+    })
+
+    it('devuelve solo los campos del servicio y los nombres de las referencias', async () => {
+      const fixtures = await createFixtures()
+      await createScheduledVisit(
+        fixtures,
+        new Date('2026-12-07T08:00:00Z'),
+        new Date('2026-12-07T10:00:00Z'),
+      )
+
+      const visits = await listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO)
+
+      expect(Object.keys(visits[0]).sort()).toEqual([
+        '_id',
+        'assistedPerson',
+        'caregiver',
+        'companyId',
+        'endAt',
+        'startAt',
+        'status',
+      ])
+      expect(visits[0].assistedPerson).toEqual({ name: 'Ana Ejemplo' })
+      expect(visits[0].caregiver).toEqual({ name: 'Luis Ejemplo' })
+      expect(JSON.stringify(visits)).not.toContain('passwordHash')
+      expect(JSON.stringify(visits)).not.toContain('@cuidalia.example')
+    })
+
+    it('devuelve una lista vacía cuando ninguna visita solapa el periodo', async () => {
+      await expect(
+        listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO),
+      ).resolves.toEqual([])
+    })
+
+    it('no expone el nombre de un cuidador de otra empresa', async () => {
+      const fixtures = await createFixtures()
+      const otherCaregiver = await User.create(
+        userData({
+          name: 'Cuidador Intruso',
+          email: 'intruso@cuidalia.example',
+          companyId: OTHER_COMPANY_ID,
+          role: 'cuidador',
+        }),
+      )
+      await Visit.create({
+        companyId: COMPANY_ID,
+        assistedPersonId: fixtures.person._id,
+        caregiverId: otherCaregiver._id,
+        startAt: new Date('2026-12-07T08:00:00Z'),
+        endAt: new Date('2026-12-07T10:00:00Z'),
+      })
+
+      const visits = await listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO)
+
+      expect(visits).toHaveLength(1)
+      expect(visits[0].caregiver).toBeNull()
+      expect(visits[0].assistedPerson).toEqual({ name: 'Ana Ejemplo' })
+      expect(JSON.stringify(visits)).not.toContain('Cuidador Intruso')
+    })
+
+    it('no expone el nombre de una persona atendida de otra empresa', async () => {
+      const fixtures = await createFixtures()
+      const otherPerson = await AssistedPerson.create(
+        assistedPersonData({ name: 'Persona Intrusa', companyId: OTHER_COMPANY_ID }),
+      )
+      await Visit.create({
+        companyId: COMPANY_ID,
+        assistedPersonId: otherPerson._id,
+        caregiverId: fixtures.caregiver._id,
+        startAt: new Date('2026-12-07T08:00:00Z'),
+        endAt: new Date('2026-12-07T10:00:00Z'),
+      })
+
+      const visits = await listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO)
+
+      expect(visits).toHaveLength(1)
+      expect(visits[0].assistedPerson).toBeNull()
+      expect(visits[0].caregiver).toEqual({ name: 'Luis Ejemplo' })
+      expect(JSON.stringify(visits)).not.toContain('Persona Intrusa')
+    })
+
+    it('propaga el fallo de conexión sin devolver una lista vacía', async () => {
+      const database = mongoose.connection.name
+      const base = (process.env.MONGODB_TEST_URI ?? 'mongodb://127.0.0.1:27017').replace(
+        /\/+$/,
+        '',
+      )
+
+      await disconnectDB()
+      try {
+        await expect(
+          listVisitsByCompanyInPeriod(COMPANY_ID, FROM, TO),
+        ).rejects.toBeInstanceOf(mongoose.mongo.MongoNotConnectedError)
+      } finally {
+        await connectDB(`${base}/${database}`)
+      }
+    }, 20000)
   })
 })
