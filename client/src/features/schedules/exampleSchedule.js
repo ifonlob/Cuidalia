@@ -1,46 +1,67 @@
-// Datos ficticios para la vista de #161, con las fechas y turnos ya agrupados para la tabla.
-export const exampleSchedule = {
-  days: [
-    '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10',
-    '2026-12-11', '2026-12-12', '2026-12-13',
-  ],
-  rows: [
-    {
-      id: 'caregiver-1',
-      caregiverName: 'Ana Ejemplo',
-      shiftsByDay: {
-        '2026-12-07': [
-          {
-            id: 'shift-1',
-            personName: 'María Ejemplo',
-            startAt: '2026-12-07T07:00:00Z',
-            endAt: '2026-12-07T09:00:00Z',
-            statusLabel: 'Programado',
-          },
-          {
-            id: 'shift-2',
-            personName: 'Luis Ejemplo',
-            startAt: '2026-12-07T11:00:00Z',
-            endAt: '2026-12-07T12:00:00Z',
-            statusLabel: 'Programado',
-          },
-        ],
-      },
-    },
-    {
-      id: 'caregiver-2',
-      caregiverName: 'Eva Ejemplo',
-      shiftsByDay: {
-        '2026-12-13': [
-          {
-            id: 'shift-3',
-            personName: 'Pablo Ejemplo',
-            startAt: '2026-12-13T15:00:00Z',
-            endAt: '2026-12-13T17:00:00Z',
-            statusLabel: 'Programado',
-          },
-        ],
-      },
-    },
-  ],
-}
+// Datos ficticios para #163: turnos en una lista plana, con inicio y fin en UTC.
+// Incluye casos límite de solapamiento, cruce de medianoche y fin exacto a las 00:00.
+export const exampleShifts = [
+  {
+    id: 'shift-1',
+    caregiverId: 'caregiver-1',
+    caregiverName: 'Ana Ejemplo',
+    personName: 'María Ejemplo',
+    startAt: '2026-12-07T07:00:00.000Z',
+    endAt: '2026-12-07T09:00:00.000Z',
+    statusLabel: 'Programado',
+  },
+  {
+    id: 'shift-2',
+    caregiverId: 'caregiver-1',
+    caregiverName: 'Ana Ejemplo',
+    personName: 'Luis Ejemplo',
+    startAt: '2026-12-07T11:00:00.000Z',
+    endAt: '2026-12-07T12:00:00.000Z',
+    statusLabel: 'Programado',
+  },
+  {
+    id: 'shift-4',
+    caregiverId: 'caregiver-1',
+    caregiverName: 'Ana Ejemplo',
+    personName: 'Nora Ejemplo',
+    startAt: '2026-12-11T22:00:00.000Z',
+    endAt: '2026-12-12T00:00:00.000Z',
+    statusLabel: 'Programado',
+  },
+  {
+    id: 'shift-6',
+    caregiverId: 'caregiver-1',
+    caregiverName: 'Ana Ejemplo',
+    personName: 'María Ejemplo',
+    startAt: '2026-12-14T07:00:00.000Z',
+    endAt: '2026-12-14T09:00:00.000Z',
+    statusLabel: 'Programado',
+  },
+  {
+    id: 'shift-0',
+    caregiverId: 'caregiver-2',
+    caregiverName: 'Eva Ejemplo',
+    personName: 'Clara Ejemplo',
+    startAt: '2026-12-06T22:00:00.000Z',
+    endAt: '2026-12-07T00:00:00.000Z',
+    statusLabel: 'Programado',
+  },
+  {
+    id: 'shift-5',
+    caregiverId: 'caregiver-2',
+    caregiverName: 'Eva Ejemplo',
+    personName: 'Pablo Ejemplo',
+    startAt: '2026-12-09T17:00:00.000Z',
+    endAt: '2026-12-09T23:00:00.000Z',
+    statusLabel: 'Programado',
+  },
+  {
+    id: 'shift-3',
+    caregiverId: 'caregiver-2',
+    caregiverName: 'Eva Ejemplo',
+    personName: 'Pablo Ejemplo',
+    startAt: '2026-12-13T15:00:00.000Z',
+    endAt: '2026-12-13T17:00:00.000Z',
+    statusLabel: 'Programado',
+  },
+]
