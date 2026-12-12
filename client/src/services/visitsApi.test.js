@@ -41,6 +41,27 @@ describe('createVisitsApi', () => {
     await expect(api.getVisits({ from, to })).resolves.toEqual([])
   })
 
+  it('exige un cliente HTTP con get', () => {
+    expect(() => createVisitsApi()).toThrow(TypeError)
+    expect(() => createVisitsApi({ client: {} })).toThrow(TypeError)
+    expect(() => createVisitsApi({ client: { get: 'no' } })).toThrow(TypeError)
+  })
+
+  it.each([
+    ['falta from', { to }],
+    ['falta to', { from }],
+    ['from no es un Date', { from: '2026-12-06T23:00:00.000Z', to }],
+    ['to no es un Date', { from, to: 123 }],
+    ['from es inválido', { from: new Date('invalid'), to }],
+    ['to es inválido', { from, to: new Date('invalid') }],
+  ])('rechaza sin llamar al cliente cuando %s', async (_name, args) => {
+    const client = createClient({ data: { visits: [] } })
+    const api = createVisitsApi({ client })
+
+    await expect(api.getVisits(args)).rejects.toBeInstanceOf(TypeError)
+    expect(client.get).not.toHaveBeenCalled()
+  })
+
   it('propaga el error de validación conservando code y details', async () => {
     const error = new Error('Request failed with status code 400')
     error.response = {
