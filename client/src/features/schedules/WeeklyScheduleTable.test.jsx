@@ -43,6 +43,28 @@ describe('WeeklyScheduleTable', () => {
     ])
   })
 
+  it('identifica una sola vez que las tarjetas muestran a la persona atendida', () => {
+    render(<WeeklyScheduleTable days={days} rows={[]} />)
+
+    expect(screen.getByText('Las tarjetas muestran a la persona atendida de cada turno.')).toBeTruthy()
+  })
+
+  it('mantiene fija la columna del cuidador y refuerza el borde de la región', () => {
+    const rows = [{ id: 'caregiver-1', caregiverName: 'Ana Ejemplo', shiftsByDay: {} }]
+    render(<WeeklyScheduleTable days={days} rows={rows} />)
+
+    const [corner] = screen.getAllByRole('columnheader')
+    expect(corner.className).toContain('sticky')
+    expect(corner.className).toContain('left-0')
+
+    const rowHeader = screen.getByRole('rowheader', { name: 'Ana Ejemplo' })
+    expect(rowHeader.className).toContain('sticky')
+    expect(rowHeader.className).toContain('left-0')
+
+    const region = screen.getByRole('region', { name: 'Turnos por cuidador y día' })
+    expect(region.className).toContain('border-teal-600')
+  })
+
   it('identifica como «Sin turnos» los días sin visitas de una cuidadora', () => {
     const rows = [{ id: 'caregiver-2', caregiverName: 'Eva Ejemplo', shiftsByDay: {} }]
     render(<WeeklyScheduleTable days={days} rows={rows} />)

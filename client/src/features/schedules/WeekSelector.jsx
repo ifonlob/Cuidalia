@@ -7,7 +7,7 @@ const weekRangeFormatter = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'Europe/Madrid',
 })
 
-const buttonClassName = 'grid size-11 shrink-0 place-items-center rounded border border-teal-200 bg-slate-50 text-slate-600 disabled:cursor-not-allowed'
+const buttonClassName = 'grid size-11 shrink-0 place-items-center rounded border border-teal-200 bg-slate-50 text-slate-600 disabled:cursor-not-allowed disabled:opacity-50'
 
 export default function WeekSelector({ startDate, endDate }) {
   const noticeId = useId()

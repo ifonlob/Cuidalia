@@ -11,6 +11,7 @@ describe('SchedulesPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Cuadrantes' })).toBeTruthy()
     expect(screen.getByText('Consulta los turnos programados de la semana.')).toBeTruthy()
+    expect(screen.getByText('Consulta los turnos programados de la semana.').className).toContain('text-pretty')
 
     const selector = screen.getByRole('group', { name: 'Semana' })
     expect(within(selector).getByText('7–13 de diciembre de 2026')).toBeTruthy()
@@ -30,6 +31,7 @@ describe('SchedulesPage', () => {
       const button = screen.getByRole('button', { name })
       expect(button.disabled).toBe(true)
       expect(button.getAttribute('aria-describedby')).toBe(notice.id)
+      expect(button.className).toContain('disabled:opacity-50')
     }
   })
 

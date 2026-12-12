@@ -11,7 +11,7 @@ export default function SchedulesPage() {
         <h1 id="schedules-title" className="text-3xl font-semibold tracking-tight sm:text-4xl">
           Cuadrantes
         </h1>
-        <p className="text-slate-600">Consulta los turnos programados de la semana.</p>
+        <p className="text-pretty text-slate-600">Consulta los turnos programados de la semana.</p>
       </header>
       <WeekSelector startDate={days[0]} endDate={days.at(-1)} />
       <WeeklyScheduleTable days={days} rows={rows} />

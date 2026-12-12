@@ -19,7 +19,7 @@ function ShiftList({ shifts }) {
   return (
     <ul role="list" className="space-y-2">
       {shifts.map(({ id, personName, startAt, endAt, statusLabel }) => (
-        <li key={id} className="rounded border border-teal-200 bg-teal-50 p-2 wrap-break-word">
+        <li key={id} className="rounded border border-teal-300 bg-teal-50 p-2 wrap-break-word">
           <p className="font-medium">{personName}</p>
           <p className="tabular-nums">
             <time dateTime={startAt}>{timeFormatter.format(new Date(startAt))}</time>
@@ -35,39 +35,42 @@ function ShiftList({ shifts }) {
 
 export default function WeeklyScheduleTable({ days, rows }) {
   return (
-    <div
-      role="region"
-      aria-label="Turnos por cuidador y día"
-      tabIndex={0}
-      className="max-w-full overflow-x-auto rounded-lg border border-teal-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-    >
-      <table className="w-full min-w-5xl table-fixed border-collapse bg-white text-left text-sm text-slate-900">
-        <caption className="bg-teal-50 px-3 py-2 text-left font-semibold">Cuadrante semanal</caption>
-        <thead className="bg-teal-100">
-          <tr>
-            <th scope="col" className="border border-teal-200 p-2">Cuidador</th>
-            {days.map((day) => (
-              <th key={day} scope="col" className="border border-teal-200 p-2">
-                <time dateTime={day}>{dayFormatter.format(new Date(day))}</time>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ id, caregiverName, shiftsByDay }) => (
-            <tr key={id}>
-              <th scope="row" className="border border-teal-200 bg-teal-50 p-2 align-top wrap-break-word">
-                {caregiverName}
-              </th>
+    <>
+      <p className="text-xs text-slate-600">Las tarjetas muestran a la persona atendida de cada turno.</p>
+      <div
+        role="region"
+        aria-label="Turnos por cuidador y día"
+        tabIndex={0}
+        className="max-w-full overflow-x-auto rounded-lg border border-teal-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+      >
+        <table className="w-full min-w-5xl table-fixed border-collapse bg-white text-left text-sm text-slate-900">
+          <caption className="bg-teal-50 px-3 py-2 text-left font-semibold">Cuadrante semanal</caption>
+          <thead className="bg-teal-100">
+            <tr>
+              <th scope="col" className="sticky left-0 z-20 border border-teal-300 bg-teal-100 p-2">Cuidador</th>
               {days.map((day) => (
-                <td key={day} className="border border-teal-200 p-2 align-top">
-                  <ShiftList shifts={shiftsByDay[day]} />
-                </td>
+                <th key={day} scope="col" className="border border-teal-300 p-2">
+                  <time dateTime={day}>{dayFormatter.format(new Date(day))}</time>
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map(({ id, caregiverName, shiftsByDay }) => (
+              <tr key={id}>
+                <th scope="row" className="sticky left-0 z-10 border border-teal-300 bg-teal-50 p-2 align-top wrap-break-word">
+                  {caregiverName}
+                </th>
+                {days.map((day) => (
+                  <td key={day} className="border border-teal-300 p-2 align-top">
+                    <ShiftList shifts={shiftsByDay[day]} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
