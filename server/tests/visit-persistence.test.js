@@ -316,7 +316,7 @@ describe('persistencia de visitas', () => {
         'status',
       ])
       expect(visits[0].assistedPerson).toEqual({ name: 'Ana Ejemplo' })
-      expect(visits[0].caregiver).toEqual({ name: 'Luis Ejemplo' })
+      expect(visits[0].caregiver).toEqual({ _id: fixtures.caregiver._id, name: 'Luis Ejemplo' })
       expect(JSON.stringify(visits)).not.toContain('passwordHash')
       expect(JSON.stringify(visits)).not.toContain('@cuidalia.example')
     })
@@ -370,7 +370,7 @@ describe('persistencia de visitas', () => {
 
       expect(visits).toHaveLength(1)
       expect(visits[0].assistedPerson).toBeNull()
-      expect(visits[0].caregiver).toEqual({ name: 'Luis Ejemplo' })
+      expect(visits[0].caregiver).toEqual({ _id: fixtures.caregiver._id, name: 'Luis Ejemplo' })
       expect(JSON.stringify(visits)).not.toContain('Persona Intrusa')
     })
 

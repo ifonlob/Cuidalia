@@ -144,7 +144,7 @@ describe('GET /api/visits con Mongo real', () => {
       startAt: '2026-12-06T22:00:00.000Z',
       endAt: '2026-12-07T00:00:00.000Z',
       assistedPerson: { name: 'Ana Ejemplo' },
-      caregiver: { name: 'Luis Ejemplo' },
+      caregiver: { id: String(caregiver._id), name: 'Luis Ejemplo' },
       status: 'scheduled',
     })
     for (const visit of response.body.visits) {

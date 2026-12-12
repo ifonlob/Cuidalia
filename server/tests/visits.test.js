@@ -28,7 +28,7 @@ function sampleListedVisits() {
       endAt: new Date('2026-12-07T00:00:00Z'),
       status: 'scheduled',
       assistedPerson: { name: 'Ana Ejemplo' },
-      caregiver: { name: 'Luis Ejemplo' },
+      caregiver: { _id: new Types.ObjectId('507f1f77bcf86cd799439031'), name: 'Luis Ejemplo' },
     },
     {
       _id: new Types.ObjectId('507f1f77bcf86cd799439022'),
@@ -91,7 +91,7 @@ describe('GET /visits', () => {
           startAt: '2026-12-06T22:00:00.000Z',
           endAt: '2026-12-07T00:00:00.000Z',
           assistedPerson: { name: 'Ana Ejemplo' },
-          caregiver: { name: 'Luis Ejemplo' },
+          caregiver: { id: '507f1f77bcf86cd799439031', name: 'Luis Ejemplo' },
           status: 'scheduled',
         },
         {

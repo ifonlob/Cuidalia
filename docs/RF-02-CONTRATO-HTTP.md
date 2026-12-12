@@ -31,7 +31,7 @@ Cuadrantes no gestiona cookies, credenciales ni renovaciones por su cuenta. Ante
 
 ## Respuestas
 
-`200` devuelve una lista, que puede estar vacía. Cada visita expone `id` (string), `startAt`, `endAt`, `assistedPerson`, `caregiver` y `status`. El único estado admitido en Sprint 3 es `scheduled`. No se exponen `companyId` ni documentos Mongoose de las referencias. Los datos son ficticios.
+`200` devuelve una lista, que puede estar vacía. Cada visita expone `id` (string), `startAt`, `endAt`, `assistedPerson`, `caregiver` (`{ id, name }` cuando hay un cuidador válido de la empresa, o `null`) y `status`. El único estado admitido en Sprint 3 es `scheduled`. No se exponen `companyId` ni documentos Mongoose de las referencias. Los datos son ficticios.
 
 Si la consulta no encuentra una persona atendida o un cuidador válido de la misma empresa, el campo correspondiente se devuelve en `null` (`"assistedPerson": null` o `"caregiver": null`): no se expone el nombre de otra empresa y el resto de visitas continúa disponible en un `200`.
 
@@ -45,7 +45,7 @@ Las visitas se ordenan por `startAt` ascendente; si dos visitas comparten `start
       "startAt": "2026-12-06T22:00:00Z",
       "endAt": "2026-12-07T00:00:00Z",
       "assistedPerson": { "name": "Ana Ejemplo" },
-      "caregiver": { "name": "Luis Ejemplo" },
+      "caregiver": { "id": "507f1f77bcf86cd799439031", "name": "Luis Ejemplo" },
       "status": "scheduled"
     }
   ]

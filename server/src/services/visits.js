@@ -84,7 +84,9 @@ function toListedVisit(visit) {
     assistedPerson: visit.assistedPersonId
       ? { name: visit.assistedPersonId.name }
       : null,
-    caregiver: visit.caregiverId ? { name: visit.caregiverId.name } : null,
+    caregiver: visit.caregiverId
+      ? { _id: visit.caregiverId._id, name: visit.caregiverId.name }
+      : null,
   }
 }
 
