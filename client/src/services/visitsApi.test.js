@@ -9,6 +9,12 @@ function createClient(response) {
   return { get: vi.fn().mockResolvedValue(response) }
 }
 
+function httpError(status, code, message) {
+  const error = new Error(`Request failed with status code ${status}`)
+  error.response = { status, data: { error: { code, message } } }
+  return error
+}
+
 describe('createVisitsApi', () => {
   it('consulta las visitas del periodo serializando las fechas en UTC', async () => {
     const visits = [
@@ -78,5 +84,33 @@ describe('createVisitsApi', () => {
     const api = createVisitsApi({ client })
 
     await expect(api.getVisits({ from, to })).rejects.toBe(error)
+  })
+
+  it.each([
+    [401, 'ACCESS_TOKEN_MISSING', 'Falta el token de acceso.'],
+    [403, 'INSUFFICIENT_ROLE', 'Tu rol no permite consultar los cuadrantes.'],
+    [500, 'INTERNAL_ERROR', 'Se ha producido un error inesperado.'],
+    [503, 'SERVICE_UNAVAILABLE', 'El servicio no está disponible. Inténtalo más tarde.'],
+  ])('propaga el error %s %s sin reintentar', async (status, code, message) => {
+    const error = httpError(status, code, message)
+    const client = { get: vi.fn().mockRejectedValue(error) }
+    const api = createVisitsApi({ client })
+
+    await expect(api.getVisits({ from, to })).rejects.toBe(error)
+    expect(client.get).toHaveBeenCalledExactlyOnceWith('/visits', {
+      params: { from: '2026-12-06T23:00:00.000Z', to: '2026-12-13T23:00:00.000Z' },
+      signal: undefined,
+    })
+  })
+
+  it('propaga la cancelación sin convertirla en un error del servidor', async () => {
+    const error = new Error('canceled')
+    error.name = 'CanceledError'
+    error.code = 'ERR_CANCELED'
+    const client = { get: vi.fn().mockRejectedValue(error) }
+    const api = createVisitsApi({ client })
+
+    await expect(api.getVisits({ from, to })).rejects.toBe(error)
+    expect(client.get).toHaveBeenCalledOnce()
   })
 })
