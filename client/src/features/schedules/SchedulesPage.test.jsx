@@ -61,6 +61,15 @@ function renderPage(visitsApi, { status = 'authenticated', userId = 'coordinator
   return render(strict ? <StrictMode>{page}</StrictMode> : page)
 }
 
+function httpError(status, code, message, details) {
+  const error = new Error(`Request failed with status code ${status}`)
+  error.response = {
+    status,
+    data: { error: { code, message, ...(details ? { details } : {}) } },
+  }
+  return error
+}
+
 function columnHeaders() {
   const table = screen.getByRole('table', { name: 'Cuadrante semanal' })
   return within(table).getAllByRole('columnheader').map((header) => header.textContent)
@@ -175,6 +184,124 @@ describe('SchedulesPage', () => {
 
     resolveSecondFetch([dtoVisit({ id: 'visit-new', assistedPerson: { name: 'Sara Ejemplo' } })])
     expect(await screen.findByText('Sara Ejemplo')).toBeTruthy()
+  })
+
+  it('distingue la carga pendiente de las celdas vacías', async () => {
+    let resolveFetch
+    const pendingFetch = new Promise((resolve) => { resolveFetch = resolve })
+    const visitsApi = { getVisits: vi.fn().mockReturnValue(pendingFetch) }
+    renderPage(visitsApi)
+
+    expect(await screen.findByText('Cargando turnos…')).toBeTruthy()
+    expect(screen.getByRole('table', { name: 'Cuadrante semanal' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Turnos por cuidador y día' }).getAttribute('aria-busy')).toBe('true')
+    expect(screen.queryAllByText('Sin turnos')).toHaveLength(0)
+
+    resolveFetch(currentWeekVisits)
+    expect(await screen.findByText('Clara Ejemplo')).toBeTruthy()
+    expect(screen.queryByText('Cargando turnos…')).toBeNull()
+  })
+
+  it('muestra un estado vacío distinto de la carga cuando no hay visitas', async () => {
+    const visitsApi = { getVisits: vi.fn().mockResolvedValue([]) }
+    renderPage(visitsApi)
+
+    expect(await screen.findByText('No hay turnos para esta semana.')).toBeTruthy()
+    expect(screen.queryByText('Cargando turnos…')).toBeNull()
+    expect(screen.queryByRole('table', { name: 'Cuadrante semanal' })).toBeNull()
+  })
+
+  it('muestra el error 503 y permite reintentar hasta obtener datos', async () => {
+    const visitsApi = {
+      getVisits: vi.fn()
+        .mockRejectedValueOnce(httpError(503, 'SERVICE_UNAVAILABLE', 'El servicio no está disponible. Inténtalo más tarde.'))
+        .mockResolvedValueOnce(currentWeekVisits),
+    }
+    renderPage(visitsApi)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('servicio no está disponible')
+    expect(screen.queryByText('Clara Ejemplo')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByText('Clara Ejemplo')).toBeTruthy()
+    expect(visitsApi.getVisits).toHaveBeenCalledTimes(2)
+  })
+
+  it('muestra los detalles del 400 sin botón de reintento', async () => {
+    const visitsApi = {
+      getVisits: vi.fn().mockRejectedValue(httpError(400, 'VALIDATION_ERROR', 'Revisa el periodo seleccionado.', [
+        { field: 'to', message: 'El fin debe ser posterior al inicio.' },
+      ])),
+    }
+    renderPage(visitsApi)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Revisa el periodo seleccionado.')
+    expect(alert.textContent).toContain('El fin debe ser posterior al inicio.')
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('no ofrece reintento ante un 403 de permisos', async () => {
+    const visitsApi = {
+      getVisits: vi.fn().mockRejectedValue(httpError(403, 'INSUFFICIENT_ROLE', 'Sin permiso')),
+    }
+    renderPage(visitsApi)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('No tienes permiso para consultar los cuadrantes.')
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(visitsApi.getVisits).toHaveBeenCalledOnce()
+  })
+
+  it('convierte un DTO incumplido en error de consulta sin tumbar la pantalla', async () => {
+    const invalid = [dtoVisit({ caregiver: { name: 'Ana Ejemplo' } })]
+    const visitsApi = { getVisits: vi.fn().mockResolvedValue(invalid) }
+    renderPage(visitsApi)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('La respuesta del servidor no es válida.')
+    expect(screen.getByRole('heading', { level: 1, name: 'Cuadrantes' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Semana siguiente' })).toBeTruthy()
+  })
+
+  it('ignora éxitos y errores obsoletos durante la navegación rápida', async () => {
+    let resolveStale
+    let rejectStale
+    const staleSuccess = new Promise((resolve) => { resolveStale = resolve })
+    const staleError = new Promise((_, reject) => { rejectStale = reject })
+    const visitsApi = {
+      getVisits: vi.fn()
+        .mockReturnValueOnce(staleError)
+        .mockReturnValueOnce(staleSuccess)
+        .mockResolvedValueOnce([]),
+    }
+    renderPage(visitsApi)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    expect(await screen.findByText('No hay turnos para esta semana.')).toBeTruthy()
+
+    resolveStale(nextWeekVisits)
+    rejectStale(httpError(503, 'SERVICE_UNAVAILABLE', 'El servicio no está disponible. Inténtalo más tarde.'))
+    await new Promise((resolve) => { setTimeout(resolve, 0) })
+
+    expect(screen.getByText('No hay turnos para esta semana.')).toBeTruthy()
+    expect(screen.queryByText('María Ejemplo')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('muestra el error de sesión una sola vez sin reintentar por su cuenta', async () => {
+    const visitsApi = {
+      getVisits: vi.fn().mockRejectedValue(httpError(401, 'ACCESS_TOKEN_EXPIRED', 'Caducado')),
+    }
+    renderPage(visitsApi)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('La sesión no es válida.')
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(visitsApi.getVisits).toHaveBeenCalledOnce()
   })
 
   it('muestra los datos correctamente bajo StrictMode', async () => {
