@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -65,6 +65,22 @@ describe('AuthProvider', () => {
     )
 
     expect(await screen.findByText('authenticated')).toBeTruthy()
+    expect(api.getCsrf).toHaveBeenCalledOnce()
+  })
+
+  it('usa el manager de la sesión compuesta sin crear otro', async () => {
+    cleanup()
+    const { manager, api } = createManager()
+    const session = { manager, httpClient: { get: vi.fn() }, visitsApi: { getVisits: vi.fn() } }
+
+    render(
+      <AuthProvider session={session}>
+        <Probe />
+      </AuthProvider>,
+    )
+
+    expect(await screen.findByText('authenticated')).toBeTruthy()
+    expect(screen.getByTestId('keys').textContent).toContain('sessionGeneration')
     expect(api.getCsrf).toHaveBeenCalledOnce()
   })
 
