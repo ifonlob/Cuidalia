@@ -77,6 +77,37 @@ describe('SchedulesPage', () => {
     expect(reset.disabled).toBe(true)
   })
 
+  it('muestra los segmentos de los turnos que cruzan la medianoche o el inicio de la semana', () => {
+    render(<SchedulesPage />)
+
+    const evaRow = screen.getByRole('row', { name: /Eva Ejemplo/ })
+    const [evaMonday] = within(evaRow).getAllByRole('cell')
+    expect(within(evaMonday).getByText(/Clara Ejemplo/)).toBeTruthy()
+    expect(evaMonday.textContent).toContain('00:00 – 01:00')
+
+    const anaRow = screen.getByRole('row', { name: /Ana Ejemplo/ })
+    const anaCells = within(anaRow).getAllByRole('cell')
+    expect(anaCells[4].textContent).toContain('23:00 – 00:00')
+    expect(anaCells[5].textContent).toContain('00:00 – 01:00')
+  })
+
+  it('filtra los turnos según la semana seleccionada', () => {
+    render(<SchedulesPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
+    const evaRow = screen.getByRole('row', { name: /Eva Ejemplo/ })
+    const evaCells = within(evaRow).getAllByRole('cell')
+    expect(screen.getByText('30 de noviembre – 6 de diciembre de 2026')).toBeTruthy()
+    expect(evaCells[6].textContent).toContain('23:00 – 00:00')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }))
+    const anaRow = screen.getByRole('row', { name: /Ana Ejemplo/ })
+    const [anaMonday] = within(anaRow).getAllByRole('cell')
+    expect(screen.getByText('14–20 de diciembre de 2026')).toBeTruthy()
+    expect(anaMonday.textContent).toContain('08:00 – 10:00')
+  })
+
   it('muestra los turnos de ejemplo y conserva las celdas vacías', () => {
     render(<SchedulesPage />)
 

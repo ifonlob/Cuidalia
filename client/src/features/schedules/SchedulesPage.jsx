@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
-import { exampleSchedule } from './exampleSchedule.js'
+import { exampleShifts } from './exampleSchedule.js'
+import { groupShiftsByPeriod } from './groupShiftsByPeriod.js'
 import { getWeekPeriod, shiftWeekPeriod } from './weekPeriod.js'
 import WeeklyScheduleTable from './WeeklyScheduleTable.jsx'
 import WeekSelector from './WeekSelector.jsx'
@@ -9,6 +10,7 @@ export default function SchedulesPage() {
   const [period, setPeriod] = useState(() => getWeekPeriod(new Date()))
 
   const isCurrentWeek = period.from.getTime() === getWeekPeriod(new Date()).from.getTime()
+  const rows = groupShiftsByPeriod(exampleShifts, period)
 
   return (
     <section aria-labelledby="schedules-title" className="min-w-0 space-y-6 p-4 text-slate-900 sm:p-6">
@@ -25,7 +27,7 @@ export default function SchedulesPage() {
         onNextWeek={() => setPeriod((current) => shiftWeekPeriod(current, 1))}
         onResetWeek={() => setPeriod(getWeekPeriod(new Date()))}
       />
-      <WeeklyScheduleTable days={period.days} rows={exampleSchedule.rows} />
+      <WeeklyScheduleTable days={period.days} rows={rows} />
     </section>
   )
 }

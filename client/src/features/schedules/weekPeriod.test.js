@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getWeekPeriod, shiftWeekPeriod } from './weekPeriod.js'
+import { getMadridDayPeriod, getWeekPeriod, shiftWeekPeriod } from './weekPeriod.js'
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -105,6 +105,41 @@ describe('getWeekPeriod', () => {
     getWeekPeriod(input)
 
     expect(input.getTime()).toBe(before)
+  })
+})
+
+describe('getMadridDayPeriod', () => {
+  it('devuelve los límites UTC de un día normal de Madrid', () => {
+    const day = getMadridDayPeriod('2026-12-07')
+
+    expect(day.from.toISOString()).toBe('2026-12-06T23:00:00.000Z')
+    expect(day.to.toISOString()).toBe('2026-12-07T23:00:00.000Z')
+    expect(day.to.getTime() - day.from.getTime()).toBe(24 * HOUR_MS)
+  })
+
+  it('produce un día de 23 horas el del cambio a horario de verano', () => {
+    const day = getMadridDayPeriod('2026-03-29')
+
+    expect(day.from.toISOString()).toBe('2026-03-28T23:00:00.000Z')
+    expect(day.to.toISOString()).toBe('2026-03-29T22:00:00.000Z')
+    expect(day.to.getTime() - day.from.getTime()).toBe(23 * HOUR_MS)
+  })
+
+  it('produce un día de 25 horas el del cambio a horario de invierno', () => {
+    const day = getMadridDayPeriod('2026-10-25')
+
+    expect(day.from.toISOString()).toBe('2026-10-24T22:00:00.000Z')
+    expect(day.to.toISOString()).toBe('2026-10-25T23:00:00.000Z')
+    expect(day.to.getTime() - day.from.getTime()).toBe(25 * HOUR_MS)
+  })
+
+  it.each([
+    ['una cadena con otro formato', '07/12/2026'],
+    ['una fecha imposible', '2026-02-30'],
+    ['null', null],
+    ['un número', 20261207],
+  ])('rechaza %s con TypeError', (_name, value) => {
+    expect(() => getMadridDayPeriod(value)).toThrow(TypeError)
   })
 })
 

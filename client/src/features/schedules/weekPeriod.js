@@ -81,6 +81,22 @@ export function getWeekPeriod(date) {
   return buildPeriodFromMonday(monday)
 }
 
+export function getMadridDayPeriod(calendarDate) {
+  if (typeof calendarDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(calendarDate)) {
+    throw new TypeError('La fecha debe tener formato YYYY-MM-DD.')
+  }
+
+  const [year, month, day] = calendarDate.split('-').map(Number)
+  if (formatCalendarDate(year, month, day) !== calendarDate) {
+    throw new TypeError('La fecha de calendario no existe.')
+  }
+
+  return {
+    from: madridMidnightToUtc(calendarDate),
+    to: madridMidnightToUtc(addDays(calendarDate, 1)),
+  }
+}
+
 export function shiftWeekPeriod(period, weeks) {
   if (!period || typeof period !== 'object') {
     throw new TypeError('El periodo debe ser un objeto con from y to.')
