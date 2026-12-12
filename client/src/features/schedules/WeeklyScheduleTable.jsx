@@ -41,7 +41,7 @@ export default function WeeklyScheduleTable({ days, rows }) {
       tabIndex={0}
       className="max-w-full overflow-x-auto rounded-lg border border-teal-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
     >
-      <table className="w-full min-w-4xl table-fixed border-collapse bg-white text-left text-sm text-slate-900">
+      <table className="w-full min-w-5xl table-fixed border-collapse bg-white text-left text-sm text-slate-900">
         <caption className="bg-teal-50 px-3 py-2 text-left font-semibold">Cuadrante semanal</caption>
         <thead className="bg-teal-100">
           <tr>
