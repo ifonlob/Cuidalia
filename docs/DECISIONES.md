@@ -514,3 +514,9 @@ Ayuda de la IA: contrastó la propuesta con `MAPA_DE_DATOS.md`, la consulta de #
 Daniel eligió `GET /api/visits` con respuesta `{ "visits": [...] }` (lista vacía incluida como `{ "visits": [] }`). Cada visita expone `id`, `startAt`, `endAt`, `assistedPerson`, `caregiver` y `status: "scheduled"`, sin `companyId` ni documentos Mongoose. Si `populate` no encuentra una referencia válida de la misma empresa, el nombre se devuelve en `null` para no filtrar datos de otra empresa ni romper la consulta. El periodo máximo es de **32 días medidos por diferencia de instantes** (`to - from <= 32 × 24 × 60 × 60 × 1000 ms`) para cubrir meses completos con cambio de hora. El `400 VALIDATION_ERROR` con `details: [{ field, message }]` lo emite directamente el middleware de validación de visits, tras autenticación y autorización.
 
 Ayuda de la IA: contrastó el DTO y los `null` con lo ya implementado en `listVisitsByCompanyInPeriod`, calculó el efecto del cambio de hora sobre el límite de 31 días y dejó el contrato listo para revisión de FE, BD y QA.
+
+## 2026-12-12 · #103 · #159 · Enmienda del DTO de Cuadrantes: identificador del cuidador
+
+Irene propuso desde la integración frontend de Cuadrantes (#164) incluir `caregiver.id` en el DTO de visitas, porque el frontend necesita agrupar las filas por cuidador sin usar el nombre como identidad. Daniel aceptó la enmienda mínima: `caregiver` pasa a ser `{ id, name }` solo cuando la consulta encuentra una referencia válida de la misma empresa con rol `cuidador`; en caso contrario sigue devolviendo `null`, sin exponer identificadores ajenos ni `companyId`. `assistedPerson` no cambia.
+
+Ayuda de la IA: comprobó que el `populate` ya seleccionaba el `_id` del cuidador y limitó el cambio a la proyección de persistencia, al DTO HTTP, al contrato y a las pruebas que fijaban la forma anterior.

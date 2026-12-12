@@ -1,3 +1,4 @@
+import { Types } from 'mongoose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import AssistedPerson from '../src/models/AssistedPerson.js'
@@ -74,7 +75,10 @@ describe('seed de cuadrantes', () => {
 
     expect(secondVisits).toHaveLength(1)
     expect(secondVisits[0].assistedPerson).toEqual({ name: 'Lucía Ejemplo' })
-    expect(secondVisits[0].caregiver).toEqual({ name: 'Carmen Segunda' })
+    expect(secondVisits[0].caregiver).toEqual({
+      _id: expect.any(Types.ObjectId),
+      name: 'Carmen Segunda',
+    })
 
     await expect(
       listVisitsByCompanyInPeriod(

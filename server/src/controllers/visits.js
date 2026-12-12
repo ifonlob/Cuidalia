@@ -6,7 +6,9 @@ function toVisitDto(visit) {
     startAt: visit.startAt.toISOString(),
     endAt: visit.endAt.toISOString(),
     assistedPerson: visit.assistedPerson ? { name: visit.assistedPerson.name } : null,
-    caregiver: visit.caregiver ? { name: visit.caregiver.name } : null,
+    caregiver: visit.caregiver
+      ? { id: String(visit.caregiver._id), name: visit.caregiver.name }
+      : null,
     status: visit.status,
   }
 }
