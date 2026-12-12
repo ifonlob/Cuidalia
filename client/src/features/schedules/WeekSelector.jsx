@@ -1,5 +1,3 @@
-import { useId } from 'react'
-
 const weekRangeFormatter = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
   month: 'long',
@@ -7,21 +5,21 @@ const weekRangeFormatter = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'Europe/Madrid',
 })
 
-const buttonClassName = 'grid size-11 shrink-0 place-items-center rounded border border-teal-200 bg-slate-50 text-slate-600 disabled:cursor-not-allowed disabled:opacity-50'
+const buttonClassName = 'grid size-11 shrink-0 place-items-center rounded border border-teal-200 bg-slate-50 text-slate-600 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 active:bg-teal-200 disabled:cursor-not-allowed disabled:opacity-50'
 
-export default function WeekSelector({ startDate, endDate }) {
-  const noticeId = useId()
-  const weekRange = weekRangeFormatter.formatRange(new Date(startDate), new Date(endDate))
+const resetButtonClassName = 'h-11 shrink-0 rounded border border-teal-200 bg-slate-50 px-3 font-medium text-slate-700 hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 active:bg-teal-200 disabled:cursor-not-allowed disabled:opacity-50'
+
+export default function WeekSelector({ period, isCurrentWeek, onPreviousWeek, onNextWeek, onResetWeek }) {
+  const weekRange = weekRangeFormatter.formatRange(new Date(period.days[0]), new Date(period.days.at(-1)))
 
   return (
-    <div role="group" aria-label="Semana" className="space-y-2">
-      <div className="flex items-center gap-2 sm:gap-3">
+    <div role="group" aria-label="Semana">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <button
           type="button"
           aria-label="Semana anterior"
-          aria-describedby={noticeId}
           className={buttonClassName}
-          disabled
+          onClick={onPreviousWeek}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5">
             <path d="m15 6-6 6 6 6" />
@@ -33,18 +31,22 @@ export default function WeekSelector({ startDate, endDate }) {
         <button
           type="button"
           aria-label="Semana siguiente"
-          aria-describedby={noticeId}
           className={buttonClassName}
-          disabled
+          onClick={onNextWeek}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5">
             <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
+        <button
+          type="button"
+          className={resetButtonClassName}
+          onClick={onResetWeek}
+          disabled={isCurrentWeek}
+        >
+          Esta semana
+        </button>
       </div>
-      <p id={noticeId} className="text-sm text-slate-600">
-        La navegación semanal aún no está disponible.
-      </p>
     </div>
   )
 }
