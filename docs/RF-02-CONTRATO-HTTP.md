@@ -8,8 +8,8 @@ Se reutiliza el [contrato HTTP de RF-01](RF-01-CONTRATO-HTTP.md): cliente Axios 
 
 ## Petición y periodo acordado
 
-- Método `GET`, sin cuerpo. **Ruta propuesta, no aprobada:** `/api/visits` (`/visits` al usar el cliente con base `/api`).
-- Parámetros de consulta `from` y `to`, ambos obligatorios: instantes ISO 8601 en UTC (`Z`). El servidor valida que cada parámetro sea un único valor, corresponda a una fecha y hora reales y que `from < to`. El máximo permitido queda pendiente.
+- Método `GET`, sin cuerpo. **Ruta:** `/api/visits` (`/visits` al usar el cliente con base `/api`).
+- Parámetros de consulta `from` y `to`, ambos obligatorios: instantes ISO 8601 en UTC (`Z`). El servidor valida que cada parámetro sea un único valor, corresponda a una fecha y hora reales y que `from < to`. El periodo máximo es de **32 días** medidos por diferencia de instantes: `to.getTime() - from.getTime() <= 32 * 24 * 60 * 60 * 1000` ms. Este límite cubre meses completos de 31 días con cambio de hora sin tratar el máximo como un número de días de calendario.
 - El periodo es `[from, to)`: inicio incluido y fin excluido. Un turno se incluye si `startAt < to` y `endAt > from`. Se incluye aunque solo una parte del turno caiga dentro del periodo; el horario mostrado sigue siendo el del turno completo.
 - Por defecto, el frontend consulta la semana actual en `Europe/Madrid`, desde el lunes a las 00:00 hasta el lunes siguiente a las 00:00. Calcula ambos límites como fechas de calendario en Madrid y luego los convierte a UTC, sin sumar una duración fija de 168 horas. La API recibe y compara instantes; los instantes se guardan en UTC y el frontend muestra los horarios en Madrid, con independencia de la zona del navegador.
 
@@ -25,11 +25,17 @@ Se reutiliza el [contrato HTTP de RF-01](RF-01-CONTRATO-HTTP.md): cliente Axios 
 3. Validar el periodo. Si no es válido, no ejecutar la consulta de turnos.
 4. Consultar solo turnos y referencias de la empresa de `req.user.companyId`. El cliente no aporta el ámbito. La respuesta no expone documentos Mongoose ni datos privados de las personas relacionadas.
 
+La precedencia de errores es `401` (sesión) → `403` (rol) → `400` (periodo): un periodo inválido no se valida si la sesión o el rol ya han fallado.
+
 Cuadrantes no gestiona cookies, credenciales ni renovaciones por su cuenta. Ante `401 ACCESS_TOKEN_EXPIRED`, el cliente de RF-01 puede renovar y reintentar una sola vez. Un `403` o un fallo de infraestructura no inicia una renovación ni un cierre de sesión automático.
 
-## Respuestas de ejemplo (provisionales)
+## Respuestas
 
-`200` devuelve una lista, que puede estar vacía. La vista necesita el identificador del turno, su inicio y fin, la persona atendida, el cuidador y el estado operativo. El siguiente JSON ilustra una posible forma: los nombres de campos, la estructura y el valor `scheduled` **no están cerrados**. Los datos son ficticios.
+`200` devuelve una lista, que puede estar vacía. Cada visita expone `id` (string), `startAt`, `endAt`, `assistedPerson`, `caregiver` y `status`. El único estado admitido en Sprint 3 es `scheduled`. No se exponen `companyId` ni documentos Mongoose de las referencias. Los datos son ficticios.
+
+Si la consulta no encuentra una persona atendida o un cuidador válido de la misma empresa, el campo correspondiente se devuelve en `null` (`"assistedPerson": null` o `"caregiver": null`): no se expone el nombre de otra empresa y el resto de visitas continúa disponible en un `200`.
+
+Las visitas se ordenan por `startAt` ascendente; si dos visitas comparten `startAt`, el desempate es por `_id` ascendente, el mismo orden estable que aplica la consulta de persistencia.
 
 ```json
 {
@@ -52,7 +58,7 @@ Ejemplo equivalente sin visitas (`200`):
 { "visits": [] }
 ```
 
-Ejemplo con `to` anterior a `from` (`400`):
+Ejemplo con `to` anterior a `from` (`400`). El middleware de validación de visits devuelve directamente este error con su `details`, después de autenticar y autorizar:
 
 ```json
 {
@@ -69,7 +75,7 @@ Ejemplo con `to` anterior a `from` (`400`):
 | HTTP  | Código o resultado                                    | Tratamiento en la interfaz                                                                                                      |
 | ----- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `200` | Lista con visitas o vacía                             | Mostrar el resultado o el estado vacío; no tratar una lista vacía como error.                                                   |
-| `400` | `VALIDATION_ERROR`                                    | Mostrar el error del periodo; usar `details` si se devuelve.                                                                    |
+| `400` | `VALIDATION_ERROR`                                    | Mostrar el error del periodo usando el `details` devuelto por el middleware de validación.                                                                    |
 | `401` | Código bearer de RF-01, p. ej. `ACCESS_TOKEN_MISSING` | Delegar el tratamiento de la sesión a RF-01.                                                                                    |
 | `403` | `INSUFFICIENT_ROLE`                                   | Comunicar que el rol no tiene permiso, sin renovar ni cerrar la sesión.                                                         |
 | `503` | `SERVICE_UNAVAILABLE`                                 | Si MongoDB está temporalmente indisponible, mostrar un error recuperable y permitir reintentar. No interpretarlo como un `401`. |
@@ -87,9 +93,12 @@ Ejemplo con `to` anterior a `from` (`400`):
 | Visitas y referencias de dos empresas ficticias                                    | Solo se exponen datos de la empresa autenticada.                                                                                          |
 | MongoDB no disponible                                                              | `503` controlado; la vista permite reintentar sin tratarlo como un cierre de sesión.                                                      |
 | Dos periodos consultados seguidos, con respuesta antigua tardía                    | La respuesta del primer periodo no sobrescribe la del más reciente.                                                                       |
+| Periodo de más de 32 días por diferencia de instantes                                       | `400 VALIDATION_ERROR` con sesión y rol válidos; un mes de 31 días con cambio de hora (745 h) sí se acepta por estar por debajo de 32 días. |
+| Referencia sin correspondencia válida en la empresa                                        | La visita aparece en un `200` con `assistedPerson` o `caregiver` en `null`; no se expone el nombre ajeno ni se devuelve un `500`.          |
+| Dos visitas con el mismo `startAt`                                                       | Orden por `startAt` ascendente con desempate por `_id` ascendente.                                                                          |
 
-## Pendiente antes de cerrar S3-01
+## Estado de cierre
 
-- Confirmar la ruta, el formato exacto del JSON (incluida la lista vacía), la proyección, los estados admitidos y el criterio de orden estable.
-- Acordar el límite máximo del periodo y cómo se mide para no rechazar por error semanas con cambio de hora.
-- Revisar los ejemplos con frontend, backend, BD y QA. Usarlos como datos compartidos para S3-09 y S3-10 cuando estén pactados; S3-12 requiere verificar la API real de S3-07.
+Este contrato cierra la ruta `GET /api/visits`, el DTO `{ "visits": [...] }` (incluida la lista vacía), la proyección por visita, el valor `null` para referencias sin correspondencia válida en la empresa, el estado `scheduled`, el orden estable por `startAt` y `_id`, y el límite máximo de 32 días medido por diferencia de instantes.
+
+Los ejemplos son los datos compartidos para S3-09 y S3-10; S3-12 requiere verificar la API real de S3-07. Queda pendiente la revisión de frontend, BD y QA y registrar la evidencia en #152 antes de cerrar S3-01.
