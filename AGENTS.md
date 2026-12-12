@@ -133,8 +133,7 @@ continuar con esa tarea.
 
 La skill de método es la guía del proceso de trabajo, no sustituye a las skills técnicas.
 Después de cargarla, identifica qué otras skills de la sección 11 son pertinentes y cárgalas
-antes de realizar el análisis o proponer una solución. No cargues las ocho por sistema:
-la tarea atraviese varias áreas.
+antes de realizar el análisis o proponer una solución. No cargues todas por sistema: combina las pertinentes cuando la tarea atraviese varias áreas.
 
 Sigue este flujo en cada issue:
 
@@ -177,6 +176,7 @@ Las skills instaladas son herramientas especializadas que complementan estas ins
 ```text
 .opencode/skills/
 ├── cuidalia-github-workflow/SKILL.md
+├── impeccable/SKILL.md
 ├── metodo-dawfs/SKILL.md
 ├── mongodb-schema-design/SKILL.md
 ├── react-best-practices/SKILL.md
@@ -206,6 +206,7 @@ Aplica estas reglas:
 | `security-best-practices`  | El cambio afecta a entradas de usuario, formularios, validación, autenticación, sesiones, cookies, autorización, roles, pertenencia de recursos, permisos, datos, endpoints, APIs, dependencias con impacto de seguridad, secretos o workflows de GitHub Actions. | Revisa el lenguaje y framework afectados y consulta todas las referencias relevantes de frontend y backend. Aplícala al diseño seguro, revisión de cambios y mitigación de vulnerabilidades. No la limites a una petición llamada «auditoría de seguridad».                                    |
 | `mongodb-schema-design`    | Se diseñan o modifican documentos, esquemas Mongoose, colecciones, relaciones, incrustación/referencia, índices, validaciones, consultas, agregaciones o patrones de acceso a MongoDB.                                                                            | Diseña desde las consultas y patrones de lectura/escritura reales; compara embed/references, cardinalidad, crecimiento, consistencia e índices. Contrasta la propuesta con `docs/DATA_MODEL_MAP.md` y registra decisiones de equipo en `docs/DECISIONES.md`.                                   |
 | `react-best-practices`     | Se crean, revisan o refactorizan componentes React, hooks, estado, efectos, composición, renderizado, carga de datos, navegación o rendimiento del cliente.                                                                                                       | Consulta la skill y sus referencias antes de diseñar componentes o cambiar patrones. Aplica solo las recomendaciones compatibles con el stack, la arquitectura y el alcance aprobados; evita refactorizaciones generales.                                                                      |
+| `impeccable` | Se diseña, implementa, modifica o revisa cualquier interfaz visible, componente visual, pantalla, layout, estilo o interacción. | Audita patrones visuales genéricos, jerarquía, tipografía, color, espaciado y consistencia; propone mejoras compatibles con la identidad aprobada de CUIDALIA. |
 | `web-design-guidelines`    | Se diseña, implementa o revisa una pantalla, flujo de interacción, formulario, navegación, responsive, semántica, accesibilidad o consistencia visual.                                                                                                            | Úsala para revisar la interfaz desde el punto de vista de calidad web, usabilidad y accesibilidad. Comprueba estados vacíos, carga, error, foco, teclado, contraste, etiquetas y tamaños de interacción cuando sean pertinentes. No sustituye las decisiones visuales aprobadas por el equipo. |
 | `test-driven-development`  | Se implementa una funcionalidad, se corrige un bug o se cambia un comportamiento verificable que pueda cubrirse mediante pruebas.                                                                                                                                 | Trabaja en ciclos Red → Green → Refactor: define primero una prueba que reproduzca el requisito/fallo, verifica que falla por la razón esperada, implementa lo mínimo y refactoriza manteniendo las pruebas verdes. No inventes herramientas o scripts de test.                                |
 | `systematic-debugging`     | Hay un bug, una prueba fallida, un error de runtime/build, un fallo de CI, comportamiento inesperado o regresión cuyo origen no está demostrado.                                                                                                                  | Investiga antes de parchear: reproduce, reúne evidencia, formula y contrasta hipótesis, localiza la causa raíz y verifica la corrección. No hagas cambios aleatorios ni ocultes el síntoma desactivando controles.                                                                             |
@@ -220,7 +221,7 @@ Estas combinaciones orientan la selección; no sustituyen la lectura de los `SKI
 1. `metodo-dawfs` para analizar la Issue y aprobar el plan.
 2. `test-driven-development` para definir pruebas antes de implementar el comportamiento.
 3. `react-best-practices` para componentes, estado, hooks, composición y rendimiento.
-4. `web-design-guidelines` si cambia una pantalla, formulario, navegación o interacción.
+4. `impeccable` + `web-design-guidelines` si cambia una pantalla, formulario, navegación o interacción.
 5. `security-best-practices` si hay entradas, datos, permisos, autenticación o comunicación con endpoints protegidos.
 6. `cuidalia-github-workflow` para Issue, rama, PR y Project.
 
@@ -245,7 +246,7 @@ Estas combinaciones orientan la selección; no sustituyen la lectura de los `SKI
 
 **Diseño o revisión de interfaz**
 
-`metodo-dawfs` + `web-design-guidelines`; añade `react-best-practices` si se modifica código React y `test-driven-development` si cambia un comportamiento funcional.
+`metodo-dawfs` + `impeccable` + `web-design-guidelines`; añade `react-best-practices` si se modifica código React y `test-driven-development` si cambia un comportamiento funcional.
 
 **GitHub Actions, Projects o automatización de GitHub**
 
@@ -260,5 +261,16 @@ Estas combinaciones orientan la selección; no sustituyen la lectura de los `SKI
 - `security-best-practices` es transversal: si un cambio afecta seguridad, aplícala aunque la tarea principal sea frontend, backend, MongoDB, pruebas o GitHub Actions.
 - `cuidalia-github-workflow` coordina el ciclo GitHub, pero no autoriza por sí sola commits, push, creación de PR, cambios de configuración, aprobación o merge. Se mantienen las restricciones de la sección 10 y de su propio `SKILL.md`.
 - Las recomendaciones de las skills no permiten añadir dependencias, frameworks, servicios, scripts, infraestructura, cambios de arquitectura ni alcance sin la aprobación exigida en la sección 6.
+
+### 11.5. Protocolo obligatorio de diseño con Impeccable
+
+- Carga `impeccable` después de `metodo-dawfs` y antes de analizar o proponer cualquier cambio visual. Comprueba su ubicación real y lee su `SKILL.md` y referencias. La ruta indicada en 11.1 es la prevista, no una confirmación de instalación. Si la versión instalada distribuye capacidades en varias skills, identifica y carga las pertinentes sin inventar comandos.
+- Inspecciona los componentes, tokens, estilos, mockups y decisiones aprobadas existentes. Conserva la identidad visual de CUIDALIA y el stack React + Tailwind CSS.
+- Antes del [PLAN], audita la interfaz existente cuando sea posible: jerarquía, composición, tipografía, contraste, espaciado, densidad, alineación, consistencia y responsive. Detecta patrones genéricos asociados a diseños de IA: tarjetas innecesarias, degradados arbitrarios, sombras excesivas, redondeados indiscriminados, iconografía decorativa y jerarquías repetitivas. No los consideres defectos automáticamente: justifica cada hallazgo por su impacto.
+- Prioriza una interfaz profesional de coordinación SAD: lectura rápida de cuadrantes, claridad de estados, facilidad de interacción y accesibilidad. No sacrifiques información útil por estética ni introduzcas funcionalidades fuera del MVP.
+- Presenta los hallazgos, alternativas y propuesta al estudiante mediante las marcas de `metodo-dawfs`. Incluye los cambios visuales concretos en el [PLAN] y espera aprobación. No rediseñes pantallas ajenas a la issue.
+- Implementa reutilizando componentes y tokens existentes. No cambies contratos HTTP, lógica de negocio, permisos, dependencias ni identidad visual global sin las autorizaciones correspondientes.
+- En [COMPROBACIÓN], vuelve a aplicar Impeccable y `web-design-guidelines`. Si hay herramientas de navegador disponibles, comprueba la interfaz real en tamaños de escritorio y móvil, registra capturas antes/después cuando proceda y revisa teclado, foco, contraste, desbordamientos y estados relevantes. No instales herramientas sin aprobación ni inventes capturas o resultados. Si no puedes verificar visualmente, declara la limitación.
+- Impeccable complementa a `web-design-guidelines` (usabilidad y accesibilidad) y `react-best-practices` (implementación React); no sustituye a ninguna ni al método de aprobación. Sus recomendaciones no prevalecen sobre la issue, las decisiones del equipo o este AGENTS.md.
 
 Consulta `.opencode/skills/FUENTES.md` para procedencia, versión y licencia.
