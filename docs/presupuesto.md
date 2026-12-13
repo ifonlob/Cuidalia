@@ -1,106 +1,44 @@
-# Presupuesto Económico y Control de Costes - CUIDALIA
+# Presupuesto económico y control de costes · CUIDALIA
 
-Este documento recoge la planificación financiera, las tarifas horarias, las estimaciones de esfuerzo y el control de costes reales del proyecto CUIDALIA durante sus 6 sprints de desarrollo.
+Estimación para el corte del 16/12/2026, basada en el [calendario vigente de nueve sprints](PLANIFICACION_SPRINTS.md#2-calendario-general). La estimación anterior de **6 sprints y 480 horas** queda sustituida; el documento anterior se conserva en el historial de Git. Las horas de S1 y S2 son estimaciones retrospectivas. El resto corresponde al esfuerzo previsto, sujeto a capacidad y a las decisiones de cada sprint.
 
+## 1. Valoración del trabajo
 
-## 1. Definición Razonada de Perfiles y Tarifas por Hora
+Para valorar las **367 horas-persona** se usa una tarifa de referencia uniforme de **35 €/h**, tomada como escenario central de las tarifas académicas de la versión anterior (20, 35 y 60 €/h). El plan distribuye horas por rol y tarea, pero no por nivel profesional. Por eso se aplica la misma tarifa a todo el esfuerzo, sin asignar niveles salariales a los compañeros ni trasladar los porcentajes de la planificación antigua. Las tarifas son supuestos internos al corte, sin verificación de mercado ni compromiso de pago.
 
-El coste del proyecto se fundamenta en el esfuerzo humano requerido para el desarrollo del stack MERN. Tomando como referencia las tablas salariales del sector tecnológico en España y calculando el coste total de empresa, se fijan tres perfiles operativos:
+| Sprint | Incremento | Horas-persona estimadas | Valor del trabajo |
+|---|---|---:|---:|
+| 1 | Infraestructura y arquitectura | 24 | 840,00 € |
+| 2 | RF-01: autenticación, roles y CI | 48 | 1.680,00 € |
+| 3 | RF-02: consulta de Cuadrantes | 43 | 1.505,00 € |
+| 4 | RF-03: localizar servicios afectados | 30 | 1.050,00 € |
+| 5 | RF-04: candidatos válidos | 46 | 1.610,00 € |
+| 6 | RF-05a: asignar sustitución | 49 | 1.715,00 € |
+| 7 | RF-05b: aceptación de sustituciones | 59 | 2.065,00 € |
+| 8 | Validación integrada, seguridad y usabilidad | 46 | 1.610,00 € |
+| 9 | Estabilización, documentación y entrega | 22 | 770,00 € |
+| **Total** | | **367** | **12.845,00 €** |
 
-| Perfil | Rango de Mercado | Tarifa Asignada | Justificación y Aplicación en CUIDALIA |
-| :--- | :---: | :---: | :--- |
-| **Junior Developer** | 15 - 25 €/h | **20,00 €/h** | Perfil base de desarrollo asumido por el equipo. Abarca maquetación de vistas en React, maquetación responsive con Tailwind CSS, validación de formularios con React Hook Form/Zod, rutas API básicas y pruebas unitarias de componentes. |
-| **Mid Developer** | 30 - 45 €/h | **35,00 €/h** | Se aplica a tareas de mayor complejidad técnica: modelado de esquemas complejos en Mongoose, optimización de consultas de cuadrantes, lógica de validación de conflictos horarios, integración de la API de OpenRouteService y control de estados globales. |
-| **Senior / Tech Lead** | 50 - 80 €/h | **60,00 €/h** | Reservado para la toma de decisiones arquitecturales críticas: diseño de seguridad y autorización JWT, configuración de pipelines de CI/CD, aprovisionamiento de infraestructura en la nube (Render, Vercel, MongoDB Atlas) y auditoría de protección de datos (RGPD). |
+- **Sensibilidad a la tarifa:** las mismas horas valdrían 7.340,00 € a 20 €/h o 22.020,00 € a 60 €/h, antes de contingencia.
+- **Contingencia teórica:** se conserva el 10 % de la estimación anterior, aplicado al valor del trabajo: 1.284,50 €. La **valoración de referencia con contingencia es 14.129,50 €**. La reserva no es gasto ni añade horas al calendario.
+- **Desembolso previsto para la demo local:** 0 € en compras o contrataciones nuevas, suponiendo que se usan los equipos y recursos ya disponibles. Los costes domésticos o del centro no se han imputado. No se dispone de un registro acreditado de desembolsos reales para este corte.
 
----
+## 2. Horas y gastos reales
 
-## 2. Planificación Presupuestaria Global
+El [registro del plan](PLANIFICACION_SPRINTS.md#7-seguimiento-semanal-y-registro-de-horas) recoge sprint, issue, integrante, rol, horas y evidencia. En la revisión del sprint, trasladar los tiempos reales que estén registrados, sin convertir horas previstas o retrospectivas en tiempos trabajados. Un dato no disponible se marca como pendiente, no como cero.
 
-El proyecto se estructura en 6 sprints de 2 semanas de duración cada uno, con una asignación media estimada de 10 horas semanales por integrante (40 horas de equipo por semana / 80 horas de equipo por sprint):
+Cuando existan datos, calcular la desviación temporal como **horas reales − horas previstas** y explicar su causa. Para comparar la valoración del esfuerzo, aplicar la misma tarifa de referencia a estimación y ejecución. Registrar por separado cualquier gasto efectivo con fecha, concepto, responsable e importe justificado. Si se mueve una tarea, cambia la capacidad disponible o se contrata un servicio, actualizar el plan y recalcular la partida afectada.
 
-| Sprint | Objetivo Principal | Perfiles Ponderados | Horas Estimadas | Coste Estimado (€) |
-| :--- | :--- | :--- | :---: | :---: |
-| **Sprint 1** | Configuración inicial, arquitectura MERN y modelos base | Junior (70%), Mid (20%), Senior (10%) | 80 h | 2.160,00 € |
-| **Sprint 2** | Autenticación, roles y control de acceso (JWT, Hash) | Junior (50%), Mid (30%), Senior (20%) | 80 h | 2.600,00 € |
-| **Sprint 3** | Cuadrantes, listado de turnos y filtrado de bajas | Junior (60%), Mid (40%) | 80 h | 2.080,00 € |
-| **Sprint 4** | Recorrido MVP: disponibilidad, asignación y aceptación | Junior (60%), Mid (40%) | 80 h | 2.080,00 € |
-| **Sprint 5** | Pruebas de integración, seguridad, accesibilidad y RGPD | Junior (60%), Mid (25%), Senior (15%) | 80 h | 2.360,00 € |
-| **Sprint 6** | Despliegue en producción (Vercel/Render), CI/CD y cierre | Junior (50%), Senior (50%) | 80 h | 3.200,00 € |
-| **Totales** | | | **480 h** | **14.480,00 €** |
+## 3. Servicios y desembolso
 
----
+La demo se puede preparar con Vite, Express y MongoDB local. Vercel, Render y Atlas son candidatos si se autoriza el despliegue. A 13/12/2026, se recogen las fuentes oficiales que se deberán comprobar al elegir proveedor y plan; no se imputa una contratación ni se usan tarifas comerciales para justificar esta estimación.
 
-## 4. Registro y Comparativa: Estimación vs. Realidad
+| Recurso | Supuesto para el MVP | Fuente oficial o evidencia |
+|---|---|---|
+| Repositorio y tablero | Uso del repositorio y tablero existentes; sin compra nueva prevista. Revisar acceso de lectura para la evaluación. | [Tablero de Cuidalia](https://github.com/users/ifonlob/projects/6) · [Planes de GitHub](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) |
+| Frontend alojado | Si se plantea Vercel, confirmar elegibilidad de Hobby para la demo (uso personal/no comercial), permisos y proxy de mismo origen. | [Vercel Hobby](https://vercel.com/docs/plans/hobby) |
+| Backend alojado | Si se plantea Render Free, comprobar suspensión, reactivación y límites antes de la demo. | [Render Free](https://render.com/docs/free) |
+| Base de datos alojada | Si se plantea Atlas M0, comprobar límites y acceso restringido; usar una base separada con datos ficticios. | [Límites de Atlas Free](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) |
+| Control de tiempo | Registrar horas en el sistema que use el equipo. Si se usa Toggl Track, comprobar que el plan cubre a los cuatro integrantes antes de una contratación. | [Planes de Toggl Track](https://toggl.com/track/pricing/) |
 
-### Sprint 1: Configuración del Entorno y Arquitectura Base
-
-> Este desglose refleja las tareas planificadas para el inicio del proyecto. Las columnas de horas reales, desviación y coste real se completarán al cierre del sprint con los datos registrados en Toggl Track.
-
-| Issue | Tarea / Entregable | Responsable | Perfil | Horas Estimadas | Desviación (h) | Coste Estimado (€) | Coste Real (€) | Desviación (€) |
-| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| #1 | Inicialización del repositorio y estándares Git | Dani | Junior | 8 h | - | 160,00 € | - | - |
-| #2 | Configuración del servidor Express.js y scripts | Irene | Junior | 12 h | - | 240,00 € | - | - |
-| #3 | Inicialización del cliente frontend (React + Vite) | Dani | Junior | 12 h | - | 240,00 € | - | - |
-| #4 | Conexión y configuración de cluster MongoDB Atlas | Alejandro | Mid | 10 h | - | 350,00 € | - | - |
-| #5 | Definición inicial de esquemas de datos (Mongoose) | Pablo | Mid | 14 h | - | 490,00 € | - | - |
-| #6 | Definición de arquitectura modular y estructura base | Alejandro | Senior | 8 h | - | 480,00 € | - | - |
-| #7 | Documentación inicial de arquitectura y endpoints | Pablo | Junior | 8 h | - | 160,00 € | - | - |
-| #8 | Formación técnica inicial del stack (React / Express) | Equipo | Junior | 8 h | - | 160,00 € | - | - |
-| **Total** | **Sprint 1** | | | **80 h** | **-** | **2.280,00 €** | **-** | **-** |
-
-*(Nota: Las tablas de los Sprints 2 al 6 se generarán al inicio de cada iteración durante su correspondiente Sprint Planning).*
-
----
-
-## 5. Análisis de Desviaciones y Mejora Continua
-
-Durante la reunión de *Sprint Retrospective* al término de cada sprint, el equipo auditará los desvíos entre las horas presupuestadas y las registradas en Toggl Track para calibrar la velocidad del siguiente ciclo:
-
-### Plantilla de Auditoría (Sprint 1)
-- **Tareas con sobrecoste temporal (desviación positiva):**
-  - *Identificador y tarea:* [Indicar issue]
-  - *Causa identificada:* [Ejemplo: Dificultad en la configuración de CORS / variables de entorno en Vite / problemas de conexión con Atlas].
-  - *Impacto económico:* [Diferencia en euros respecto al presupuesto].
-- **Tareas con rendimiento optimizado (desviación negativa):**
-  - *Identificador y tarea:* [Indicar issue]
-  - *Causa identificada:* [Ejemplo: Reutilización de boilerplate previo / resolución ágil].
-- **Medidas correctoras para el Sprint 2:**
-  - Descomponer tareas que superen las 8 horas estimadas en subtareas más específicas.
-  - Dedicar los primeros 30 minutos de las tareas de mayor incertidumbre a consultar la documentación técnica de forma conjunta.
-
----
-
-## 6. Costes Adicionales: Infraestructura, Servicios y Licencias
-
-Para el despliegue del MVP y la operación de CUIDALIA se contempla una estrategia basada en niveles gratuitos (free-tier) para desarrollo, proyectando el coste comercial en caso de escalado:
-
-| Concepto / Servicio | Proveedor | Plan / Especificaciones | Coste Mensual (€) | Coste Fase Desarrollo (3 meses) | Coste Estimado Producción Comercial (€/mes) |
-| :--- | :--- | :--- | :---: | :---: | :---: |
-| **Alojamiento Frontend** | Vercel | Hobby Tier (SSL, CDN global) | 0,00 € | 0,00 € | 20,00 € |
-| **Alojamiento Backend** | Render | Free Web Service (Node.js runtime) | 0,00 € | 0,00 € | 7,00 € (Plan Starter) |
-| **Base de Datos Cloud** | MongoDB Atlas | Cluster M0 Sandbox (512 MB Storage) | 0,00 € | 0,00 € | 9,00 € (Cluster M2) |
-| **Cálculo de Rutas / Mapas** | OpenRouteService | Standard Free (2.000 req/día) | 0,00 € | 0,00 € | 0,00 € |
-| **Gestión y Tableros** | GitHub Projects | Plan Free (Integrado en repo) | 0,00 € | 0,00 € | 0,00 € |
-| **Control de Tiempo** | Toggl Track | Free Plan (Hasta 5 usuarios) | 0,00 € | 0,00 € | 0,00 € |
-| **Dominio Personalizado** | Namecheap / DonDominio | Dominio corporativo `.es` o `.org` | - | 12,00 € (Anual) | 1,00 € / mes amortizado |
-| **Total Servicios** | | | **0,00 €** | **12,00 €** | **37,00 € / mes** |
-
----
-
-## 7. Presupuesto Total del Proyecto
-
-Resumen del coste global presupuestado para la entrega del MVP de CUIDALIA:
-
-| Partida Presupuestaria | Base Estimada (€) | Real Ejecutado (€) | Desviación Acumulada (€) |
-| :--- | :---: | :---: | :---: |
-| Mano de Obra: Sprint 1 | 2.280,00 € | - | - |
-| Mano de Obra: Sprint 2 | 2.600,00 € | - | - |
-| Mano de Obra: Sprint 3 | 2.080,00 € | - | - |
-| Mano de Obra: Sprint 4 | 2.080,00 € | - | - |
-| Mano de Obra: Sprint 5 | 2.360,00 € | - | - |
-| Mano de Obra: Sprint 6 | 3.200,00 € | - | - |
-| **Subtotal Mano de Obra (480 horas)** | **14.600,00 €** | **-** | **-** |
-| Infraestructura, Licencias y Dominios | 12,00 € | - | - |
-| Margen de Contingencia Técnica (10%) | 1.461,20 € | - | - |
-| **PRESUPUESTO TOTAL ESTIMADO** | **16.073,20 €** | **-** | **-** |
+El dominio personalizado, los servicios de mapas y una instalación comercial no forman parte del escenario base. Si se aprueba una compra o un plan distinto, registrar proveedor, plan, fuente consultada y fecha, divisa, impuestos, periodicidad y autorización antes de incorporarlo al presupuesto. Las responsabilidades de acceso y uso están en [Recursos y permisos](propuesta/04-recursos.md#recursos-y-permisos-para-el-corte).

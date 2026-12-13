@@ -1,11 +1,10 @@
 # CUIDALIA — Planificación de los 9 sprints
-> Documento de planificación operativa · Versión propuesta 1.0 · 11/12/2026
-> Repositorio: [ifonlob/Cuidalia](https://github.com/ifonlob/Cuidalia) · Destino recomendado: `docs/PLANIFICACION_SPRINTS.md`
+> Referencia operativa de nueve sprints · Plan revisado e integrado el 11/12/2026 ([PR #151](https://github.com/ifonlob/Cuidalia/pull/151)) · Seguimiento contrastado para el corte del 16/12/2026.
 
 ## 1. Propósito y alcance
 El objetivo es entregar un MVP web que permita a coordinación identificar servicios afectados por una baja, consultar cuidadores disponibles, proponer una sustitución y comprobar que el cuidador la ha aceptado. Cada sprint aporta un incremento vertical demostrable. El equipo trabaja con React/Vite, Node/Express, Mongoose/MongoDB y las herramientas de pruebas ya presentes en el repositorio.
 
-**Cómo interpretar este documento.** Los requisitos y sus issues principales se han contrastado con GitHub el 11/12/2026. Las fechas proceden del calendario acordado en la conversación; no se ha podido consultar el calendario del Project ni la rama `develop` para verificar el estado exacto. Los sprints 1 y 2 se reflejan retrospectivamente según el reparto inicial: las horas son reconstrucciones orientativas, no tiempos registrados. No se reabren tareas cerradas ni se crean duplicados. Los sprints 3–9 son una propuesta de planificación y rotación que debe aprobar el equipo. La fecha exacta de Sprint 1 queda pendiente. Los IDs Sx-yy son referencias internas del plan, no números de GitHub.
+**Cómo interpretar este documento.** S1–S2 conservan el reparto inicial y sus horas son estimaciones retrospectivas. El reparto de S3 está reflejado en las asignaciones del [tablero](https://github.com/users/ifonlob/projects/6). S4–S9 mantienen el calendario y la rotación previstos; el compromiso de tareas y capacidad se confirma al comenzar cada sprint. La fecha exacta de S1 sigue por confirmar. Las referencias `Sx-yy` identifican tareas del plan; el estado y la evidencia se consultan en sus issues. El [presupuesto](presupuesto.md) usa las mismas 367 horas-persona.
 
 ### Flujo del MVP
 ```mermaid
@@ -34,7 +33,7 @@ Fuera de alcance: portal familiar, fichaje, geolocalización, chat, notificacion
 | 9 | 5–11/2/2027 | Estabilización, documentación y entrega | [#109](https://github.com/ifonlob/Cuidalia/issues/109) (2 SP) y [#110](https://github.com/ifonlob/Cuidalia/issues/110) (3 SP) | 22 |
 | **Total** | | | | **367** |
 
-Sprint 4 abarca vacaciones navideñas; no se presume disponibilidad diaria ni trabajo en festivos. Sprint 7 concentra más esfuerzo por la transición de estados entre dos roles. Sprint 9 es de estabilización, no de desarrollo de requisitos nuevos. El calendario es un compromiso sujeto a capacidad real, no una obligación de trabajar fines de semana. Al 11/12/2026, Sprint 3 está en curso según este calendario; comprobar el estado de cada issue antes de asignar trabajo restante.
+Sprint 4 abarca vacaciones navideñas; no se presume disponibilidad diaria ni trabajo en festivos. Sprint 7 concentra más esfuerzo por la transición de estados entre dos roles. Sprint 9 es de estabilización. El calendario está sujeto a capacidad real. El [seguimiento de Sprint 3](#seguimiento-de-rf-02-para-el-corte) recoge el estado al preparar el corte.
 
 ## 3. Rotación y equilibrio de horas
 **FE:** interfaz y cliente HTTP. **BE:** contratos HTTP, reglas de negocio, middleware y API. **BD:** contratos de persistencia, modelos, consultas, integridad, seeds y pruebas de datos. **QA:** planificación de pruebas, integración, seguridad independiente, CI y despliegue autorizado. Cada persona responde por su área, pero todas prueban y revisan sus propios cambios.
@@ -79,9 +78,9 @@ El presupuesto medio es 22.94 h por persona y rol. Las celdas oscilan entre 22 y
 
 ### 4.2 Flujo de GitHub
 1. Buscar la issue existente antes de crear una nueva. Añadir subtarea al padre #101–#110 correspondiente, o actualizar las ya abiertas; vincular dependencias, sprint, horas y responsable si los campos del Project lo permiten.
-2. Crear rama desde `develop` actualizado, con la nomenclatura exigida por `AGENTS.md` (ejemplo orientativo: `feat/s3-07-visits-endpoint`). No tocar `main` ni `develop` directamente.
+2. Crear rama desde `develop` actualizado, con la nomenclatura de [`AGENTS.md`](../AGENTS.md), por ejemplo `feature/159-visits-endpoint`. Los cambios de `main` y `develop` se integran por PR.
 3. Implementar en incrementos aprobados con pruebas; abrir PR hacia `develop` enlazada a la issue. No mezclar tareas sin autorización. Mantener el contrato de interfaces estable.
-4. Revisión cruzada: BE revisa interfaz de persistencia de BD; BD revisa cambios de datos de BE; FE y BE revisan contrato de comunicación; QA verifica casos de aceptación. Para una PR de QA, revisa otro integrante competente. Nunca autoaprobar ni saltarse checks.
+4. Revisión cruzada: BE revisa interfaz de persistencia de BD; BD revisa cambios de datos de BE; FE y BE revisan contrato de comunicación; QA verifica casos de aceptación. Para una PR de QA, revisa otro integrante competente. Las PR de Irene requieren aprobación de otro integrante conforme al [contrato del equipo](CONTRATO.md#flujo-de-pull-requests-pr).
 5. Integrar dependencias primero. No modificar workflows, protección de ramas, configuración sensible ni infraestructura sin autorización. Cerrar la issue cuando se hayan integrado sus cambios y verificado sus criterios, no solo al abrir la PR.
 
 ### 4.3 Definition of Done general
@@ -89,7 +88,8 @@ El presupuesto medio es 22.94 h por persona y rol. Las celdas oscilan entre 22 y
 - [ ] Pruebas unitarias e integración pertinentes, regresiones y lint correctos; build del cliente cuando proceda.
 - [ ] API protegida en servidor; autenticación, rol, empresa y propiedad comprobados en ese orden antes de conflictos de estado cuando aplique.
 - [ ] Contratos, decisiones y documentación actualizados; sin secretos ni datos reales.
-- [ ] Revisión humana, CI verde y PR integrada en `develop` conforme a las normas.
+- [ ] Revisión humana y PR integrada en `develop` conforme a las normas.
+- [ ] CI verde cuando esté operativa. Al corte, [#101](https://github.com/ifonlob/Cuidalia/issues/101) sigue abierta y no hay workflows: registrar los comandos locales, el entorno y la revisión como evidencia disponible y dejar constancia de que la comprobación automática sigue pendiente.
 - [ ] Evidencia reproducible en issue y demo; defectos bloqueantes abiertos impiden dar por terminado el incremento.
 
 ### 4.4 Seguridad y datos transversales
@@ -383,6 +383,8 @@ Arrancar cliente y servidor, demostrar la respuesta de health con MongoDB dispon
 ### Sprint Review y puerta de salida
 Login de coordinación y cuidador, recarga, renovación, acceso rechazado por rol y logout; CI y proxy HTTPS comprobados con evidencia real.
 
+**Estado al corte:** [#102](https://github.com/ifonlob/Cuidalia/issues/102) y [#146](https://github.com/ifonlob/Cuidalia/issues/146) figuran cerradas. La puerta de salida completa sigue sin acreditar: se integraron el backend, el ciclo de sesión del cliente y el QA automatizado, y quedan FE-1, la navegación por rol, el proxy HTTPS y CI. Véase [el seguimiento de RF-01](RF-01-QA-1.md#pendiente-y-límites).
+
 - [ ] Completar S2-15 y verificar las dependencias reales.
 - [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
 - [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
@@ -397,7 +399,7 @@ Login de coordinación y cuidador, recarga, renovación, acceso rechazado por ro
 **Sprint Goal:** Consultar servicios programados de la empresa por periodo con datos reales de la API.  
 **Esfuerzo:** 43 h-persona · 16 subtareas.
 
-**Alcance y decisiones:** Solo lectura: no CRUD de turnos, gestión de bajas ni calendario avanzado. Confirmar intervalo inicial y zona horaria. Usar User, AssistedPerson y Visit existentes si están implementados.
+**Alcance y decisiones:** Solo lectura: sin CRUD de turnos, gestión de bajas ni calendario avanzado. La [semana vigente en `Europe/Madrid`](DECISIONES.md#2026-12-11--103--s3-01--periodo-de-consulta-de-cuadrantes) empieza el lunes a las 00:00 y acaba el lunes siguiente a las 00:00 (fin exclusivo). La API recibe instantes UTC y devuelve visitas que solapan el intervalo. Usar `User`, `AssistedPerson` y `Visit`.
 
 ### Orden de ejecución recomendado
 01 primero, con 13 en paralelo al aprobarlo. 02 → 03 → 05; 04 después de 03. 06 y 09/10 pueden avanzar con el contrato; 11 tras 09/10. 07 → 08 y 12; 14/15 → 16.
@@ -458,7 +460,7 @@ Login de coordinación y cuidador, recarga, renovación, acceso rechazado por ro
 #### S3-01 — Contrato HTTP
 **Estimación:** 2 h · **Dependencias:** S2-01.
 
-**Qué hacer:** Acordar ruta de lectura, periodo, DTO, orden, permisos y errores. Propuesta: GET /api/visits; no fijar ruta ni campos hasta revisar código y diseño.
+**Qué hacer:** Verificar el [contrato integrado de `GET /api/visits`](RF-02-CONTRATO-HTTP.md), incluidos los límites UTC, el DTO, el orden, los permisos y los errores; dejar evidencia de la revisión por FE, BD y QA.
 
 **Se da por terminada cuando:** Contrato revisado por FE, BD y QA.
 
@@ -551,6 +553,28 @@ Coordinación inicia sesión, consulta y filtra turnos ficticios de su empresa y
 - [ ] Completar S3-16 y verificar las dependencias reales.
 - [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
 - [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
+
+### Seguimiento de RF-02 para el corte
+
+Estado contrastado en `develop` (`590ff4c`) y GitHub el 13/12/2026. La [historia #103](https://github.com/ifonlob/Cuidalia/issues/103) sigue abierta. Los enlaces permiten comprobar qué parte de sus criterios cubre cada subtarea.
+
+| Parte de la historia | Issues y PR | Estado y siguiente paso |
+|---|---|---|
+| Persistencia, datos ficticios y consulta por empresa y periodo | [#154](https://github.com/ifonlob/Cuidalia/issues/154), [#155](https://github.com/ifonlob/Cuidalia/issues/155), [#156](https://github.com/ifonlob/Cuidalia/issues/156), [#157](https://github.com/ifonlob/Cuidalia/issues/157) · PR [#169](https://github.com/ifonlob/Cuidalia/pull/169), [#170](https://github.com/ifonlob/Cuidalia/pull/170), [#171](https://github.com/ifonlob/Cuidalia/pull/171), [#172](https://github.com/ifonlob/Cuidalia/pull/172) | Integradas y sus issues cerradas. Alejandro apoya la preparación de datos de QA. |
+| Contrato HTTP | [#152](https://github.com/ifonlob/Cuidalia/issues/152) · [#173](https://github.com/ifonlob/Cuidalia/pull/173) | Integrado y revisado por FE. Daniel debe recoger la revisión de BD y QA antes del cierre. |
+| Filtros de la API | [#158](https://github.com/ifonlob/Cuidalia/issues/158) · [#174](https://github.com/ifonlob/Cuidalia/pull/174) | Integrada y aprobada. Las pruebas publicadas cubren formato, orden y límite; la [suite HTTP](https://github.com/ifonlob/Cuidalia/pull/176) acredita `401`/`403` antes de `400`. Issue abierta; evidencia disponible para su cierre. |
+| Endpoint protegido y DTO | [#159](https://github.com/ifonlob/Cuidalia/issues/159) · [#175](https://github.com/ifonlob/Cuidalia/pull/175), [#180](https://github.com/ifonlob/Cuidalia/pull/180) | Integrados; `200` con lista o vacío y `companyId` de la sesión, con `401`, `403` y `503` cubiertos. GitHub descartó la aprobación de #175 al cambiar la base antes del merge; falta asentar la aceptación de la subtarea. |
+| Pruebas del backend | [#160](https://github.com/ifonlob/Cuidalia/issues/160) · [#176](https://github.com/ifonlob/Cuidalia/pull/176) | Integradas; cubren fechas, orden, vacío, rol, aislamiento, proyecciones y MongoDB caído. GitHub descartó la aprobación al cambiar la base antes del merge; falta asentar la aceptación. |
+| Tabla, selector semanal y servicio HTTP | [#161](https://github.com/ifonlob/Cuidalia/issues/161), [#162](https://github.com/ifonlob/Cuidalia/issues/162), [#163](https://github.com/ifonlob/Cuidalia/issues/163) · [#177](https://github.com/ifonlob/Cuidalia/pull/177), [#178](https://github.com/ifonlob/Cuidalia/pull/178), [#179](https://github.com/ifonlob/Cuidalia/pull/179) | Integrados y sus issues cerradas. La pantalla en `develop` usa datos de ejemplo. |
+| API real y estados de pantalla | [#164](https://github.com/ifonlob/Cuidalia/issues/164) · [#181](https://github.com/ifonlob/Cuidalia/pull/181) | Implementados y comprobados en montaje aislado (carga, vacío, error y reintento). Pendientes de revisión e integración; el acceso por login y navegación global requiere su propio seguimiento. |
+| QA independiente y aceptación | [#165](https://github.com/ifonlob/Cuidalia/issues/165), [#166](https://github.com/ifonlob/Cuidalia/issues/166), [#167](https://github.com/ifonlob/Cuidalia/issues/167), [#168](https://github.com/ifonlob/Cuidalia/issues/168) | Pablo: cerrar la matriz con BD y vincular la revisión del contrato (#165); ejecutar y registrar QA de API tras cubrir la matriz y revisar las pruebas (#166); verificar la UI con API real desde la entrada de la app tras la integración y navegación (#167). #168 registra el resultado, los bloqueos y el traspaso antes de aceptar #103. |
+
+| Comprobación | Versión y entorno | Resultado registrado | Limitación o siguiente paso |
+|---|---|---|---|
+| API y permisos de Cuadrantes | Rama de [#176](https://github.com/ifonlob/Cuidalia/pull/176), commit [`07d5449`](https://github.com/ifonlob/Cuidalia/commit/07d5449706000ef8530bcc818aa7bb56e9a06af3), Vitest/Supertest y MongoDB local aislado | 526 pruebas de servidor en 50 archivos; lint limpio; `503` al cerrar MongoDB | Resultado de esa rama; la verificación independiente se registra en #166. |
+| Regresión de API y cliente para el corte | Base `develop` [`590ff4c`](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c), entorno local, Node.js 24 y bases de MongoDB aisladas para pruebas | 526 pruebas de servidor y 119 de cliente; lint en ambos y build de cliente correctos | Comprobación local de la versión integrada al corte. No incluye el código de #181 ni acredita el recorrido de navegador o el QA independiente. |
+| Cuadrantes conectado a la API | Rama de [#181](https://github.com/ifonlob/Cuidalia/pull/181), commit [`189327a`](https://github.com/ifonlob/Cuidalia/commit/189327a87713fdc9855d4ae29edb9202c8df5267), Chrome con Express y MongoDB aislado | 137 pruebas de cliente en 15 archivos; lint y build correctos; aislamiento, cambio de semana, error y reintento comprobados en navegador | Montaje aislado. Sin navegación global ni renovación por caducidad en ese navegador; no se ejecutó allí la suite de servidor. |
+| Sustitución completa y usabilidad | [Sprint 8](#sprint-8--validación-integrada-seguridad-y-usabilidad), [#108](https://github.com/ifonlob/Cuidalia/issues/108) | Planificado, todavía sin resultados | Requiere RF-01 a RF-05 integradas y un entorno reproducible. |
 
 
 ---
@@ -1203,7 +1227,7 @@ Desde dos sesiones reales: coordinación crea propuesta, cuidador destinatario l
 #### S8-01 — Protocolo de validación
 **Estimación:** 2 h · **Dependencias:** S7-16.
 
-**Qué hacer:** Acordar cinco escenarios, navegador, entorno, cronómetro, qué cuenta como acción principal, plantilla de resultados y severidad.
+**Qué hacer:** Ratificar el [protocolo propuesto](propuesta/03-objetivos-y-alcance.md#protocolo-de-medición-propuesto-para-sprint-8), preparar cinco escenarios y fijar navegador, entorno, plantilla de resultados y severidad.
 
 **Se da por terminada cuando:** Protocolo común antes de medir.
 
@@ -1217,7 +1241,7 @@ Desde dos sesiones reales: coordinación crea propuesta, cuidador destinatario l
 #### S8-10 — Medición y recorrido integral
 **Estimación:** 4 h · **Dependencias:** S8-02, S8-08, S8-09.
 
-**Qué hacer:** Ejecutar cinco escenarios con las dos cuentas/roles; registrar tiempos, acciones, resultados, errores y evidencias; probar códigos relevantes y fallo controlado.
+**Qué hacer:** Ejecutar cinco escenarios con las dos cuentas/roles; registrar tiempos, clics, acciones, resultados, errores y evidencias; probar códigos relevantes y fallo controlado.
 
 **Se da por terminada cuando:** Resultados crudos guardados; cada fallo se convierte en issue.
 
@@ -1315,7 +1339,7 @@ Desde dos sesiones reales: coordinación crea propuesta, cuidador destinatario l
 **Se da por terminada cuando:** PR revisada, mejoras verificables sin cambio de alcance.
 
 ### Sprint Review y puerta de salida
-Ejecutar cinco escenarios ficticios; coordinación identifica y asigna en ≤3 min y ≤6 acciones principales en al menos 4/5; cuidador localiza y acepta en <1 min en al menos 4/5.
+Ejecutar cinco escenarios ficticios y aplicar los criterios del [protocolo de usabilidad](propuesta/03-objetivos-y-alcance.md#protocolo-de-medición-propuesto-para-sprint-8) ratificado en [#108](https://github.com/ifonlob/Cuidalia/issues/108). Registrar por separado los clics, las acciones principales y el tiempo.
 
 - [ ] Completar S8-15 y verificar las dependencias reales.
 - [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
@@ -1476,8 +1500,6 @@ En la planificación: confirmar capacidad y comprometer las tareas; en la reuni�
 Estados orientativos: Backlog → Ready → In Progress → In Review → Done, adaptados a los valores reales del Project. Un bloqueo se registra en la issue, incluyendo dependencia y siguiente acción. No convertir una estimación en una hora real sin evidencia.
 
 ## 8. Referencias y decisiones pendientes
-- [README y repositorio público](https://github.com/ifonlob/Cuidalia), [AGENTS.md](https://github.com/ifonlob/Cuidalia/blob/main/AGENTS.md), [issues públicas](https://github.com/ifonlob/Cuidalia/issues).
-- Issues #101–#110 enlazadas en el calendario y sus sprints. Consultar también las subtareas existentes de RF-01 y sus PR antes de trasladar cualquier pendiente.
-- En `develop`: contrastar `docs/DECISIONES.md`, `docs/MAPA_DE_DATOS.md`, `docs/RF-01-CONTRATO-HTTP.md`, `docs/RF-01-PERSISTENCIA.md` y el backlog original si existe. No fue posible acceder a esa rama ni al tablero durante la elaboración.
-- Pendiente de aprobación: fecha exacta S1, horas históricas, capacidad real, rotación, intervalo inicial/zona horaria, representación de afectación e indisponibilidad, estados y mecanismo de concurrencia, proveedor de despliegue si procede y nombres/campos de GitHub Project.
-- Esta planificación no modifica el repositorio, no crea issues y no acredita que el código esté terminado. Se propone versionarla mediante PR tras revisión de los cuatro integrantes.
+- [Rama `develop`](https://github.com/ifonlob/Cuidalia/tree/develop), [`AGENTS.md`](../AGENTS.md), [tablero](https://github.com/users/ifonlob/projects/6) e [issues](https://github.com/ifonlob/Cuidalia/issues). Las issues #101–#110 están enlazadas en el calendario.
+- [Decisiones](DECISIONES.md), [mapa de datos](MAPA_DE_DATOS.md), contratos de [RF-01](RF-01-CONTRATO-HTTP.md) y [RF-02](RF-02-CONTRATO-HTTP.md), [presupuesto](presupuesto.md).
+- Por confirmar: fecha exacta de S1, horas reales disponibles en los registros, capacidad y compromisos de cada sprint futuro, representación de afectación e indisponibilidad, estados y concurrencia de sustituciones, protocolo de usabilidad y proveedor de despliegue si procede.

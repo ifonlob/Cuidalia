@@ -58,17 +58,17 @@ Las pruebas deberán ser proporcionales al cambio realizado e incluir, cuando co
 
 ### Flujo de Pull Requests (PR)
 
-- **Protección de ramas:** Quedan prohibidos los commits directos a `main`. La integración del trabajo se realizará mediante Pull Requests (PR), siguiendo el flujo de ramas acordado por el equipo.
+- **Flujo de ramas:** Los cambios se integran mediante Pull Requests (PR) hacia `develop`. El traspaso de un sprint o entrega se hace mediante un PR independiente de `develop` a `main`. No se hacen pushes directos a ninguna de las dos ramas.
 
-- **Revisión obligatoria:** Todas las PR deberán ser revisadas y aprobadas por Irene antes de integrarse, de acuerdo con la responsabilidad de revisión establecida por el equipo. La revisión comprobará la corrección del código, su legibilidad, el cumplimiento de los requisitos y los posibles efectos sobre otras funcionalidades.
+- **Revisión obligatoria:** Cada PR requiere aprobación de otra persona del estudio antes de integrarse. Cuando Irene sea la autora, aprueba otro integrante competente en el área afectada, elegido según la [revisión cruzada del plan](PLANIFICACION_SPRINTS.md#42-flujo-de-github). Para las PR de otras personas se mantiene a Irene como revisora designada en el reparto inicial mientras el equipo no confirme que esa responsabilidad rota también. La revisión comprueba corrección, legibilidad, requisitos y posibles regresiones. Nunca se permite la autoaprobación.
 
 - **Calidad de las PR:** Cada PR deberá centrarse en un cambio concreto, incluir una descripción clara de su objetivo y evitar archivos innecesarios, código de depuración, comentarios obsoletos o modificaciones ajenas a la tarea.
 
 - **Resolución de observaciones:** El autor de la PR deberá atender las observaciones de revisión y realizar las modificaciones necesarias antes de solicitar la aprobación definitiva.
 
-- **Trazabilidad:** Siempre que sea posible, las PR estarán vinculadas a una tarea o incidencia del proyecto, facilitando el seguimiento de los requisitos y de las decisiones tomadas.
+- **Trazabilidad:** Cada PR hacia `develop` indica su issue en el bloque `## Issue vinculada`, conforme a [`AGENTS.md`](../AGENTS.md#10-git-y-github). Tras el merge, se verifica que se han cumplido los criterios antes de cerrar la issue.
 
-- **Revisión por el equipo:** Aunque Irene sea la responsable de la aprobación obligatoria, se fomentará que todos los integrantes participen en las revisiones para distribuir el conocimiento y evitar que una sola persona sea la única que comprenda partes importantes del sistema.
+- **Revisión cruzada:** Se solicita revisión a las áreas afectadas por el cambio. Backend y Base de datos contrastan persistencia y consultas; Frontend y Backend revisan la interfaz HTTP; QA verifica casos de aceptación. Si la PR es de QA, la revisa otro integrante competente.
 
 ### Estándares y limpieza del código
 
@@ -96,7 +96,7 @@ Cada integrante deberá comprobar los archivos que va a subir antes de realizar 
 
 Dado que CUIDALIA está orientada a la atención domiciliaria y podría gestionar información personal y datos de salud, el desarrollo deberá priorizar la privacidad y el control de acceso desde el diseño.
 
-Durante las pruebas académicas se utilizarán datos ficticios o debidamente anonimizados. No se incorporará información real de personas atendidas al repositorio ni a entornos de prueba sin la autorización y las garantías que correspondan.
+Durante el desarrollo, las pruebas académicas y la demostración del MVP se utilizarán exclusivamente datos ficticios, conforme a [`AGENTS.md`](../AGENTS.md#4-datos-y-mongodb).
 
 Los permisos deberán limitar el acceso a la información según el rol y las funciones de cada usuario. Asimismo, se evitará almacenar datos personales que no sean necesarios para los objetivos del proyecto.
 

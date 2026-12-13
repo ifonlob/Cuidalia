@@ -317,15 +317,11 @@ El equipo no intentará aprender todas las bibliotecas a la vez. Se priorizarán
 | Dificultad de uso para personas con menor destreza digital. | Se cometen errores o se abandona el proceso. | Utilizar etiquetas claras, pocos pasos, botones reconocibles y mensajes de confirmación; realizar pruebas con personas ajenas al diseño. |
 | Notificaciones no disponibles en todos los dispositivos. | El trabajador no ve a tiempo un aviso push. | No depender de push para el recorrido crítico; mostrar la sustitución pendiente dentro de la aplicación y comunicar las limitaciones de PWA/iOS. |
 ## 3. Objetivos y alcance
-### 3.1. Objetivo general
-### 3.2. Objetivos específicos
-### 3.3. Medición del éxito
-### 3.4. Plataforma
-### 3.5. Usuarios y datos de prueba
-### 3.6. Lo que no haremos en esta versión
-### 3.7. Hoja de ruta posterior al MVP
+
+Consultar [Objetivos y alcance](03-objetivos-y-alcance.md) para el objetivo general, los indicadores de éxito, la plataforma, los perfiles y datos ficticios, las exclusiones y la hoja de ruta. El [protocolo de Sprint 8](03-objetivos-y-alcance.md#protocolo-de-medición-propuesto-para-sprint-8) describe cómo se medirán los objetivos.
+
 ## 4. Recursos y organización del equipo
-### 4.1. Personas y roles técnicos   
+### 4.1. Personas y roles técnicos iniciales
 
 | Integrante | Rol técnico | Responsabilidades principales |
 |---|---|---|
@@ -334,36 +330,27 @@ El equipo no intentará aprender todas las bibliotecas a la vez. Se priorizarán
 | **Pablo Reyes** | Base de datos | Modelos y validaciones de Mongoose, colecciones y relaciones de MongoDB Atlas y generación de datos ficticios para las pruebas. |
 | **Alejandro Espinosa** | QA y pruebas | Diseño y ejecución de pruebas unitarias y de integración, validación de los recorridos del MVP y revisión de estándares de código. |
 
-Los roles distribuyen la responsabilidad principal, pero no convierten cada área en trabajo aislado. Los cambios deben revisarse con la persona responsable de la capa correspondiente y el equipo colaborará para resolver bloqueos e integración.
+La tabla refleja el reparto inicial de los sprints 1 y 2. En Sprint 3, Irene lleva Frontend, Daniel Backend, Pablo QA y Alejandro Base de datos. El [plan de nueve sprints](../PLANIFICACION_SPRINTS.md#3-rotación-y-equilibrio-de-horas) detalla responsables y rotación; los cambios se revisan con las áreas afectadas.
 
-### 4.2. Responsables por módulo   
+### 4.2. Responsables por módulo en el planteamiento inicial
 
-
-| Módulo | Alcance | Responsable | Apoyo |
-|---|---|---|---|
-| Autenticación y accesos | Login, sesiones y permisos por rol. | Daniel Espinosa | Irene Foncubierta |
-| Cuadrantes y sustituciones | Consulta de turnos, filtro de baja, validación de disponibilidad, asignación y aceptación. | Irene Foncubierta | Alejandro Espinosa |
-| Modelos y persistencia | Modelos de usuarios, visitas y solicitudes de sustitución; datos de prueba e índices. | Pablo Reyes | Irene Foncubierta |
-| Calidad del MVP | Pruebas de restricciones horarias, estado de sustitución y recorrido completo. | Alejandro Espinosa | Daniel Espinosa |
-
-La distribución se ajustará si la carga real de cada módulo resulta desigual. El responsable no implementará necesariamente todos los cambios; se encargará de coordinar, revisar y mantener coherencia en su área.
-
+La [fase de recursos](04-recursos.md#responsables-por-módulo-en-el-planteamiento-inicial) conserva el reparto inicial por módulos. Las subtareas y responsables del [plan por sprint](../PLANIFICACION_SPRINTS.md#5-backlog-detallado-por-sprint) y sus issues son la referencia para ejecución y seguimiento.
 
 ### 4.3. Herramientas de desarrollo   
 
 | Uso | Herramienta | Motivo |
 |---|---|---|
 | Editor | Visual Studio Code | Entorno común de desarrollo. |
-| Entorno de ejecución | Node.js LTS, con la misma versión fijada para todos | Evitar diferencias de compatibilidad. |
+| Entorno de ejecución | Node.js 24 | Evitar diferencias de compatibilidad. |
 | Estilo y formato | ESLint y Prettier | Mantener un formato coherente y detectar errores habituales. |
 | Pruebas de API | Postman o Thunder Client | Comprobar endpoints antes de conectarlos a la interfaz. |
-| Pruebas frontend | Vitest, si se utiliza con Vite | Comprobar el comportamiento de componentes y funciones. |
-| Pruebas backend | Jest y Supertest | Validar rutas y respuestas HTTP. |
+| Pruebas frontend | Vitest y Testing Library | Comprobar el comportamiento de componentes y funciones. |
+| Pruebas backend | Vitest y Supertest | Validar rutas y respuestas HTTP. |
 | Repositorio y gestión | Git, GitHub Issues y GitHub Projects | Control de versiones, tareas, revisión y trazabilidad. |
 
 ### 4.4. Gestión del trabajo y flujo de Git   
 
-El proyecto se gestionará desde [GitHub Projects de CUIDALIA](https://github.com/ifonlob/Cuidalia/projects). El tablero incluirá las columnas `Backlog`, `Todo`, `In Progress`, `In Review` y `Done`. Cada tarea se vinculará a una issue con persona responsable y criterio de finalización.
+El proyecto se gestiona desde el [tablero de CUIDALIA](https://github.com/users/ifonlob/projects/6), con estados `Backlog`, `To Do`, `In progress`, `In Review` y `Done`. Cada tarea se vincula a una issue con persona responsable y criterio de finalización.
 
 El flujo establecido será:
 
@@ -371,9 +358,9 @@ El flujo establecido será:
 
 - `main` contendrá las versiones estables destinadas a entregas.
 - `develop` será la rama de integración del trabajo.
-- Las ramas de tarea se crearán a partir de `develop`, con nombres descriptivos como `feat/23-asignar-sustitucion` o `docs/24-propuesta-final`.
+- Las ramas de tarea se crean a partir de `develop`, conforme a [`AGENTS.md`](../../AGENTS.md#10-git-y-github).
 - No se harán pushes directos a `main` ni a `develop`.
-- Cada Pull Request deberá vincularse con su issue, utilizando `Closes #N` cuando corresponda.
+- Cada PR hacia `develop` enlaza su issue en el bloque `## Issue vinculada`; el cierre se verifica después de integrar y comprobar los criterios.
 - Al menos otro compañero revisará y aprobará los cambios antes del merge. Nadie aprobará ni fusionará su propio PR.
 - Al cerrar un hito o sprint, se abrirá un PR de `develop` hacia `main`.
 
@@ -384,7 +371,7 @@ El repositorio mantendrá la documentación del proyecto dentro de `docs/`, el f
 
 El equipo utilizará Discord como canal principal de coordinación, reuniones y resolución de dudas, y GitHub para registrar el trabajo técnico y las decisiones vinculadas a issues o Pull Requests. WhatsApp podrá utilizarse como canal complementario para avisos rápidos, sin sustituir la documentación de decisiones relevantes en el repositorio.
 
-Las normas de convivencia, la frecuencia de las reuniones, los compromisos de trabajo y la resolución de conflictos quedan recogidos en [`docs/CONTRATO.md`](CONTRATO.md). Cualquier bloqueo que impida avanzar se comunicará al equipo con el contexto, lo que se ha intentado y la ayuda necesaria.
+Las normas de convivencia, la frecuencia de las reuniones, los compromisos de trabajo y la resolución de conflictos quedan recogidos en el [contrato del equipo](../CONTRATO.md). Cualquier bloqueo que impida avanzar se comunicará al equipo con el contexto, lo que se ha intentado y la ayuda necesaria.
 
 ### 4.6. Riesgos organizativos y control de alcance    
 
