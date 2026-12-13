@@ -1,1505 +1,639 @@
-# CUIDALIA — Planificación de los 9 sprints
-> Referencia operativa de nueve sprints · Plan revisado e integrado el 11/12/2026 ([PR #151](https://github.com/ifonlob/Cuidalia/pull/151)) · Seguimiento contrastado para el corte del 16/12/2026.
-
-## 1. Propósito y alcance
-El objetivo es entregar un MVP web que permita a coordinación identificar servicios afectados por una baja, consultar cuidadores disponibles, proponer una sustitución y comprobar que el cuidador la ha aceptado. Cada sprint aporta un incremento vertical demostrable. El equipo trabaja con React/Vite, Node/Express, Mongoose/MongoDB y las herramientas de pruebas ya presentes en el repositorio.
-
-**Cómo interpretar este documento.** S1–S2 conservan el reparto inicial y sus horas son estimaciones retrospectivas. El reparto de S3 está reflejado en las asignaciones del [tablero](https://github.com/users/ifonlob/projects/6). S4–S9 mantienen el calendario y la rotación previstos; el compromiso de tareas y capacidad se confirma al comenzar cada sprint. La fecha exacta de S1 sigue por confirmar. Las referencias `Sx-yy` identifican tareas del plan; el estado y la evidencia se consultan en sus issues. El [presupuesto](presupuesto.md) usa las mismas 367 horas-persona.
-
-### Flujo del MVP
-```mermaid
-flowchart LR
- A[Login y permisos] --> B[Cuadrantes]
- B --> C[Filtrar afectados]
- C --> D[Candidatos validos]
- D --> E[Propuesta pendiente]
- E --> F[Aceptacion del cuidador]
- F --> G[Estado actualizado]
-```
-
-Fuera de alcance: portal familiar, fichaje, geolocalización, chat, notificaciones, asignación automática, ranking ponderado, IA, CRUD general de turnos y gestión administrativa de bajas. No se trabaja con datos de personas reales. Se distingue una empresa ficticia de demo de una segunda empresa usada exclusivamente para comprobar aislamiento.
-
-## 2. Calendario general
-| Sprint | Periodo | Incremento | Issue principal | Horas-persona |
-|---|---|---|---|---:|
-| 1 | Anterior al 2/12/2026 (fecha exacta por confirmar) | Infraestructura y arquitectura | Base técnica; retrospectiva del trabajo inicial | 24 |
-| 2 | 2–8/12/2026 | RF-01: autenticación, roles y CI | [#101](https://github.com/ifonlob/Cuidalia/issues/101) (3 SP) y [#102](https://github.com/ifonlob/Cuidalia/issues/102) (5 SP) | 48 |
-| 3 | 9–15/12/2026 | RF-02: consulta de Cuadrantes | [#103](https://github.com/ifonlob/Cuidalia/issues/103) (5 SP) | 43 |
-| 4 | 16/12/2026–7/1/2027 | RF-03: localizar servicios afectados | [#104](https://github.com/ifonlob/Cuidalia/issues/104) (3 SP) | 30 |
-| 5 | 8–14/1/2027 | RF-04: candidatos válidos | [#105](https://github.com/ifonlob/Cuidalia/issues/105) (5 SP) | 46 |
-| 6 | 15–21/1/2027 | RF-05a: asignar sustitución | [#106](https://github.com/ifonlob/Cuidalia/issues/106) (5 SP) | 49 |
-| 7 | 22–28/1/2027 | RF-05b: aceptación de sustituciones | [#107](https://github.com/ifonlob/Cuidalia/issues/107) (5 SP) | 59 |
-| 8 | 29/1–4/2/2027 | Validación integrada, seguridad y usabilidad | [#108](https://github.com/ifonlob/Cuidalia/issues/108) (5 SP) | 46 |
-| 9 | 5–11/2/2027 | Estabilización, documentación y entrega | [#109](https://github.com/ifonlob/Cuidalia/issues/109) (2 SP) y [#110](https://github.com/ifonlob/Cuidalia/issues/110) (3 SP) | 22 |
-| **Total** | | | | **367** |
-
-Sprint 4 abarca vacaciones navideñas; no se presume disponibilidad diaria ni trabajo en festivos. Sprint 7 concentra más esfuerzo por la transición de estados entre dos roles. Sprint 9 es de estabilización. El calendario está sujeto a capacidad real. El [seguimiento de Sprint 3](#seguimiento-de-rf-02-para-el-corte) recoge el estado al preparar el corte.
-
-## 3. Rotación y equilibrio de horas
-**FE:** interfaz y cliente HTTP. **BE:** contratos HTTP, reglas de negocio, middleware y API. **BD:** contratos de persistencia, modelos, consultas, integridad, seeds y pruebas de datos. **QA:** planificación de pruebas, integración, seguridad independiente, CI y despliegue autorizado. Cada persona responde por su área, pero todas prueban y revisan sus propios cambios.
-
-| Sprint | Irene | Daniel | Pablo | Alejandro | Total |
-|---|---|---|---|---|---:|
-| 1 | BE · 6 h | FE · 6 h | BD · 6 h | QA · 6 h | 24 |
-| 2 | BE · 16 h | FE · 12 h | BD · 8 h | QA · 12 h | 48 |
-| 3 | FE · 11 h | BE · 11 h | QA · 12 h | BD · 9 h | 43 |
-| 4 | BD · 7 h | QA · 8 h | FE · 7 h | BE · 8 h | 30 |
-| 5 | QA · 11 h | BD · 12 h | BE · 13 h | FE · 10 h | 46 |
-| 6 | FE · 12 h | BE · 12 h | QA · 11 h | BD · 14 h | 49 |
-| 7 | BD · 15 h | QA · 14 h | FE · 15 h | BE · 15 h | 59 |
-| 8 | QA · 12 h | BD · 11 h | BE · 10 h | FE · 13 h | 46 |
-| 9 | BE · 3 h | FE · 5 h | BD · 9 h | QA · 5 h | 22 |
-
-Sprints 1 y 2 conservan el reparto histórico; cambiarlos retrospectivamente sería incorrecto. Desde Sprint 3, todos cambian de rol en cada sprint. Los ciclos 2–5 y 6–9 cubren las cuatro especialidades. El rol inicial aparece tres veces por persona y los demás dos; se compensa mediante la carga real de tareas (no por el número de sprints).
-
-### Horas acumuladas estimadas (incluye reconstrucción de S1 y S2)
-| Integrante | FE | BE | BD | QA | Total | Diferencia máx. entre roles |
-|---|---:|---:|---:|---:|---:|---:|
-| Irene | 23 | 25 | 22 | 23 | **93** | 3 h |
-| Daniel | 23 | 23 | 23 | 22 | **91** | 1 h |
-| Pablo | 22 | 23 | 23 | 23 | **91** | 1 h |
-| Alejandro | 23 | 23 | 23 | 23 | **92** | 0 h |
-| **Total por rol** | 91 | 94 | 91 | 91 | **367** | — |
-
-El presupuesto medio es 22.94 h por persona y rol. Las celdas oscilan entre 22 y 25 h; la diferencia máxima entre totales individuales es 2 h. Este equilibrio es **estimado**, no una medición de lo realmente trabajado. Las horas cubren análisis, implementación, revisión y pruebas de la subtarea; no incluyen esperas de CI ni ejecución autónoma desatendida de IA.
-
-### Cómo mantener el equilibrio real
-- Al comenzar S3, recuperar las horas reales de S1/S2, sin sustituirlas por estas estimaciones si existen registros.
-- En cada Sprint Review registrar por integrante: sprint, issue, rol técnico real, horas estimadas, horas reales y evidencia. Si una persona colabora en otro rol, registrar esa actividad en dicho rol, sin contar las mismas horas dos veces.
-- Recalcular el acumulado por persona y rol; objetivo orientativo: diferencia ≤4 h dentro de cada persona y ≤5 h entre totales de integrantes. Si no se alcanza, reasignar tareas reales o revisiones técnicas del siguiente sprint al rol deficitario, manteniendo un responsable y un revisor independiente. No inventar trabajo para cuadrar números.
-- Confirmar capacidad disponible al inicio del sprint y reservar, si es posible, un margen de 2 h por integrante para imprevistos (no incluido en la tabla). No reducir seguridad, pruebas ni documentación para encajar en una cifra. Si se usa el margen, contabilizarlo por rol real.
-- Antes de S7 revisar si son viables 14–15 h por integrante; si no, escalar al equipo y replanificar sin declarar terminado un requisito incompleto. En S9, el presupuesto para correcciones BE/FE es pequeño: cualquier bloqueante que lo supere obliga a aumentar capacidad o revisar el calendario y recalcular la rotación.
-
-## 4. Reglas operativas comunes
-### 4.1 Antes de empezar una subtarea (Definition of Ready)
-- Leer `AGENTS.md`, la issue principal, `docs/DECISIONES.md`, `docs/MAPA_DE_DATOS.md`, los contratos vigentes y el código real de `develop`. Si hay contradicciones, resolverlas con el equipo antes de implementar.
-- Confirmar responsable, objetivo, dependencias, alcance, criterio de aceptación y revisión. Una dependencia puede trabajarse con mocks tras acordar su contrato, pero no se integra ni se da por terminada hasta validar la dependencia real.
-- Aplicar `metodo-dawfs` y las skills técnicas que existan y correspondan a la tarea (p. ej. seguridad, diseño MongoDB, React, TDD y depuración). El integrante decide y aprueba los trozos de trabajo; el agente no sustituye la revisión ni la defensa del código.
-
-### 4.2 Flujo de GitHub
-1. Buscar la issue existente antes de crear una nueva. Añadir subtarea al padre #101–#110 correspondiente, o actualizar las ya abiertas; vincular dependencias, sprint, horas y responsable si los campos del Project lo permiten.
-2. Crear rama desde `develop` actualizado, con la nomenclatura de [`AGENTS.md`](../AGENTS.md), por ejemplo `feature/159-visits-endpoint`. Los cambios de `main` y `develop` se integran por PR.
-3. Implementar en incrementos aprobados con pruebas; abrir PR hacia `develop` enlazada a la issue. No mezclar tareas sin autorización. Mantener el contrato de interfaces estable.
-4. Revisión cruzada: BE revisa interfaz de persistencia de BD; BD revisa cambios de datos de BE; FE y BE revisan contrato de comunicación; QA verifica casos de aceptación. Para una PR de QA, revisa otro integrante competente. Las PR de Irene requieren aprobación de otro integrante conforme al [contrato del equipo](CONTRATO.md#flujo-de-pull-requests-pr).
-5. Integrar dependencias primero. No modificar workflows, protección de ramas, configuración sensible ni infraestructura sin autorización. Cerrar la issue cuando se hayan integrado sus cambios y verificado sus criterios, no solo al abrir la PR.
-
-### 4.3 Definition of Done general
-- [ ] Criterios de aceptación de la issue comprobados con resultados reales.
-- [ ] Pruebas unitarias e integración pertinentes, regresiones y lint correctos; build del cliente cuando proceda.
-- [ ] API protegida en servidor; autenticación, rol, empresa y propiedad comprobados en ese orden antes de conflictos de estado cuando aplique.
-- [ ] Contratos, decisiones y documentación actualizados; sin secretos ni datos reales.
-- [ ] Revisión humana y PR integrada en `develop` conforme a las normas.
-- [ ] CI verde cuando esté operativa. Al corte, [#101](https://github.com/ifonlob/Cuidalia/issues/101) sigue abierta y no hay workflows: registrar los comandos locales, el entorno y la revisión como evidencia disponible y dejar constancia de que la comprobación automática sigue pendiente.
-- [ ] Evidencia reproducible en issue y demo; defectos bloqueantes abiertos impiden dar por terminado el incremento.
-
-### 4.4 Seguridad y datos transversales
-Reutilizar RF-01 sin introducir un segundo sistema de autenticación. `companyId` se deriva de la identidad autenticada; no del cliente. Aplicar proyecciones mínimas y comprobar pertenencia de relaciones, no solo del documento raíz. Mantener el contrato de errores de RF-01 y no confundir un fallo de MongoDB con una sesión inválida. Usar `404` equivalente para recursos por ID inexistentes y fuera de ámbito; los conflictos `409` se verifican después de autorizar el recurso. Los intervalos, estados, rutas y DTO no acordados son decisiones a aprobar, no especificaciones ya existentes.
-
-## 5. Backlog detallado por sprint
-Cada subtarea incluye ID, horas, dependencias, instrucciones concretas y evidencia de aceptación. Las dependencias sin prefijo se han expandido al ID completo. Los puntos de historia se conservan en las issues principales; no equivalen a horas. Todas las tareas forman parte del objetivo mínimo o de su verificación, salvo correcciones condicionales de S8/S9 que se ejecutan según defectos reales.
-
----
-
-## Sprint 1 — Infraestructura y arquitectura
-
-**Periodo:** Anterior al 2/12/2026 (fecha exacta por confirmar)  
-**Issue principal:** Base técnica; retrospectiva del trabajo inicial  
-**Sprint Goal:** Tener una base MERN reproducible y un recorrido mínimo navegador → API → MongoDB.  
-**Esfuerzo:** 24 h-persona · 12 subtareas.
-
-**Alcance y decisiones:** No añadir funcionalidades de negocio. Reconstrucción orientativa del trabajo previo, no un registro de horas ni de issues cerradas.
-
-### Orden de ejecución recomendado
-01, 04, 07 y 10 primero, en paralelo. 02/05/08 después; 03/06/09 integran las capas. 11 → 12 verifican el resultado.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S1-01 | Estructura de Express | Irene | BE | 2 | — |
-| S1-02 | Conexión y health | Irene | BE | 2 | S1-01, S1-07 |
-| S1-03 | Pruebas y documentación del servidor | Irene | BE | 2 | S1-02 |
-| S1-04 | Base de React | Daniel | FE | 2 | — |
-| S1-05 | Comunicación con API | Daniel | FE | 2 | S1-04, S1-01 |
-| S1-06 | Estados y pruebas de la portada | Daniel | FE | 2 | S1-05, S1-02 |
-| S1-07 | Entorno de MongoDB | Pablo | BD | 2 | — |
-| S1-08 | Mapa de datos inicial | Pablo | BD | 2 | S1-07 |
-| S1-09 | Validación de persistencia | Pablo | BD | 2 | S1-08, S1-02 |
-| S1-10 | Convenciones de repositorio | Alejandro | QA | 2 | — |
-| S1-11 | Cata integrada | Alejandro | QA | 2 | S1-03, S1-06, S1-09, S1-10 |
-| S1-12 | Entrega de base técnica | Alejandro | QA | 2 | S1-10, S1-11 |
-
-### Irene — Backend (6 h)
-
-#### S1-01 — Estructura de Express
-**Estimación:** 2 h · **Dependencias:** ninguna interna.
-
-**Qué hacer:** Preparar el servidor, organizar rutas y configuración de entorno; separar el arranque de la lógica que se prueba.
-
-**Se da por terminada cuando:** El servidor arranca con configuración válida.
-
-#### S1-02 — Conexión y health
-**Estimación:** 2 h · **Dependencias:** S1-01, S1-07.
-
-**Qué hacer:** Conectar con MongoDB y exponer la comprobación de salud; distinguir base disponible y caída.
-
-**Se da por terminada cuando:** La ruta refleja el estado de la base sin revelar secretos.
-
-#### S1-03 — Pruebas y documentación del servidor
-**Estimación:** 2 h · **Dependencias:** S1-02.
-
-**Qué hacer:** Añadir pruebas básicas de rutas y fallos y explicar los comandos de ejecución.
-
-**Se da por terminada cuando:** Tests y lint reproducibles.
-
-
-### Daniel — Frontend (6 h)
-
-#### S1-04 — Base de React
-**Estimación:** 2 h · **Dependencias:** ninguna interna.
-
-**Qué hacer:** Preparar Vite, React, estructura de componentes y estilos iniciales, siguiendo el diseño acordado.
-
-**Se da por terminada cuando:** El cliente arranca y compila.
-
-#### S1-05 — Comunicación con API
-**Estimación:** 2 h · **Dependencias:** S1-04, S1-01.
-
-**Qué hacer:** Configurar el proxy de desarrollo y consumir health mediante una petición real.
-
-**Se da por terminada cuando:** El navegador recibe datos del servidor.
-
-#### S1-06 — Estados y pruebas de la portada
-**Estimación:** 2 h · **Dependencias:** S1-05, S1-02.
-
-**Qué hacer:** Mostrar carga, éxito y error; probar el comportamiento mediante Testing Library.
-
-**Se da por terminada cuando:** La interfaz no queda en blanco ante fallos.
-
-
-### Pablo — Base de datos (6 h)
-
-#### S1-07 — Entorno de MongoDB
-**Estimación:** 2 h · **Dependencias:** ninguna interna.
-
-**Qué hacer:** Definir conexión local y base de pruebas separada; documentar cómo comprobar la conexión.
-
-**Se da por terminada cuando:** Desarrollo y pruebas no comparten datos reales.
-
-#### S1-08 — Mapa de datos inicial
-**Estimación:** 2 h · **Dependencias:** S1-07.
-
-**Qué hacer:** Identificar User, AssistedPerson, Visit y SubstitutionRequest, sus relaciones y el ámbito de empresa.
-
-**Se da por terminada cuando:** Mapa inicial revisado por backend.
-
-#### S1-09 — Validación de persistencia
-**Estimación:** 2 h · **Dependencias:** S1-08, S1-02.
-
-**Qué hacer:** Comprobar una operación de prueba con MongoDB y preparar datos ficticios mínimos.
-
-**Se da por terminada cuando:** Lectura/escritura reproducibles en entorno aislado.
-
-
-### Alejandro — QA, integración y despliegue (6 h)
-
-#### S1-10 — Convenciones de repositorio
-**Estimación:** 2 h · **Dependencias:** ninguna interna.
-
-**Qué hacer:** Acordar ramas, PR, plantillas, revisiones y Definition of Done con el equipo.
-
-**Se da por terminada cuando:** Normas documentadas y aprobadas.
-
-#### S1-11 — Cata integrada
-**Estimación:** 2 h · **Dependencias:** S1-03, S1-06, S1-09, S1-10.
-
-**Qué hacer:** Ejecutar instalación, lint, tests y recorrido real; registrar fallos y resultados.
-
-**Se da por terminada cuando:** Evidencia del recorrido mínimo y de los fallos.
-
-#### S1-12 — Entrega de base técnica
-**Estimación:** 2 h · **Dependencias:** S1-10, S1-11.
-
-**Qué hacer:** Revisar README y configuración, verificar ausencia de secretos y preparar revisión.
-
-**Se da por terminada cuando:** Otra persona puede reproducir la cata.
-
-### Sprint Review y puerta de salida
-Arrancar cliente y servidor, demostrar la respuesta de health con MongoDB disponible y mostrar el fallo controlado cuando se detiene.
-
-- [ ] Completar S1-12 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-
----
-
-## Sprint 2 — RF-01: autenticación, roles y CI
-
-**Periodo:** 2–8/12/2026  
-**Issue principal:** [#101](https://github.com/ifonlob/Cuidalia/issues/101) (3 SP) y [#102](https://github.com/ifonlob/Cuidalia/issues/102) (5 SP)  
-**Sprint Goal:** Permitir acceso seguro según rol, con sesiones revocables y comprobaciones automáticas.  
-**Esfuerzo:** 48 h-persona · 15 subtareas.
-
-**Alcance y decisiones:** Respetar los contratos RF-01 vigentes. Sin registro público, MFA, recuperación por correo ni portal familiar. El tablero público muestra #102 como Done en la consulta del 11/12; comprobar integración y pruebas antes de considerarlo cerrado. Las subtareas de este apartado son una reconstrucción, no sustituyen las issues reales.
-
-### Orden de ejecución recomendado
-01 y 12 primero; 02–03 y 07 pueden avanzar con contratos aprobados. 04–06 dependen de persistencia y contrato. 08–10 integran el cliente; 13–15 verifican. La prueba temprana de proxy empieza desde el inicio.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S2-01 | Contratos de autenticación | Irene | BE | 3 | S1-12 |
-| S2-02 | Modelos y contratos de persistencia | Pablo | BD | 2 | S2-01 |
-| S2-03 | Persistencia segura de sesiones | Pablo | BD | 4 | S2-02 |
-| S2-04 | Login y JWT | Irene | BE | 4 | S2-01, S2-02 |
-| S2-05 | Middleware y refresh | Irene | BE | 4 | S2-03, S2-04 |
-| S2-06 | Logout, límites y errores | Irene | BE | 5 | S2-03, S2-05 |
-| S2-07 | Login y navegación por rol | Daniel | FE | 3 | S2-01 |
-| S2-08 | Cliente HTTP autenticado | Daniel | FE | 3 | S2-01, S2-07 |
-| S2-09 | Recarga y coordinación de pestañas | Daniel | FE | 3 | S2-08, S2-05 |
-| S2-10 | Logout y pruebas UI | Daniel | FE | 3 | S2-06, S2-09 |
-| S2-11 | Seeds y pruebas de usuarios | Pablo | BD | 2 | S2-02 |
-| S2-12 | CI para PR | Alejandro | QA | 3 | S1-12 |
-| S2-13 | Verificación temprana de proxy | Alejandro | QA | 3 | S2-01 |
-| S2-14 | Pruebas independientes de seguridad | Alejandro | QA | 4 | S2-03, S2-06, S2-10, S2-11 |
-| S2-15 | Cierre RF-01 | Alejandro | QA | 2 | S2-12, S2-13, S2-14 |
-
-### Irene — Backend (16 h)
-
-#### S2-01 — Contratos de autenticación
-**Estimación:** 3 h · **Dependencias:** S1-12.
-
-**Qué hacer:** Acordar payloads, errores, precedencia, sesiones, CSRF, tokens y coordinación entre pestañas; reutilizar docs existentes.
-
-**Se da por terminada cuando:** Contratos revisados por FE y BD.
-
-#### S2-04 — Login y JWT
-**Estimación:** 4 h · **Dependencias:** S2-01, S2-02.
-
-**Qué hacer:** Validar credenciales con hash; emitir credenciales solo tras crear sesión; configurar y verificar JWT con claims obligatorios.
-
-**Se da por terminada cuando:** Login válido y rechazo uniforme de credenciales inválidas.
-
-#### S2-05 — Middleware y refresh
-**Estimación:** 4 h · **Dependencias:** S2-03, S2-04.
-
-**Qué hacer:** Implementar autenticación, rol, /me, recuperación CSRF y refresh rotatorio según contrato; manejar caducidad y fallos de base.
-
-**Se da por terminada cuando:** Sesión y token inválidos no autorizan; renovación respeta límite absoluto.
-
-#### S2-06 — Logout, límites y errores
-**Estimación:** 5 h · **Dependencias:** S2-03, S2-05.
-
-**Qué hacer:** Revocar sesión con controles de origen, CSRF y sessionId; aplicar rate limits y cubrir concurrencia, errores y reutilización.
-
-**Se da por terminada cuando:** Logout y refresh no dejan credenciales utilizables indebidamente; tests pasan.
-
-
-### Daniel — Frontend (12 h)
-
-#### S2-07 — Login y navegación por rol
-**Estimación:** 3 h · **Dependencias:** S2-01.
-
-**Qué hacer:** Construir formulario accesible, mensajes y rutas de coordinación/cuidador; no confiar en ocultar botones como autorización.
-
-**Se da por terminada cuando:** Interfaz distingue roles y errores de login.
-
-#### S2-08 — Cliente HTTP autenticado
-**Estimación:** 3 h · **Dependencias:** S2-01, S2-07.
-
-**Qué hacer:** Mantener access y CSRF en memoria; reutilizar el contrato de refresh con un único reintento solo cuando procede.
-
-**Se da por terminada cuando:** No persiste credenciales ni entra en bucles de renovación.
-
-#### S2-09 — Recarga y coordinación de pestañas
-**Estimación:** 3 h · **Dependencias:** S2-08, S2-05.
-
-**Qué hacer:** Recuperar sesión, aplicar Web Locks y BroadcastChannel conforme al contrato, sin compartir credenciales.
-
-**Se da por terminada cuando:** Recarga y pestañas no provocan renovaciones concurrentes inseguras.
-
-#### S2-10 — Logout y pruebas UI
-**Estimación:** 3 h · **Dependencias:** S2-06, S2-09.
-
-**Qué hacer:** Gestionar cierre, sessionId atrasado, errores y cambio de cuenta; verificar el comportamiento de rutas.
-
-**Se da por terminada cuando:** La interfaz refleja la sesión vigente y no revive sesiones cerradas.
-
-
-### Pablo — Base de datos (8 h)
-
-#### S2-02 — Modelos y contratos de persistencia
-**Estimación:** 2 h · **Dependencias:** S2-01.
-
-**Qué hacer:** Definir User y AuthSession, normalización, índices, hash excluido y operaciones de acceso a sesión.
-
-**Se da por terminada cuando:** Esquemas alineados con el mapa y contrato.
-
-#### S2-03 — Persistencia segura de sesiones
-**Estimación:** 4 h · **Dependencias:** S2-02.
-
-**Qué hacer:** Implementar búsquedas por huella y rotación/revocación atómicas, historial y límites; probar con MongoDB aislado.
-
-**Se da por terminada cuando:** No hay reutilización silenciosa ni rotaciones por encima del límite.
-
-#### S2-11 — Seeds y pruebas de usuarios
-**Estimación:** 2 h · **Dependencias:** S2-02.
-
-**Qué hacer:** Preparar cuentas ficticias de dos empresas y comprobar unicidad, exclusión del hash y aislamiento de datos de prueba.
-
-**Se da por terminada cuando:** Fixtures reproducibles y sin datos personales reales.
-
-
-### Alejandro — QA, integración y despliegue (12 h)
-
-#### S2-12 — CI para PR
-**Estimación:** 3 h · **Dependencias:** S1-12.
-
-**Qué hacer:** Acordar checks y configurar trabajos separados client/server con Node 24, npm ci, scripts existentes, MongoDB de prueba y permisos mínimos.
-
-**Se da por terminada cuando:** Un fallo real bloquea el check; cambios autorizados.
-
-#### S2-13 — Verificación temprana de proxy
-**Estimación:** 3 h · **Dependencias:** S2-01.
-
-**Qué hacer:** Comprobar mismo origen HTTPS y reenvío de cabeceras/cookie; completar la prueba en navegador cuando existan endpoints.
-
-**Se da por terminada cuando:** Evidencia de cookie, recarga, rotación y eliminación sin registrar valores.
-
-#### S2-14 — Pruebas independientes de seguridad
-**Estimación:** 4 h · **Dependencias:** S2-03, S2-06, S2-10, S2-11.
-
-**Qué hacer:** Cubrir revocación, expiración, límites, CSRF, dos pestañas, errores 401/403/409/429/503 y concurrencia.
-
-**Se da por terminada cuando:** Resultados reales y defectos registrados con reproducción.
-
-#### S2-15 — Cierre RF-01
-**Estimación:** 2 h · **Dependencias:** S2-12, S2-13, S2-14.
-
-**Qué hacer:** Verificar PR integradas y ejecución de tests; trasladar cualquier defecto pendiente con dueño y criterio de cierre.
-
-**Se da por terminada cuando:** Gate de RF-01 confirmado o bloqueo explícito.
-
-### Sprint Review y puerta de salida
-Login de coordinación y cuidador, recarga, renovación, acceso rechazado por rol y logout; CI y proxy HTTPS comprobados con evidencia real.
-
-**Estado al corte:** [#102](https://github.com/ifonlob/Cuidalia/issues/102) y [#146](https://github.com/ifonlob/Cuidalia/issues/146) figuran cerradas. La puerta de salida completa sigue sin acreditar: se integraron el backend, el ciclo de sesión del cliente y el QA automatizado, y quedan FE-1, la navegación por rol, el proxy HTTPS y CI. Véase [el seguimiento de RF-01](RF-01-QA-1.md#pendiente-y-límites).
-
-- [ ] Completar S2-15 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-
----
-
-## Sprint 3 — RF-02: consulta de Cuadrantes
-
-**Periodo:** 9–15/12/2026  
-**Issue principal:** [#103](https://github.com/ifonlob/Cuidalia/issues/103) (5 SP)  
-**Sprint Goal:** Consultar servicios programados de la empresa por periodo con datos reales de la API.  
-**Esfuerzo:** 43 h-persona · 16 subtareas.
-
-**Alcance y decisiones:** Solo lectura: sin CRUD de turnos, gestión de bajas ni calendario avanzado. La [semana vigente en `Europe/Madrid`](DECISIONES.md#2026-12-11--103--s3-01--periodo-de-consulta-de-cuadrantes) empieza el lunes a las 00:00 y acaba el lunes siguiente a las 00:00 (fin exclusivo). La API recibe instantes UTC y devuelve visitas que solapan el intervalo. Usar `User`, `AssistedPerson` y `Visit`.
-
-### Orden de ejecución recomendado
-01 primero, con 13 en paralelo al aprobarlo. 02 → 03 → 05; 04 después de 03. 06 y 09/10 pueden avanzar con el contrato; 11 tras 09/10. 07 → 08 y 12; 14/15 → 16.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S3-01 | Contrato HTTP | Daniel | BE | 2 | S2-01 |
-| S3-02 | Contrato de persistencia | Alejandro | BD | 2 | S3-01 |
-| S3-03 | Modelo de visitas | Alejandro | BD | 3 | S3-02 |
-| S3-04 | Seed de cuadrantes | Alejandro | BD | 2 | S3-03 |
-| S3-05 | Consulta de visitas | Alejandro | BD | 2 | S3-03 |
-| S3-06 | Validar filtros | Daniel | BE | 2 | S3-01 |
-| S3-07 | Endpoint protegido | Daniel | BE | 4 | S3-05, S3-06, S2-15 |
-| S3-08 | Pruebas del backend | Daniel | BE | 3 | S3-07 |
-| S3-09 | Componentes visuales | Irene | FE | 3 | S3-01 |
-| S3-10 | Servicio HTTP | Irene | FE | 2 | S3-01 |
-| S3-11 | Filtros interactivos | Irene | FE | 3 | S3-09, S3-10 |
-| S3-12 | Integrar datos y estados | Irene | FE | 3 | S3-07, S3-11 |
-| S3-13 | Plan de pruebas | Pablo | QA | 2 | S3-01 |
-| S3-14 | QA de API y permisos | Pablo | QA | 4 | S3-04, S3-08, S3-13 |
-| S3-15 | QA UI y recorrido completo | Pablo | QA | 4 | S3-12, S3-13 |
-| S3-16 | Cierre RF-02 | Pablo | QA | 2 | S3-14, S3-15 |
-
-### Irene — Frontend (11 h)
-
-#### S3-09 — Componentes visuales
-**Estimación:** 3 h · **Dependencias:** S3-01.
-
-**Qué hacer:** Adaptar el diseño de Cuadrantes a React: cabecera, filtros, tabla/lista y fila con fecha, horario, persona, cuidador y estado.
-
-**Se da por terminada cuando:** Componentes accesibles con datos simulados del contrato.
-
-#### S3-10 — Servicio HTTP
-**Estimación:** 2 h · **Dependencias:** S3-01.
-
-**Qué hacer:** Crear llamada reutilizable con parámetros y cliente autenticado existente.
-
-**Se da por terminada cuando:** No introduce almacenamiento ni autenticación duplicados.
-
-#### S3-11 — Filtros interactivos
-**Estimación:** 3 h · **Dependencias:** S3-09, S3-10.
-
-**Qué hacer:** Gestionar periodo, validación visual, aplicar y restablecer; mantener el estado de filtros coherente.
-
-**Se da por terminada cuando:** Cambiar el periodo genera la consulta esperada.
-
-#### S3-12 — Integrar datos y estados
-**Estimación:** 3 h · **Dependencias:** S3-07, S3-11.
-
-**Qué hacer:** Conectar la API real, mostrar carga, error y vacío, permitir reintento y evitar respuestas antiguas.
-
-**Se da por terminada cuando:** Cuadrantes muestra datos reales y no resultados obsoletos.
-
-
-### Daniel — Backend (11 h)
-
-#### S3-01 — Contrato HTTP
-**Estimación:** 2 h · **Dependencias:** S2-01.
-
-**Qué hacer:** Verificar el [contrato integrado de `GET /api/visits`](RF-02-CONTRATO-HTTP.md), incluidos los límites UTC, el DTO, el orden, los permisos y los errores; dejar evidencia de la revisión por FE, BD y QA.
-
-**Se da por terminada cuando:** Contrato revisado por FE, BD y QA.
-
-#### S3-06 — Validar filtros
-**Estimación:** 2 h · **Dependencias:** S3-01.
-
-**Qué hacer:** Validar formato, fechas reales, orden, límites y zona horaria según contrato.
-
-**Se da por terminada cuando:** Intervalo inválido devuelve 400 tras autenticar y autorizar.
-
-#### S3-07 — Endpoint protegido
-**Estimación:** 4 h · **Dependencias:** S3-05, S3-06, S2-15.
-
-**Qué hacer:** Reutilizar middleware de RF-01, exigir coordinación, obtener companyId de req.user y devolver DTO de consulta.
-
-**Se da por terminada cuando:** 200 con lista o vacío; 401/403 y fallos controlados según contrato.
-
-#### S3-08 — Pruebas del backend
-**Estimación:** 3 h · **Dependencias:** S3-07.
-
-**Qué hacer:** Probar fechas, orden, vacío, rol, aislamiento, proyecciones y MongoDB caído.
-
-**Se da por terminada cuando:** Suite pasa y errores conservan precedencia.
-
-
-### Pablo — QA, integración y despliegue (12 h)
-
-#### S3-13 — Plan de pruebas
-**Estimación:** 2 h · **Dependencias:** S3-01.
-
-**Qué hacer:** Preparar casos y acordar fixtures con BD; definir periodo y criterios de aceptación.
-
-**Se da por terminada cuando:** Matriz cubre casos válidos, inválidos y aislamiento.
-
-#### S3-14 — QA de API y permisos
-**Estimación:** 4 h · **Dependencias:** S3-04, S3-08, S3-13.
-
-**Qué hacer:** Probar coordinación, roles ajenos, sesión, otra empresa, referencias, límites y caída de MongoDB.
-
-**Se da por terminada cuando:** Evidencia independiente de la API real.
-
-#### S3-15 — QA UI y recorrido completo
-**Estimación:** 4 h · **Dependencias:** S3-12, S3-13.
-
-**Qué hacer:** Comprobar navegación, filtros, estados, teclado, tamaño de pantalla y recuperación de sesión.
-
-**Se da por terminada cuando:** Recorrido reproducible con API y MongoDB reales.
-
-#### S3-16 — Cierre RF-02
-**Estimación:** 2 h · **Dependencias:** S3-14, S3-15.
-
-**Qué hacer:** Revisar CI, evidencias, PR y defectos; actualizar el tablero.
-
-**Se da por terminada cuando:** Gate aprobado o bloqueo registrado.
-
-
-### Alejandro — Base de datos (9 h)
-
-#### S3-02 — Contrato de persistencia
-**Estimación:** 2 h · **Dependencias:** S3-01.
-
-**Qué hacer:** Revisar modelos existentes; acordar referencias, empresa, estado operativo, fechas e índices con BE.
-
-**Se da por terminada cuando:** Modelo y decisiones coherentes, sin duplicar entidades.
-
-#### S3-03 — Modelo de visitas
-**Estimación:** 3 h · **Dependencias:** S3-02.
-
-**Qué hacer:** Completar esquemas necesarios y validaciones de fecha, referencias e índices; reutilizar los modelos existentes.
-
-**Se da por terminada cuando:** Se guardan visitas válidas y se rechazan intervalos incoherentes.
-
-#### S3-04 — Seed de cuadrantes
-**Estimación:** 2 h · **Dependencias:** S3-03.
-
-**Qué hacer:** Preparar visitas de dos empresas, cuidadores y personas asistidas ficticias; incluir límites y periodos sin resultados.
-
-**Se da por terminada cuando:** Datos reproducibles en entorno aislado.
-
-#### S3-05 — Consulta de visitas
-**Estimación:** 2 h · **Dependencias:** S3-03.
-
-**Qué hacer:** Consultar por empresa y periodo con orden estable y proyección mínima; validar pertenencia de relaciones.
-
-**Se da por terminada cuando:** No se filtran visitas ni referencias de otra empresa.
-
-### Sprint Review y puerta de salida
-Coordinación inicia sesión, consulta y filtra turnos ficticios de su empresa y observa carga, vacío y error. La segunda empresa nunca aparece.
-
-- [ ] Completar S3-16 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-### Seguimiento de RF-02 para el corte
-
-Estado contrastado en `develop` (`590ff4c`) y GitHub el 13/12/2026. La [historia #103](https://github.com/ifonlob/Cuidalia/issues/103) sigue abierta. Los enlaces permiten comprobar qué parte de sus criterios cubre cada subtarea.
-
-| Parte de la historia | Issues y PR | Estado y siguiente paso |
-|---|---|---|
-| Persistencia, datos ficticios y consulta por empresa y periodo | [#154](https://github.com/ifonlob/Cuidalia/issues/154), [#155](https://github.com/ifonlob/Cuidalia/issues/155), [#156](https://github.com/ifonlob/Cuidalia/issues/156), [#157](https://github.com/ifonlob/Cuidalia/issues/157) · PR [#169](https://github.com/ifonlob/Cuidalia/pull/169), [#170](https://github.com/ifonlob/Cuidalia/pull/170), [#171](https://github.com/ifonlob/Cuidalia/pull/171), [#172](https://github.com/ifonlob/Cuidalia/pull/172) | Integradas y sus issues cerradas. Alejandro apoya la preparación de datos de QA. |
-| Contrato HTTP | [#152](https://github.com/ifonlob/Cuidalia/issues/152) · [#173](https://github.com/ifonlob/Cuidalia/pull/173) | Integrado y revisado por FE. Daniel debe recoger la revisión de BD y QA antes del cierre. |
-| Filtros de la API | [#158](https://github.com/ifonlob/Cuidalia/issues/158) · [#174](https://github.com/ifonlob/Cuidalia/pull/174) | Integrada y aprobada. Las pruebas publicadas cubren formato, orden y límite; la [suite HTTP](https://github.com/ifonlob/Cuidalia/pull/176) acredita `401`/`403` antes de `400`. Issue abierta; evidencia disponible para su cierre. |
-| Endpoint protegido y DTO | [#159](https://github.com/ifonlob/Cuidalia/issues/159) · [#175](https://github.com/ifonlob/Cuidalia/pull/175), [#180](https://github.com/ifonlob/Cuidalia/pull/180) | Integrados; `200` con lista o vacío y `companyId` de la sesión, con `401`, `403` y `503` cubiertos. GitHub descartó la aprobación de #175 al cambiar la base antes del merge; falta asentar la aceptación de la subtarea. |
-| Pruebas del backend | [#160](https://github.com/ifonlob/Cuidalia/issues/160) · [#176](https://github.com/ifonlob/Cuidalia/pull/176) | Integradas; cubren fechas, orden, vacío, rol, aislamiento, proyecciones y MongoDB caído. GitHub descartó la aprobación al cambiar la base antes del merge; falta asentar la aceptación. |
-| Tabla, selector semanal y servicio HTTP | [#161](https://github.com/ifonlob/Cuidalia/issues/161), [#162](https://github.com/ifonlob/Cuidalia/issues/162), [#163](https://github.com/ifonlob/Cuidalia/issues/163) · [#177](https://github.com/ifonlob/Cuidalia/pull/177), [#178](https://github.com/ifonlob/Cuidalia/pull/178), [#179](https://github.com/ifonlob/Cuidalia/pull/179) | Integrados y sus issues cerradas. La pantalla en `develop` usa datos de ejemplo. |
-| API real y estados de pantalla | [#164](https://github.com/ifonlob/Cuidalia/issues/164) · [#181](https://github.com/ifonlob/Cuidalia/pull/181) | Implementados y comprobados en montaje aislado (carga, vacío, error y reintento). Pendientes de revisión e integración; el acceso por login y navegación global requiere su propio seguimiento. |
-| QA independiente y aceptación | [#165](https://github.com/ifonlob/Cuidalia/issues/165), [#166](https://github.com/ifonlob/Cuidalia/issues/166), [#167](https://github.com/ifonlob/Cuidalia/issues/167), [#168](https://github.com/ifonlob/Cuidalia/issues/168) | Pablo: cerrar la matriz con BD y vincular la revisión del contrato (#165); ejecutar y registrar QA de API tras cubrir la matriz y revisar las pruebas (#166); verificar la UI con API real desde la entrada de la app tras la integración y navegación (#167). #168 registra el resultado, los bloqueos y el traspaso antes de aceptar #103. |
-
-| Comprobación | Versión y entorno | Resultado registrado | Limitación o siguiente paso |
-|---|---|---|---|
-| API y permisos de Cuadrantes | Rama de [#176](https://github.com/ifonlob/Cuidalia/pull/176), commit [`07d5449`](https://github.com/ifonlob/Cuidalia/commit/07d5449706000ef8530bcc818aa7bb56e9a06af3), Vitest/Supertest y MongoDB local aislado | 526 pruebas de servidor en 50 archivos; lint limpio; `503` al cerrar MongoDB | Resultado de esa rama; la verificación independiente se registra en #166. |
-| Regresión de API y cliente para el corte | Base `develop` [`590ff4c`](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c), entorno local, Node.js 24 y bases de MongoDB aisladas para pruebas | 526 pruebas de servidor y 119 de cliente; lint en ambos y build de cliente correctos | Comprobación local de la versión integrada al corte. No incluye el código de #181 ni acredita el recorrido de navegador o el QA independiente. |
-| Cuadrantes conectado a la API | Rama de [#181](https://github.com/ifonlob/Cuidalia/pull/181), commit [`189327a`](https://github.com/ifonlob/Cuidalia/commit/189327a87713fdc9855d4ae29edb9202c8df5267), Chrome con Express y MongoDB aislado | 137 pruebas de cliente en 15 archivos; lint y build correctos; aislamiento, cambio de semana, error y reintento comprobados en navegador | Montaje aislado. Sin navegación global ni renovación por caducidad en ese navegador; no se ejecutó allí la suite de servidor. |
-| Sustitución completa y usabilidad | [Sprint 8](#sprint-8--validación-integrada-seguridad-y-usabilidad), [#108](https://github.com/ifonlob/Cuidalia/issues/108) | Planificado, todavía sin resultados | Requiere RF-01 a RF-05 integradas y un entorno reproducible. |
-
-
----
-
-## Sprint 4 — RF-03: localizar servicios afectados
-
-**Periodo:** 16/12/2026–7/1/2027  
-**Issue principal:** [#104](https://github.com/ifonlob/Cuidalia/issues/104) (3 SP)  
-**Sprint Goal:** Filtrar el cuadrante por servicios que necesitan sustitución y seleccionar uno.  
-**Esfuerzo:** 30 h-persona · 12 subtareas.
-
-**Alcance y decisiones:** No registrar bajas laborales ni documentos médicos. Los servicios afectados pueden precargarse con datos ficticios. El salto a candidatos se prepara aquí; su consulta real pertenece a RF-04.
-
-### Orden de ejecución recomendado
-01 → 02 → 03; 04 después de 02. 07 y 09 pueden avanzar con el contrato. 05 usa la consulta de BD; 06 prueba la API. 08 integra; 10/11 → 12.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S4-01 | Contrato de filtro y selección | Alejandro | BE | 2 | S3-16 |
-| S4-02 | Representación de afectación | Irene | BD | 2 | S4-01 |
-| S4-03 | Consulta e índices | Irene | BD | 3 | S4-02 |
-| S4-04 | Fixtures de afectación | Irene | BD | 2 | S4-02 |
-| S4-05 | API de filtro y detalle | Alejandro | BE | 4 | S4-03 |
-| S4-06 | Pruebas del filtro | Alejandro | BE | 2 | S4-05 |
-| S4-07 | Control de afectados | Pablo | FE | 3 | S4-01 |
-| S4-08 | Integrar selección y estados | Pablo | FE | 4 | S4-05, S4-07 |
-| S4-09 | Plan de pruebas | Daniel | QA | 2 | S4-01 |
-| S4-10 | QA API | Daniel | QA | 3 | S4-04, S4-06, S4-09 |
-| S4-11 | QA de interfaz | Daniel | QA | 2 | S4-08, S4-09 |
-| S4-12 | Cierre RF-03 | Daniel | QA | 1 | S4-10, S4-11 |
-
-### Irene — Base de datos (7 h)
-
-#### S4-02 — Representación de afectación
-**Estimación:** 2 h · **Dependencias:** S4-01.
-
-**Qué hacer:** Decidir si basta un estado existente o se requiere un campo justificado; documentar consistencia con Visit.
-
-**Se da por terminada cuando:** Decisión documentada sin almacenar información médica.
-
-#### S4-03 — Consulta e índices
-**Estimación:** 3 h · **Dependencias:** S4-02.
-
-**Qué hacer:** Extender la consulta por empresa y periodo para filtrar los servicios afectados.
-
-**Se da por terminada cuando:** Activar y retirar filtro devuelve conjuntos correctos.
-
-#### S4-04 — Fixtures de afectación
-**Estimación:** 2 h · **Dependencias:** S4-02.
-
-**Qué hacer:** Crear casos afectados y no afectados, de dos empresas y periodos distintos.
-
-**Se da por terminada cuando:** Datos permiten comprobar falsos positivos y vacío.
-
-
-### Daniel — QA, integración y despliegue (8 h)
-
-#### S4-09 — Plan de pruebas
-**Estimación:** 2 h · **Dependencias:** S4-01.
-
-**Qué hacer:** Diseñar escenarios combinados de fechas, filtro y empresas y seleccionar fixtures.
-
-**Se da por terminada cuando:** Casos esperados documentados.
-
-#### S4-10 — QA API
-**Estimación:** 3 h · **Dependencias:** S4-04, S4-06, S4-09.
-
-**Qué hacer:** Comparar conjuntos con filtro activo/inactivo y probar acceso por ID, rol y empresa.
-
-**Se da por terminada cuando:** No hay filtrado solo visual ni exposición de visitas ajenas.
-
-#### S4-11 — QA de interfaz
-**Estimación:** 2 h · **Dependencias:** S4-08, S4-09.
-
-**Qué hacer:** Verificar toggle, vacío, restauración del periodo y selección.
-
-**Se da por terminada cuando:** Flujo reproducible sin romper RF-02.
-
-#### S4-12 — Cierre RF-03
-**Estimación:** 1 h · **Dependencias:** S4-10, S4-11.
-
-**Qué hacer:** Revisar resultados, CI, issues y documentación de la decisión de estado.
-
-**Se da por terminada cuando:** Incremento validado.
-
-
-### Pablo — Frontend (7 h)
-
-#### S4-07 — Control de afectados
-**Estimación:** 3 h · **Dependencias:** S4-01.
-
-**Qué hacer:** Añadir toggle o filtro al cuadrante con etiqueta comprensible, conservar periodo y distinguir el estado visual.
-
-**Se da por terminada cuando:** El usuario entiende qué servicios está viendo.
-
-#### S4-08 — Integrar selección y estados
-**Estimación:** 4 h · **Dependencias:** S4-05, S4-07.
-
-**Qué hacer:** Enviar filtro a API, mostrar vacío específico, restablecer lista y preparar transición hacia candidatos sin simular RF-04.
-
-**Se da por terminada cuando:** Selección de visita afectada y filtro funcionan con datos reales.
-
-
-### Alejandro — Backend (8 h)
-
-#### S4-01 — Contrato de filtro y selección
-**Estimación:** 2 h · **Dependencias:** S3-16.
-
-**Qué hacer:** Acordar qué significa afectado, parámetro de filtro, selección por ID y errores; revisar estados del modelo.
-
-**Se da por terminada cuando:** Criterio único aprobado por todo el equipo.
-
-#### S4-05 — API de filtro y detalle
-**Estimación:** 4 h · **Dependencias:** S4-03.
-
-**Qué hacer:** Ampliar la lectura de visitas, validar parámetro y restringir consulta/detalle al coordinador de la empresa.
-
-**Se da por terminada cuando:** Filtro real en API; recurso inexistente o ajeno no se revela.
-
-#### S4-06 — Pruebas del filtro
-**Estimación:** 2 h · **Dependencias:** S4-05.
-
-**Qué hacer:** Comprobar combinación con periodo, estado inválido, 401/403/404 y fallo de base.
-
-**Se da por terminada cuando:** Tests de regresión RF-02 y RF-03 pasan.
-
-### Sprint Review y puerta de salida
-Activar filtro de afectados, comprobar que solo aparecen los correctos, desactivarlo y seleccionar un servicio elegible.
-
-- [ ] Completar S4-12 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-
----
-
-## Sprint 5 — RF-04: candidatos válidos
-
-**Periodo:** 8–14/1/2027  
-**Issue principal:** [#105](https://github.com/ifonlob/Cuidalia/issues/105) (5 SP)  
-**Sprint Goal:** Mostrar cuidadores disponibles para cubrir una visita afectada, sin conflictos horarios.  
-**Esfuerzo:** 46 h-persona · 15 subtareas.
-
-**Alcance y decisiones:** Sin ranking ponderado, geolocalización, IA ni CRUD completo de disponibilidad. Acordar intervalos semiabiertos [inicio, fin) u otra regla justificada. La disponibilidad se revalidará al asignar en RF-05a.
-
-### Orden de ejecución recomendado
-01 → 02 → 03/04; 05 depende de 03. 06/08/11 se preparan en paralelo con el contrato; 07 integra reglas y endpoint; 09/10, 12/13 y 15 → 14.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S5-01 | Contrato de elegibilidad | Pablo | BE | 3 | S4-12 |
-| S5-02 | Modelo de indisponibilidad | Daniel | BD | 3 | S5-01 |
-| S5-03 | Consultas de conflictos | Daniel | BD | 4 | S5-02 |
-| S5-04 | Fixtures de candidatos | Daniel | BD | 3 | S5-02 |
-| S5-05 | Pruebas de consultas | Daniel | BD | 2 | S5-03 |
-| S5-06 | Reglas de elegibilidad reutilizables | Pablo | BE | 3 | S5-01 |
-| S5-07 | Endpoint y validación | Pablo | BE | 5 | S5-03, S5-06 |
-| S5-08 | Vista de candidatos | Alejandro | FE | 3 | S5-01 |
-| S5-09 | Integrar consulta | Alejandro | FE | 4 | S5-07, S5-08 |
-| S5-10 | Selección y pruebas UI | Alejandro | FE | 3 | S5-09 |
-| S5-11 | Matriz de elegibilidad | Irene | QA | 2 | S5-01 |
-| S5-12 | Pruebas API independientes | Irene | QA | 4 | S5-04, S5-05, S5-07, S5-11 |
-| S5-13 | QA del flujo visual | Irene | QA | 3 | S5-10, S5-11 |
-| S5-14 | Cierre RF-04 | Irene | QA | 2 | S5-12, S5-13, S5-15 |
-| S5-15 | Pruebas y documentación BE | Pablo | BE | 2 | S5-07 |
-
-### Irene — QA, integración y despliegue (11 h)
-
-#### S5-11 — Matriz de elegibilidad
-**Estimación:** 2 h · **Dependencias:** S5-01.
-
-**Qué hacer:** Definir casos de límites, estados, aislamiento y candidatos no disponibles.
-
-**Se da por terminada cuando:** Tabla de entradas y resultados esperados.
-
-#### S5-12 — Pruebas API independientes
-**Estimación:** 4 h · **Dependencias:** S5-04, S5-05, S5-07, S5-11.
-
-**Qué hacer:** Probar todos los escenarios con MongoDB real, verificar datos mínimos, 401/403/404 y fallo controlado.
-
-**Se da por terminada cuando:** Resultados coinciden con la matriz.
-
-#### S5-13 — QA del flujo visual
-**Estimación:** 3 h · **Dependencias:** S5-10, S5-11.
-
-**Qué hacer:** Probar recorrido cuadrantes → afectados → candidatos, estados, navegación y selección.
-
-**Se da por terminada cuando:** No se permite continuar con lista vacía o inválida.
-
-#### S5-14 — Cierre RF-04
-**Estimación:** 2 h · **Dependencias:** S5-12, S5-13, S5-15.
-
-**Qué hacer:** Revisar CI, evidencias y contrato reutilizable de elegibilidad para Sprint 6.
-
-**Se da por terminada cuando:** RF-04 validada sin ampliar alcance.
-
-
-### Daniel — Base de datos (12 h)
-
-#### S5-02 — Modelo de indisponibilidad
-**Estimación:** 3 h · **Dependencias:** S5-01.
-
-**Qué hacer:** Evaluar datos precargados o AvailabilityBlock según mapa; justificar representación e índices, sin inventar CRUD.
-
-**Se da por terminada cuando:** Persistencia aprobada y documentada.
-
-#### S5-03 — Consultas de conflictos
-**Estimación:** 4 h · **Dependencias:** S5-02.
-
-**Qué hacer:** Consultar cuidadores elegibles, visitas superpuestas e indisponibilidades por empresa; optimizar proyección y evitar N+1 injustificado.
-
-**Se da por terminada cuando:** Consultas devuelven conflictos correctos y sin datos ajenos.
-
-#### S5-04 — Fixtures de candidatos
-**Estimación:** 3 h · **Dependencias:** S5-02.
-
-**Qué hacer:** Preparar casos de solapamiento parcial, total, contiguo, indisponibilidad explícita y otra empresa.
-
-**Se da por terminada cuando:** Datos deterministas para probar los límites.
-
-#### S5-05 — Pruebas de consultas
-**Estimación:** 2 h · **Dependencias:** S5-03.
-
-**Qué hacer:** Verificar consultas, índices y comportamiento en límites; revisar coste razonable de lectura.
-
-**Se da por terminada cuando:** Pruebas con MongoDB aislado y resultados reproducibles.
-
-
-### Pablo — Backend (13 h)
-
-#### S5-01 — Contrato de elegibilidad
-**Estimación:** 3 h · **Dependencias:** S4-12.
-
-**Qué hacer:** Acordar ruta por visita, rol, DTO, estados, exclusiones, intervalos y errores; definir qué es un cuidador elegible.
-
-**Se da por terminada cuando:** Reglas aprobadas, incluidas fronteras temporales.
-
-#### S5-06 — Reglas de elegibilidad reutilizables
-**Estimación:** 3 h · **Dependencias:** S5-01.
-
-**Qué hacer:** Implementar lógica separada de transporte HTTP; distinguir conflicto de visita e indisponibilidad y excluir candidatos no válidos.
-
-**Se da por terminada cuando:** Regla probada y preparada para reutilizar en asignación.
-
-#### S5-07 — Endpoint y validación
-**Estimación:** 5 h · **Dependencias:** S5-03, S5-06.
-
-**Qué hacer:** Comprobar sesión, rol, visita dentro de empresa y estado afectado; obtener candidatos y devolver DTO mínimo.
-
-**Se da por terminada cuando:** 200 lista/vacío; 404 indistinguible para visita ajena/inexistente.
-
-#### S5-15 — Pruebas y documentación BE
-**Estimación:** 2 h · **Dependencias:** S5-07.
-
-**Qué hacer:** Añadir regresiones de autorización, reglas y errores; documentar el servicio reutilizable.
-
-**Se da por terminada cuando:** Suite BE verde y contrato de elegibilidad disponible.
-
-
-### Alejandro — Frontend (10 h)
-
-#### S5-08 — Vista de candidatos
-**Estimación:** 3 h · **Dependencias:** S5-01.
-
-**Qué hacer:** Diseñar panel o página con visita seleccionada, horario, lista de candidatos y mensajes comprensibles.
-
-**Se da por terminada cuando:** Componentes coherentes con Cuadrantes y accesibles.
-
-#### S5-09 — Integrar consulta
-**Estimación:** 4 h · **Dependencias:** S5-07, S5-08.
-
-**Qué hacer:** Consumir API real desde la visita, conservar contexto al volver y gestionar carga, vacío, error y reintento.
-
-**Se da por terminada cuando:** Solo se muestran candidatos devueltos por servidor.
-
-#### S5-10 — Selección y pruebas UI
-**Estimación:** 3 h · **Dependencias:** S5-09.
-
-**Qué hacer:** Permitir seleccionar un único candidato válido y preparar paso hacia RF-05a sin ejecutar asignación aún.
-
-**Se da por terminada cuando:** Vacío impide continuar; pruebas de selección pasan.
-
-### Sprint Review y puerta de salida
-Seleccionar servicio afectado y mostrar solo candidatos de la misma empresa disponibles, incluyendo un caso sin candidatos.
-
-- [ ] Completar S5-14 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-
----
-
-## Sprint 6 — RF-05a: asignar sustitución
-
-**Periodo:** 15–21/1/2027  
-**Issue principal:** [#106](https://github.com/ifonlob/Cuidalia/issues/106) (5 SP)  
-**Sprint Goal:** Crear una única propuesta pendiente para un candidato válido, sin dejar datos parcialmente actualizados.  
-**Esfuerzo:** 49 h-persona · 14 subtareas.
-
-**Alcance y decisiones:** Asignación significa proponer, no confirmar el cuidador final. Sin difusión, chat ni notificaciones. Aprobar primero el mecanismo de consistencia y las reglas de concurrencia; si se eligen transacciones MongoDB, verificar un entorno compatible (replica set) antes de programar.
-
-### Orden de ejecución recomendado
-01 y, tras aprobarlo, 11 y 08. 02 → 03 → 04 → 05; 06 → 07 tras persistencia. 09–10 integran UI; 12/13 → 14. No integrar escritura sin mecanismo de consistencia aprobado.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S6-01 | Contrato de asignación y estados | Daniel | BE | 3 | S5-14 |
-| S6-02 | Modelo de solicitudes | Alejandro | BD | 3 | S6-01 |
-| S6-03 | Diseño de consistencia y concurrencia | Alejandro | BD | 4 | S6-02 |
-| S6-04 | Operaciones de escritura seguras | Alejandro | BD | 4 | S6-03 |
-| S6-05 | Pruebas y fixtures de escritura | Alejandro | BD | 3 | S6-02, S6-03, S6-04 |
-| S6-06 | Servicio de asignación | Daniel | BE | 4 | S6-01, S6-04 |
-| S6-07 | Endpoint y pruebas | Daniel | BE | 5 | S6-06 |
-| S6-08 | Confirmación de candidato | Irene | FE | 4 | S6-01 |
-| S6-09 | Enviar asignación | Irene | FE | 4 | S6-07, S6-08 |
-| S6-10 | Estado pendiente y pruebas | Irene | FE | 4 | S6-09 |
-| S6-11 | Plan de pruebas de escritura | Pablo | QA | 2 | S6-01 |
-| S6-12 | QA de API y concurrencia | Pablo | QA | 4 | S6-05, S6-07, S6-11 |
-| S6-13 | QA del flujo de coordinación | Pablo | QA | 3 | S6-10, S6-11 |
-| S6-14 | Cierre RF-05a | Pablo | QA | 2 | S6-12, S6-13 |
-
-### Irene — Frontend (12 h)
-
-#### S6-08 — Confirmación de candidato
-**Estimación:** 4 h · **Dependencias:** S6-01.
-
-**Qué hacer:** Ampliar la selección de RF-04 con resumen de visita y candidato, botón confirmar y opción volver sin crear propuesta.
-
-**Se da por terminada cuando:** El usuario sabe qué propone antes de confirmar.
-
-#### S6-09 — Enviar asignación
-**Estimación:** 4 h · **Dependencias:** S6-07, S6-08.
-
-**Qué hacer:** Integrar llamada real, bloquear envío repetido mientras está pendiente, mantener errores recuperables y refrescar candidatos si hay conflicto.
-
-**Se da por terminada cuando:** Un 409 explica el problema y no muestra éxito falso.
-
-#### S6-10 — Estado pendiente y pruebas
-**Estimación:** 4 h · **Dependencias:** S6-09.
-
-**Qué hacer:** Actualizar cuadrante o detalle tras respuesta; distinguir propuesta pendiente de aceptación, probar doble clic y errores.
-
-**Se da por terminada cuando:** Estado visual coincide con datos persistidos.
-
-
-### Daniel — Backend (12 h)
-
-#### S6-01 — Contrato de asignación y estados
-**Estimación:** 3 h · **Dependencias:** S5-14.
-
-**Qué hacer:** Definir petición, respuesta, estados de Visit y SubstitutionRequest, unicidad de solicitud abierta, autorización y precedencia de errores con BD y QA.
-
-**Se da por terminada cuando:** Contrato aprobado también como base de RF-05b.
-
-#### S6-06 — Servicio de asignación
-**Estimación:** 4 h · **Dependencias:** S6-01, S6-04.
-
-**Qué hacer:** Revalidar rol, empresa, estado de servicio y disponibilidad del candidato mediante RF-04 justo antes de escribir; coordinar revalidación con la operación segura de BD.
-
-**Se da por terminada cuando:** No se crea una propuesta para un candidato ya inválido.
-
-#### S6-07 — Endpoint y pruebas
-**Estimación:** 5 h · **Dependencias:** S6-06.
-
-**Qué hacer:** Validar identificadores, traducir errores 401/403/404/409 y fallo de infraestructura; escribir pruebas de casos normales, duplicados y conflicto.
-
-**Se da por terminada cuando:** Respuesta conforme al contrato y ausencia de efectos ante rechazo.
-
-
-### Pablo — QA, integración y despliegue (11 h)
-
-#### S6-11 — Plan de pruebas de escritura
-**Estimación:** 2 h · **Dependencias:** S6-01.
-
-**Qué hacer:** Acordar invariantes, pruebas de duplicados y dos coordinadores simultáneos, fallos intermedios y evidencias.
-
-**Se da por terminada cuando:** Matriz de éxito y rechazo preparada.
-
-#### S6-12 — QA de API y concurrencia
-**Estimación:** 4 h · **Dependencias:** S6-05, S6-07, S6-11.
-
-**Qué hacer:** Ejecutar asignaciones válidas e incompatibles en paralelo; comprobar estados antes y después y aislamiento por empresa.
-
-**Se da por terminada cuando:** Sin cambios parciales ni solicitudes abiertas duplicadas.
-
-#### S6-13 — QA del flujo de coordinación
-**Estimación:** 3 h · **Dependencias:** S6-10, S6-11.
-
-**Qué hacer:** Probar selección, confirmación, doble clic, reintento, error y visualización pendiente con API real.
-
-**Se da por terminada cuando:** Recorrido reproducible y estados correctos.
-
-#### S6-14 — Cierre RF-05a
-**Estimación:** 2 h · **Dependencias:** S6-12, S6-13.
-
-**Qué hacer:** Revisar CI, evidencias, contrato de estados y riesgos pendientes de aceptación.
-
-**Se da por terminada cuando:** RF-05a validada; propuesta lista para RF-05b.
-
-
-### Alejandro — Base de datos (14 h)
-
-#### S6-02 — Modelo de solicitudes
-**Estimación:** 3 h · **Dependencias:** S6-01.
-
-**Qué hacer:** Completar SubstitutionRequest con referencias a servicio, solicitante, cuidador propuesto y empresa; acordar estados, timestamps y restricciones.
-
-**Se da por terminada cuando:** Modelo documentado y validado.
-
-#### S6-03 — Diseño de consistencia y concurrencia
-**Estimación:** 4 h · **Dependencias:** S6-02.
-
-**Qué hacer:** Diseñar operación atómica o transaccional justificada que impida duplicados y conflictos según las reglas aprobadas. Considerar coordinación de escrituras entre servicios distintos del mismo cuidador; no confiar solo en una lectura previa.
-
-**Se da por terminada cuando:** Estrategia demostrable y entorno compatible confirmado.
-
-#### S6-04 — Operaciones de escritura seguras
-**Estimación:** 4 h · **Dependencias:** S6-03.
-
-**Qué hacer:** Implementar persistencia condicional de propuesta y visita; manejar conflictos, rollback y reintentos sin cambios parciales.
-
-**Se da por terminada cuando:** Una sola transición válida y datos coherentes.
-
-#### S6-05 — Pruebas y fixtures de escritura
-**Estimación:** 3 h · **Dependencias:** S6-02, S6-03, S6-04.
-
-**Qué hacer:** Preparar propuestas pendientes y conflictos; probar duplicados, fallos intermedios y concurrencia real en MongoDB.
-
-**Se da por terminada cuando:** Invariantes de datos comprobadas.
-
-### Sprint Review y puerta de salida
-Coordinación selecciona candidato, confirma y ve propuesta pendiente. Un doble clic o una asignación concurrente no crea propuestas abiertas incompatibles.
-
-- [ ] Completar S6-14 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-
----
-
-## Sprint 7 — RF-05b: aceptación de sustituciones
-
-**Periodo:** 22–28/1/2027  
-**Issue principal:** [#107](https://github.com/ifonlob/Cuidalia/issues/107) (5 SP)  
-**Sprint Goal:** El cuidador consulta y acepta su propuesta y coordinación ve el nuevo estado del servicio.  
-**Esfuerzo:** 59 h-persona · 17 subtareas.
-
-**Alcance y decisiones:** Sin portal familiar, rechazo con reasignación automática, chat ni fichaje. Reutilizar estados y consistencia de Sprint 6. Acordar qué hacer si la disponibilidad cambia después de proponer, sin inventar estados ni reglas unilateralmente.
-
-### Orden de ejecución recomendado
-01 y 12 primero. 02/03 → 04; 05/06 apoyan persistencia. 07/08 implementan API; 09 avanza con contrato, 10/11 integran. 13/14/15 y 17 → 16.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S7-01 | Contrato de listado, detalle y aceptación | Alejandro | BE | 3 | S6-14 |
-| S7-02 | Consultas de solicitudes propias | Irene | BD | 3 | S7-01 |
-| S7-03 | Diseñar transición de aceptación | Irene | BD | 4 | S7-01 |
-| S7-04 | Implementar transición segura | Irene | BD | 4 | S7-03 |
-| S7-05 | Fixtures de propuestas | Irene | BD | 2 | S7-02, S7-03 |
-| S7-06 | Pruebas de persistencia | Irene | BD | 2 | S7-04, S7-05 |
-| S7-07 | API de lectura del cuidador | Alejandro | BE | 4 | S7-01, S7-02 |
-| S7-08 | API de aceptación y regresión | Alejandro | BE | 6 | S7-04, S7-07 |
-| S7-09 | Pantalla de sustituciones del cuidador | Pablo | FE | 4 | S7-01 |
-| S7-10 | Consulta y aceptación reales | Pablo | FE | 5 | S7-07, S7-08, S7-09 |
-| S7-11 | Actualizar coordinación y probar UI | Pablo | FE | 6 | S7-10 |
-| S7-12 | Diseñar matriz de aceptación | Daniel | QA | 2 | S7-01 |
-| S7-13 | QA de permisos y HTTP | Daniel | QA | 4 | S7-05, S7-07, S7-08, S7-12 |
-| S7-14 | QA de concurrencia y fallos | Daniel | QA | 3 | S7-06, S7-08, S7-12 |
-| S7-15 | QA del recorrido de dos roles | Daniel | QA | 3 | S7-11, S7-12 |
-| S7-16 | Cierre RF-05b | Daniel | QA | 2 | S7-13, S7-14, S7-15, S7-17 |
-| S7-17 | Documentar contratos y regresión de estados | Alejandro | BE | 2 | S7-08 |
-
-### Irene — Base de datos (15 h)
-
-#### S7-02 — Consultas de solicitudes propias
-**Estimación:** 3 h · **Dependencias:** S7-01.
-
-**Qué hacer:** Implementar listado y detalle por companyId y cuidador propuesto, con proyección mínima e índices apropiados.
-
-**Se da por terminada cuando:** No se recuperan solicitudes ajenas.
-
-#### S7-03 — Diseñar transición de aceptación
-**Estimación:** 4 h · **Dependencias:** S7-01.
-
-**Qué hacer:** Revisar consistencia con RF-05a; diseñar transición condicionada a pendiente, incluyendo actualización coherente de visita y cuidador según modelo aprobado.
-
-**Se da por terminada cuando:** Regla atómica/transaccional y conflictos documentados.
-
-#### S7-04 — Implementar transición segura
-**Estimación:** 4 h · **Dependencias:** S7-03.
-
-**Qué hacer:** Ejecutar cambios de solicitud y visita como una operación consistente, garantizar una sola aceptación y manejar fallos sin cambios parciales.
-
-**Se da por terminada cuando:** Dos aceptaciones concurrentes no generan efectos duplicados.
-
-#### S7-05 — Fixtures de propuestas
-**Estimación:** 2 h · **Dependencias:** S7-02, S7-03.
-
-**Qué hacer:** Preparar propuestas propias, ajenas de la misma empresa, de otra empresa y estados no pendientes.
-
-**Se da por terminada cuando:** Datos suficientes para 404 y 409 diferenciados por propiedad.
-
-#### S7-06 — Pruebas de persistencia
-**Estimación:** 2 h · **Dependencias:** S7-04, S7-05.
-
-**Qué hacer:** Probar cambio válido, fallo intermedio, aceptación concurrente y ausencia de mutación ante conflictos.
-
-**Se da por terminada cuando:** Invariantes comprobadas en MongoDB aislado.
-
-
-### Daniel — QA, integración y despliegue (14 h)
-
-#### S7-12 — Diseñar matriz de aceptación
-**Estimación:** 2 h · **Dependencias:** S7-01.
-
-**Qué hacer:** Definir casos de propiedad, empresa, estado, concurrencia, pérdida de respuesta y recorrido de dos cuentas.
-
-**Se da por terminada cuando:** Matriz acordada y vinculada al contrato.
-
-#### S7-13 — QA de permisos y HTTP
-**Estimación:** 4 h · **Dependencias:** S7-05, S7-07, S7-08, S7-12.
-
-**Qué hacer:** Comparar estado y cuerpo de 404 para propuesta ajena e inexistente tanto en lectura como aceptación; verificar 401, 403 y 409.
-
-**Se da por terminada cuando:** Ningún dato ajeno ni mutación rechazada.
-
-#### S7-14 — QA de concurrencia y fallos
-**Estimación:** 3 h · **Dependencias:** S7-06, S7-08, S7-12.
-
-**Qué hacer:** Ejecutar dos aceptaciones simultáneas y reintentos; comprobar documentos, efectos y fallos de infraestructura.
-
-**Se da por terminada cuando:** Se confirma una transición válida y no hay datos parciales.
-
-#### S7-15 — QA del recorrido de dos roles
-**Estimación:** 3 h · **Dependencias:** S7-11, S7-12.
-
-**Qué hacer:** Con datos ficticios, crear propuesta desde coordinación, acceder como cuidador, aceptar y comprobar actualización.
-
-**Se da por terminada cuando:** Flujo completo real, con evidencia de sesión y UI sin secretos.
-
-#### S7-16 — Cierre RF-05b
-**Estimación:** 2 h · **Dependencias:** S7-13, S7-14, S7-15, S7-17.
-
-**Qué hacer:** Verificar CI y PR de todo el flujo, registrar riesgos, actualizar backlog de defectos y autorizar paso a validación integral.
-
-**Se da por terminada cuando:** RF-01 a RF-05 integradas o bloqueo explícito.
-
-
-### Pablo — Frontend (15 h)
-
-#### S7-09 — Pantalla de sustituciones del cuidador
-**Estimación:** 4 h · **Dependencias:** S7-01.
-
-**Qué hacer:** Crear navegación, lista y detalle mínimos con horario y estado; adaptar mockup existente y mostrar solo acciones permitidas.
-
-**Se da por terminada cuando:** Componentes accesibles y listos para conectar.
-
-#### S7-10 — Consulta y aceptación reales
-**Estimación:** 5 h · **Dependencias:** S7-07, S7-08, S7-09.
-
-**Qué hacer:** Integrar listado/detalle, confirmar aceptación, gestionar carga, vacío, error y reintento; proteger doble envío.
-
-**Se da por terminada cuando:** Se acepta solo cuando el servidor confirma la operación.
-
-#### S7-11 — Actualizar coordinación y probar UI
-**Estimación:** 6 h · **Dependencias:** S7-10.
-
-**Qué hacer:** Reconsultar cuadrantes al volver o refrescar; mostrar nuevo cuidador y estado según contrato. Probar los dos roles, conflictos y navegación.
-
-**Se da por terminada cuando:** Ambas vistas representan el estado real sin exigir WebSockets.
-
-
-### Alejandro — Backend (15 h)
-
-#### S7-01 — Contrato de listado, detalle y aceptación
-**Estimación:** 3 h · **Dependencias:** S6-14.
-
-**Qué hacer:** Acordar endpoints, DTO mínimo, ámbito por empresa y cuidador, estado pendiente, reglas de aceptación y respuesta a reintentos.
-
-**Se da por terminada cuando:** Contrato aprobado con FE, BD y QA.
-
-#### S7-07 — API de lectura del cuidador
-**Estimación:** 4 h · **Dependencias:** S7-01, S7-02.
-
-**Qué hacer:** Implementar listado y detalle con middleware RF-01; restringir al destinatario, devolver DTO mínimo y 404 uniforme por ID.
-
-**Se da por terminada cuando:** Listado solo propio; lectura ajena e inexistente indistinguibles.
-
-#### S7-08 — API de aceptación y regresión
-**Estimación:** 6 h · **Dependencias:** S7-04, S7-07.
-
-**Qué hacer:** Implementar transición mediante BD; comprobar primero autenticación, rol y pertenencia, después estado y reglas aprobadas de disponibilidad. Añadir tests de consulta y aceptación, conflictos y reintentos.
-
-**Se da por terminada cuando:** Una aceptación válida; propia no pendiente 409, ajena/inexistente 404 sin efectos.
-
-#### S7-17 — Documentar contratos y regresión de estados
-**Estimación:** 2 h · **Dependencias:** S7-08.
-
-**Qué hacer:** Revisar coherencia de HTTP, mensajes y servicios de asignación y aceptación; documentar cambios aprobados.
-
-**Se da por terminada cuando:** Contrato actualizado y tests de transición reproducibles.
-
-### Sprint Review y puerta de salida
-Desde dos sesiones reales: coordinación crea propuesta, cuidador destinatario la acepta y coordinación observa el cambio. Probar que un cuidador ajeno no puede verla ni aceptarla.
-
-- [ ] Completar S7-16 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-
----
-
-## Sprint 8 — Validación integrada, seguridad y usabilidad
-
-**Periodo:** 29/1–4/2/2027  
-**Issue principal:** [#108](https://github.com/ifonlob/Cuidalia/issues/108) (5 SP)  
-**Sprint Goal:** Demostrar que el MVP funciona como un todo y medir los objetivos de experiencia de usuario.  
-**Esfuerzo:** 46 h-persona · 15 subtareas.
-
-**Alcance y decisiones:** Sin nuevas funcionalidades. Se permiten defectos y ajustes de usabilidad necesarios para los criterios existentes, con issue y alcance aprobado. No afirmar cumplimiento sin mediciones.
-
-### Orden de ejecución recomendado
-01 → 02/03/04/05/06/07/08/09 en paralelo cuando proceda. 10 ejecuta primera ronda con entorno listo; 11–14 corrigen defectos y revalidan. 15 cierra tras correcciones y mediciones.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S8-01 | Protocolo de validación | Irene | QA | 2 | S7-16 |
-| S8-02 | Dataset reproducible integral | Daniel | BD | 3 | S8-01 |
-| S8-03 | Auditoría de integridad | Daniel | BD | 3 | S8-02 |
-| S8-04 | Auditoría de permisos y errores | Pablo | BE | 3 | S8-01 |
-| S8-05 | Regresión de reglas de negocio | Pablo | BE | 3 | S8-01 |
-| S8-06 | Auditoría de accesibilidad | Alejandro | FE | 3 | S8-01 |
-| S8-07 | Auditoría del flujo y estados | Alejandro | FE | 3 | S8-01 |
-| S8-08 | Preparar automatización y entorno | Irene | QA | 2 | S8-01 |
-| S8-09 | Verificar restauración de escenarios | Daniel | BD | 2 | S8-02, S8-03 |
-| S8-10 | Medición y recorrido integral | Irene | QA | 4 | S8-02, S8-08, S8-09 |
-| S8-11 | Corregir defectos de interfaz | Alejandro | FE | 7 | S8-06, S8-07, S8-10 |
-| S8-12 | Corregir defectos de API | Pablo | BE | 4 | S8-04, S8-05, S8-10 |
-| S8-13 | Corregir defectos de datos | Daniel | BD | 3 | S8-03, S8-10 |
-| S8-14 | Repetir pruebas y mediciones | Irene | QA | 3 | S8-11, S8-12, S8-13 |
-| S8-15 | Informe y cierre de validación | Irene | QA | 1 | S8-14 |
-
-### Irene — QA, integración y despliegue (12 h)
-
-#### S8-01 — Protocolo de validación
-**Estimación:** 2 h · **Dependencias:** S7-16.
-
-**Qué hacer:** Ratificar el [protocolo propuesto](propuesta/03-objetivos-y-alcance.md#protocolo-de-medición-propuesto-para-sprint-8), preparar cinco escenarios y fijar navegador, entorno, plantilla de resultados y severidad.
-
-**Se da por terminada cuando:** Protocolo común antes de medir.
-
-#### S8-08 — Preparar automatización y entorno
-**Estimación:** 2 h · **Dependencias:** S8-01.
-
-**Qué hacer:** Revisar herramientas existentes y preparar guion E2E reproducible; si no hay framework aprobado, ejecutar navegador real y documentar pasos.
-
-**Se da por terminada cuando:** Entorno y datos aislados; no simular integración.
-
-#### S8-10 — Medición y recorrido integral
-**Estimación:** 4 h · **Dependencias:** S8-02, S8-08, S8-09.
-
-**Qué hacer:** Ejecutar cinco escenarios con las dos cuentas/roles; registrar tiempos, clics, acciones, resultados, errores y evidencias; probar códigos relevantes y fallo controlado.
-
-**Se da por terminada cuando:** Resultados crudos guardados; cada fallo se convierte en issue.
-
-#### S8-14 — Repetir pruebas y mediciones
-**Estimación:** 3 h · **Dependencias:** S8-11, S8-12, S8-13.
-
-**Qué hacer:** Reejecutar escenarios afectados y, tras cambios, la ronda completa necesaria; comparar resultados antes/después sin seleccionar solo casos favorables.
-
-**Se da por terminada cuando:** Se conoce si se cumplen ambos objetivos y qué sigue bloqueado.
-
-#### S8-15 — Informe y cierre de validación
-**Estimación:** 1 h · **Dependencias:** S8-14.
-
-**Qué hacer:** Consolidar métricas, defectos abiertos y evidencias; declarar validado solo si se cumplen criterios.
-
-**Se da por terminada cuando:** Informe enlazado a #108 y backlog de Sprint 9.
-
-
-### Daniel — Base de datos (11 h)
-
-#### S8-02 — Dataset reproducible integral
-**Estimación:** 3 h · **Dependencias:** S8-01.
-
-**Qué hacer:** Consolidar seeds de usuarios, visitas, afectaciones, candidatos y solicitudes; restaurar estado inicial por escenario.
-
-**Se da por terminada cuando:** Cinco escenarios repetibles sin datos reales.
-
-#### S8-03 — Auditoría de integridad
-**Estimación:** 3 h · **Dependencias:** S8-02.
-
-**Qué hacer:** Revisar referencias, empresa, restricciones, índices y estados imposibles, especialmente tras errores y concurrencia.
-
-**Se da por terminada cuando:** Informe con resultados de consultas y defectos reproducibles.
-
-#### S8-09 — Verificar restauración de escenarios
-**Estimación:** 2 h · **Dependencias:** S8-02, S8-03.
-
-**Qué hacer:** Probar reinicio de datos, permisos, conexión y limpieza; revisar que no se reutilizan sesiones o datos de otra prueba.
-
-**Se da por terminada cuando:** Cada escenario empieza desde estado conocido.
-
-#### S8-13 — Corregir defectos de datos
-**Estimación:** 3 h · **Dependencias:** S8-03, S8-10.
-
-**Qué hacer:** Resolver inconsistencias e índices justificados; validar cualquier migración sobre copia ficticia y documentar recuperación.
-
-**Se da por terminada cuando:** Datos coherentes y prueba de regresión.
-
-
-### Pablo — Backend (10 h)
-
-#### S8-04 — Auditoría de permisos y errores
-**Estimación:** 3 h · **Dependencias:** S8-01.
-
-**Qué hacer:** Revisar endpoints, precedencia, DTO mínimos, aislamiento, revocación y ausencia de secretos en logs; identificar defectos.
-
-**Se da por terminada cuando:** Matriz de acceso por operación contrastada con el código.
-
-#### S8-05 — Regresión de reglas de negocio
-**Estimación:** 3 h · **Dependencias:** S8-01.
-
-**Qué hacer:** Ejecutar tests de intervalos, elegibilidad, asignación y aceptación; comprobar fallos de infraestructura y consistencia.
-
-**Se da por terminada cuando:** Resultados reales, con defectos identificados.
-
-#### S8-12 — Corregir defectos de API
-**Estimación:** 4 h · **Dependencias:** S8-04, S8-05, S8-10.
-
-**Qué hacer:** Resolver fallos de reglas, permisos y errores; añadir prueba que reproduce cada defecto y confirmar corrección.
-
-**Se da por terminada cuando:** Regresiones pasan y no se debilita seguridad.
-
-
-### Alejandro — Frontend (13 h)
-
-#### S8-06 — Auditoría de accesibilidad
-**Estimación:** 3 h · **Dependencias:** S8-01.
-
-**Qué hacer:** Revisar teclado, foco, etiquetas, contrastes, lectura de errores y tamaños de pantalla; registrar defectos.
-
-**Se da por terminada cuando:** Hallazgos ligados a criterios del MVP.
-
-#### S8-07 — Auditoría del flujo y estados
-**Estimación:** 3 h · **Dependencias:** S8-01.
-
-**Qué hacer:** Revisar continuidad de navegación, filtros, carga, errores, selección y recuperación de sesión; identificar fricción sin añadir funciones.
-
-**Se da por terminada cuando:** Lista de ajustes necesarios para cumplir objetivos.
-
-#### S8-11 — Corregir defectos de interfaz
-**Estimación:** 7 h · **Dependencias:** S8-06, S8-07, S8-10.
-
-**Qué hacer:** Priorizar bloqueos, accesibilidad y fricciones detectadas; añadir pruebas de regresión y mantener diseño acordado.
-
-**Se da por terminada cuando:** PR revisada, mejoras verificables sin cambio de alcance.
-
-### Sprint Review y puerta de salida
-Ejecutar cinco escenarios ficticios y aplicar los criterios del [protocolo de usabilidad](propuesta/03-objetivos-y-alcance.md#protocolo-de-medición-propuesto-para-sprint-8) ratificado en [#108](https://github.com/ifonlob/Cuidalia/issues/108). Registrar por separado los clics, las acciones principales y el tiempo.
-
-- [ ] Completar S8-15 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
-
----
-
-## Sprint 9 — Estabilización, documentación y entrega
-
-**Periodo:** 5–11/2/2027  
-**Issue principal:** [#109](https://github.com/ifonlob/Cuidalia/issues/109) (2 SP) y [#110](https://github.com/ifonlob/Cuidalia/issues/110) (3 SP)  
-**Sprint Goal:** Entregar una versión reproducible, documentada y revisada del MVP; no iniciar funciones nuevas.  
-**Esfuerzo:** 22 h-persona · 11 subtareas.
-
-**Alcance y decisiones:** Capacidad de cierre deliberadamente menor para compensar los roles repetidos del inicio; si aparecen defectos bloqueantes que exceden el presupuesto, ampliar capacidad real y recalcular balance. Despliegue solo si está autorizado; no prometer producción ni modificar ramas protegidas sin permiso.
-
-### Orden de ejecución recomendado
-01 abre triage; 02/04/06 se abordan primero y en paralelo. 03/05/07 documentan sus áreas; 08 integra documentación y demo; 09 reúne evidencias; 10 verifica versión candidata; 11 prepara revisión y PR final. Merge humano solamente.
-
-### Resumen de subtareas y dependencias
-| ID | Subtarea | Responsable | Rol | Horas | Depende de |
-|---|---|---|---|---:|---|
-| S9-01 | Triage de defectos | Alejandro | QA | 1 | S8-15 |
-| S9-02 | Correcciones BE prioritarias | Irene | BE | 1 | S9-01 |
-| S9-03 | Documentación técnica BE | Irene | BE | 2 | S9-02 |
-| S9-04 | Correcciones FE prioritarias | Daniel | FE | 2 | S9-01 |
-| S9-05 | Manual de usuario y demo visual | Daniel | FE | 3 | S9-04 |
-| S9-06 | Correcciones y revisión final de datos | Pablo | BD | 3 | S9-01 |
-| S9-07 | Guía de datos y recuperación | Pablo | BD | 3 | S9-06 |
-| S9-08 | Integrar documentación y entorno demo | Pablo | BD | 3 | S9-03, S9-05, S9-07 |
-| S9-09 | Preparar evidencias finales | Alejandro | QA | 1 | S9-05, S9-08 |
-| S9-10 | Gate final de calidad | Alejandro | QA | 2 | S9-02, S9-04, S9-06, S9-08, S9-09 |
-| S9-11 | Sprint Review y PR de entrega | Alejandro | QA | 1 | S9-10 |
-
-### Irene — Backend (3 h)
-
-#### S9-02 — Correcciones BE prioritarias
-**Estimación:** 1 h · **Dependencias:** S9-01.
-
-**Qué hacer:** Resolver defectos de API de cierre dentro de capacidad y añadir regresión; si excede una hora, reestimar y pedir apoyo.
-
-**Se da por terminada cuando:** Bloqueante corregido o escalado, nunca oculto.
-
-#### S9-03 — Documentación técnica BE
-**Estimación:** 2 h · **Dependencias:** S9-02.
-
-**Qué hacer:** Actualizar arquitectura, endpoints reales, autenticación, variables por nombre y limitaciones; validar comandos del servidor.
-
-**Se da por terminada cuando:** Documentación contrastada con código y sin secretos.
-
-
-### Daniel — Frontend (5 h)
-
-#### S9-04 — Correcciones FE prioritarias
-**Estimación:** 2 h · **Dependencias:** S9-01.
-
-**Qué hacer:** Corregir defectos bloqueantes de navegación/estados y probar la regresión; reestimar si no cabe.
-
-**Se da por terminada cuando:** No quedan fallos críticos de interfaz sin registrar.
-
-#### S9-05 — Manual de usuario y demo visual
-**Estimación:** 3 h · **Dependencias:** S9-04.
-
-**Qué hacer:** Documentar el recorrido de coordinación/cuidador, capturas reales ficticias, limitaciones y preparación del cliente.
-
-**Se da por terminada cuando:** Guía visual reproducible por otro integrante.
-
-
-### Pablo — Base de datos (9 h)
-
-#### S9-06 — Correcciones y revisión final de datos
-**Estimación:** 3 h · **Dependencias:** S9-01.
-
-**Qué hacer:** Resolver defectos de integridad prioritarios; comprobar referencias, estados e aislamiento; ejecutar pruebas de regresión.
-
-**Se da por terminada cuando:** Datos demo coherentes y defectos restantes declarados.
-
-#### S9-07 — Guía de datos y recuperación
-**Estimación:** 3 h · **Dependencias:** S9-06.
-
-**Qué hacer:** Documentar esquemas, seeds, conexión de prueba, reinicio y restauración en entorno aislado; comprobar instrucciones.
-
-**Se da por terminada cuando:** Otra persona prepara los datos sin modificar producción.
-
-#### S9-08 — Integrar documentación y entorno demo
-**Estimación:** 3 h · **Dependencias:** S9-03, S9-05, S9-07.
-
-**Qué hacer:** Unificar README y guías, validar arranque desde entorno limpio y datos ficticios. Documentar despliegue únicamente si proveedor y permisos aprobados.
-
-**Se da por terminada cuando:** Demo reproducible; documentación coherente con versión candidata.
-
-
-### Alejandro — QA, integración y despliegue (5 h)
-
-#### S9-01 — Triage de defectos
-**Estimación:** 1 h · **Dependencias:** S8-15.
-
-**Qué hacer:** Clasificar bloqueantes y no bloqueantes; asignar dueño, reproducción, impacto y prioridad.
-
-**Se da por terminada cuando:** Backlog final explícito; sin ocultar fallos.
-
-#### S9-09 — Preparar evidencias finales
-**Estimación:** 1 h · **Dependencias:** S9-05, S9-08.
-
-**Qué hacer:** Organizar capturas reales, resultados de usabilidad, enlaces a PR y pruebas; no incluir credenciales.
-
-**Se da por terminada cuando:** Evidencias trazables a requisitos y versión.
-
-#### S9-10 — Gate final de calidad
-**Estimación:** 2 h · **Dependencias:** S9-02, S9-04, S9-06, S9-08, S9-09.
-
-**Qué hacer:** Ejecutar o verificar logs reales de tests, lint, build y demo; revisar regresiones, bloqueantes y limitaciones.
-
-**Se da por terminada cuando:** Sin bloqueantes abiertos para declarar MVP listo; CI verde.
-
-#### S9-11 — Sprint Review y PR de entrega
-**Estimación:** 1 h · **Dependencias:** S9-10.
-
-**Qué hacer:** Preparar resumen de entrega y PR develop → main para revisión y autorización humana; no cerrar issues sin merge correspondiente.
-
-**Se da por terminada cuando:** Versión candidata y evidencias listas, merge sujeto a aprobación.
-
-### Sprint Review y puerta de salida
-Otro integrante puede arrancar el MVP desde cero, seguir la guía de demo y reproducir los resultados. El equipo presenta la versión candidata y sus limitaciones reales.
-
-- [ ] Completar S9-11 y verificar las dependencias reales.
-- [ ] Aplicar Definition of Done general y registrar horas reales y defectos.
-- [ ] Realizar traspaso técnico al siguiente responsable de cada rol: contratos, código integrado, pruebas, decisiones y problemas pendientes.
-
----
-
-## 6. Dependencias entre sprints y control de cambios
+# CUIDALIA — Planificación y seguimiento de sprints
+
+**Equipo:** Irene Foncubierta, Daniel Espinosa, Pablo Reyes y Alejandro Espinosa.  
+**Última revisión documental:** 13/12/2026.  
+**Corte de evaluación:** 16/12/2026.  
+**Repositorio:** [CUIDALIA](https://github.com/ifonlob/Cuidalia) · [GitHub Project](https://github.com/users/ifonlob/projects/6).  
+**Referencias:** [Plan de nueve sprints — PR #151](https://github.com/ifonlob/Cuidalia/pull/151) · [Conciliación documental — PR #182](https://github.com/ifonlob/Cuidalia/pull/182).
+
+El documento reúne la planificación general de nueve sprints y los registros de seguimiento de los tres primeros, estructurados según los ocho apartados de la plantilla del profesorado. La planificación detallada por subtareas del repositorio y las issues del Project siguen siendo las referencias operativas. Las decisiones pendientes de ratificar, las horas reales no disponibles y los datos de reuniones no confirmados se mantienen identificados como tales.
+
+## Índice
+
+- [1. Objetivo](#1-objetivo)
+- [2. Plan general y calendario](#2-plan-general)
+- [3. Organización y rotación de roles](#3-organización-del-equipo-y-rotación-de-roles)
+- [4. Estimación del esfuerzo](#4-estimación-del-esfuerzo)
+- [5. Alcance del MVP](#5-alcance-del-mvp)
+- [6. Criterios de aceptación y usabilidad](#6-criterios-de-aceptación-del-mvp)
+- [7. Gestión de cada sprint](#7-gestión-de-cada-sprint)
+- [8. Definition of Ready y Definition of Done](#8-criterios-de-preparación-y-finalización-de-tareas)
+- [9. Sincronización con GitHub Projects](#9-sincronización-con-github-projects)
+- [10. Estado global del proyecto](#10-seguimiento-del-estado-del-proyecto)
+- [11. Riesgos y cambios](#11-gestión-de-riesgos-y-cambios)
+- [12. Documentación relacionada](#12-documentación-relacionada)
+- [13. Seguimiento del proyecto y de los sprints 1–3](#13-seguimiento-del-proyecto-y-de-los-sprints-13)
+  - [Sprint 1 — Configuración y arquitectura](#sprint-1--configuración-y-arquitectura)
+  - [Sprint 2 — RF-01: Autenticación y roles](#sprint-2--rf-01-autenticación-y-roles)
+  - [Sprint 3 — RF-02: Cuadrantes](#sprint-3--rf-02-cuadrantes)
+  - [Comprobaciones antes de publicar](#comprobaciones-antes-de-publicar)
+
+## 1. Objetivo
+
+Organizar el desarrollo de CUIDALIA en nueve sprints, siguiendo una metodología Scrum adaptada a la disponibilidad del equipo y a las dependencias técnicas del proyecto. Cada sprint tiene un objetivo verificable, tareas asignadas, estimaciones, entregables y criterios de aceptación que se revisarán al cierre.
+
+La planificación amplía la propuesta inicial de seis sprints para separar los requisitos del MVP en incrementos más pequeños, reducir las dependencias simultáneas y reservar tiempo para la integración, la validación y la entrega final.
+
+La referencia operativa es la planificación detallada de la rama `develop`, junto con las iteraciones de GitHub Projects. Las modificaciones de alcance, fechas o responsables deberán acordarse y registrarse. La aprobación de los cambios que todavía estén pendientes deberá quedar reflejada en el seguimiento del equipo.
+
+## 2. Plan general
+
+| Sprint                                               | Objetivo                                                                                | Entregables previstos                                                                                                                                              | Dependencias principales                               |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| **Sprint 1 — Configuración y arquitectura**          | Establecer la base técnica MERN y el flujo de trabajo colaborativo.                     | Estructura React/Express/MongoDB, configuración de entorno, comunicación frontend-API-BD, documentación y convenciones del repositorio.                            | Ninguna.                                               |
+| **Sprint 2 — Autenticación y roles (RF-01)**         | Implementar el acceso seguro y el control de permisos según el rol.                     | Autenticación, hash de contraseñas, sesiones y tokens, middleware de autorización, interfaz de acceso y pruebas de seguridad.                                      | Sprint 1.                                              |
+| **Sprint 3 — Cuadrantes (RF-02)**                    | Permitir que coordinación consulte los servicios programados de su empresa por periodo. | Persistencia de visitas, endpoint protegido, tabla semanal, selector de semana, filtros, integración con API y pruebas.                                            | RF-01 y contrato HTTP de visitas.                      |
+| **Sprint 4 — Servicios afectados por bajas (RF-03)** | Identificar los servicios que necesitan sustitución a partir de una baja.               | Representación de las bajas, consulta y filtrado de servicios afectados, visualización del resultado y pruebas.                                                    | RF-02 y definición de las reglas de afectación.        |
+| **Sprint 5 — Candidatos disponibles (RF-04)**        | Mostrar candidatos válidos para sustituir un servicio afectado.                         | Consulta de candidatos, comprobación de disponibilidad y conflictos horarios registrados, presentación de resultados y pruebas.                                    | RF-03, datos de trabajadores y reglas de elegibilidad. |
+| **Sprint 6 — Asignación de sustituciones (RF-05a)**  | Permitir a coordinación asignar un candidato válido.                                    | Operación de asignación, validación de permisos y conflictos, persistencia de la sustitución, actualización del estado y pruebas.                                  | RF-04 y reglas de transición de estado.                |
+| **Sprint 7 — Aceptación de sustituciones (RF-05b)**  | Permitir al trabajador consultar y aceptar su sustitución.                              | Consulta de asignaciones propias, aceptación, actualización visible para coordinación y comprobación de permisos y estados.                                        | RF-05a y autenticación por rol.                        |
+| **Sprint 8 — Integración y validación del MVP**      | Verificar el recorrido de sustitución de principio a fin.                               | Pruebas unitarias, de integración y de navegador; validación de roles, seguridad, accesibilidad y usabilidad; corrección de defectos y registro de resultados.     | RF-01 a RF-05 integrados.                              |
+| **Sprint 9 — Cierre, despliegue y entrega**          | Preparar la versión final del proyecto y sus evidencias.                                | Despliegue según la configuración acordada, documentación actualizada, revisión de calidad y legislación, informe de horas y preparación de la presentación final. | Sprint 8 y resolución de incidencias críticas.         |
+
+### 2.1. Calendario
+
+Las fechas exactas de inicio y fin se mantienen en el [plan de nueve sprints integrado mediante la PR #151](https://github.com/ifonlob/Cuidalia/pull/151) y en las iteraciones de GitHub Projects. En el diff de #182 se confirma que S3 está en curso el 13/12/2026 y que S9 está previsto del 05/02/2027 al 11/02/2027. La fecha exacta de S1 sigue pendiente; las demás fechas deben contrastarse con el calendario completo y el Project. Este resumen no sustituye al calendario detallado.
+
+Se tendrá en cuenta la disponibilidad real del equipo, especialmente durante las vacaciones de Navidad. Cualquier ajuste de fechas deberá quedar registrado tanto en la planificación detallada como en el tablero.
+
+El **16 de diciembre de 2026** corresponde al corte de evaluación del trabajo colaborativo. En ese momento se revisarán la definición, planificación, backlog, seguimiento, decisiones, revisión de resultados, viabilidad y participación del equipo. No constituye una fecha de finalización ni de despliegue obligatorio del MVP.
+
+### 2.2. Dependencias funcionales
 
 ```mermaid
 flowchart TD
- S1[1 Base MERN] --> S2[2 RF-01]
- S2 --> S3[3 RF-02]
- S3 --> S4[4 RF-03]
- S4 --> S5[5 RF-04]
- S5 --> S6[6 RF-05a]
- S6 --> S7[7 RF-05b]
- S7 --> S8[8 Validacion]
- S8 --> S9[9 Entrega]
+    S1["S1: Base técnica"] --> S2["S2: RF-01 Autenticación"]
+    S2 --> S3["S3: RF-02 Cuadrantes"]
+    S3 --> S4["S4: RF-03 Servicios afectados"]
+    S4 --> S5["S5: RF-04 Candidatos"]
+    S5 --> S6["S6: RF-05a Asignación"]
+    S6 --> S7["S7: RF-05b Aceptación"]
+    S7 --> S8["S8: Integración y validación"]
+    S8 --> S9["S9: Cierre y entrega"]
 ```
 
-La ruta crítica de cada incremento sigue el contrato → persistencia → API → integración real → QA. En paralelo, FE implementa componentes con datos del contrato y QA diseña pruebas; BD prepara fixtures. Los mocks son útiles durante el desarrollo, no como prueba de funcionamiento del MVP.
+El diagrama representa las dependencias principales del recorrido funcional. Dentro de cada sprint podrán desarrollarse tareas en paralelo siempre que los contratos y prerrequisitos necesarios estén disponibles. La integración, las pruebas y la documentación se trabajarán durante todo el proyecto, no únicamente en los dos últimos sprints.
 
-Si un sprint anterior no cumple su gate, el siguiente puede avanzar en contratos, análisis, pruebas y componentes independientes. No se puede aprobar el nuevo flujo con una dependencia crítica sin integrar. Crear o actualizar una issue de bloqueo, documentar impacto y reordenar el trabajo. No se amplía alcance sin aprobación del equipo.
+## 3. Organización del equipo y rotación de roles
 
-## 7. Seguimiento semanal y registro de horas
-En la planificación: confirmar capacidad y comprometer las tareas; en la reunión diaria: identificar tareas terminadas, siguiente tarea y bloqueos; en revisión: demostrar incremento con datos ficticios; en retrospectiva: ajustar metodología y rotación. El responsable saliente de cada rol acompaña el traspaso sin apropiarse del nuevo módulo.
+La distribución de responsabilidades cambia a lo largo del proyecto para que todos los integrantes trabajen en frontend, backend, base de datos y aseguramiento de calidad (QA).
 
-| Sprint | Issue | Integrante | Rol real | Horas previstas | Horas reales | Estado / evidencia |
-|---|---|---|---|---:|---:|---|
-| — | — | — | — | — | — | — |
+| Sprint   | Irene         | Daniel        | Pablo         | Alejandro     |
+| -------- | ------------- | ------------- | ------------- | ------------- |
+| Sprint 1 | Backend       | Frontend      | Base de datos | QA            |
+| Sprint 2 | Backend       | Frontend      | Base de datos | QA            |
+| Sprint 3 | Frontend      | Backend       | QA            | Base de datos |
+| Sprint 4 | Base de datos | QA            | Frontend      | Backend       |
+| Sprint 5 | QA            | Base de datos | Backend       | Frontend      |
+| Sprint 6 | Frontend      | Backend       | QA            | Base de datos |
+| Sprint 7 | Base de datos | QA            | Frontend      | Backend       |
+| Sprint 8 | QA            | Base de datos | Backend       | Frontend      |
+| Sprint 9 | Backend       | Frontend      | Base de datos | QA            |
 
-Estados orientativos: Backlog → Ready → In Progress → In Review → Done, adaptados a los valores reales del Project. Un bloqueo se registra en la issue, incluyendo dependencia y siguiente acción. No convertir una estimación en una hora real sin evidencia.
+### Responsabilidades por área
 
-## 8. Referencias y decisiones pendientes
-- [Rama `develop`](https://github.com/ifonlob/Cuidalia/tree/develop), [`AGENTS.md`](../AGENTS.md), [tablero](https://github.com/users/ifonlob/projects/6) e [issues](https://github.com/ifonlob/Cuidalia/issues). Las issues #101–#110 están enlazadas en el calendario.
-- [Decisiones](DECISIONES.md), [mapa de datos](MAPA_DE_DATOS.md), contratos de [RF-01](RF-01-CONTRATO-HTTP.md) y [RF-02](RF-02-CONTRATO-HTTP.md), [presupuesto](presupuesto.md).
-- Por confirmar: fecha exacta de S1, horas reales disponibles en los registros, capacidad y compromisos de cada sprint futuro, representación de afectación e indisponibilidad, estados y concurrencia de sustituciones, protocolo de usabilidad y proveedor de despliegue si procede.
+- **Frontend:** implementar componentes, vistas, interacción, consumo de API, accesibilidad y estados de interfaz.
+- **Backend:** definir e implementar contratos HTTP, lógica de negocio, validaciones, autenticación, autorización y tratamiento de errores.
+- **Base de datos:** mantener modelos, relaciones, restricciones, consultas, índices y datos ficticios de prueba.
+- **QA:** diseñar escenarios de prueba, verificar los criterios de aceptación, documentar resultados y registrar incidencias.
+
+La rotación no impide que los integrantes colaboren en otras áreas o revisen cambios de sus compañeros. El responsable concreto de cada subtarea será el asignado a su issue. Las asignaciones de S1–S3 se corresponden con la documentación del corte; las de S4–S9 se conservan de la planificación general previa y deben contrastarse con el plan integrado y la capacidad real al comenzar cada ciclo.
+
+## 4. Estimación del esfuerzo
+
+La planificación detallada contempla **127 subtareas y 367 horas-persona estimadas**, distribuidas de la siguiente forma:
+
+| Integrante | Horas estimadas |
+| ---------- | --------------: |
+| Irene      |            93 h |
+| Daniel     |            91 h |
+| Pablo      |            91 h |
+| Alejandro  |            92 h |
+| **Total**  |       **367 h** |
+
+La distribución individual y el número total de subtareas proceden del resumen de planificación anterior; deben contrastarse con el backlog detallado. Las cifras representan estimaciones de planificación, no horas reales ya trabajadas. Las de S1–S2 son retrospectivas. Las horas efectivas se registrarán en Toggl Track y se compararán con las estimaciones al finalizar cada sprint.
+
+### 4.1. Esfuerzo por sprint
+
+| Sprint    | Horas-persona estimadas |
+| --------- | ----------------------: |
+| S1        |                      24 |
+| S2        |                      48 |
+| S3        |                      43 |
+| S4        |                      30 |
+| S5        |                      46 |
+| S6        |                      49 |
+| S7        |                      59 |
+| S8        |                      46 |
+| S9        |                      22 |
+| **Total** |                 **367** |
+
+Fuente: [presupuesto y planificación conciliados en la PR #182](https://github.com/ifonlob/Cuidalia/pull/182).
+
+La PR #182 actualiza el presupuesto a 367 horas-persona y una tarifa académica de referencia de 35 €/h: 12.845,00 € de valoración del trabajo y 14.129,50 € incluyendo un 10 % de contingencia. El desembolso previsto de la demo local es de 0 € si se usan los recursos disponibles; no es un dato de gasto real acreditado. Queda por comprobar la integración de dicha PR. Cualquier desviación se documentará sin alterar retrospectivamente las horas registradas.
+
+## 5. Alcance del MVP
+
+El MVP se concentra en el recorrido de sustitución de servicios de ayuda a domicilio y comprende los siguientes requisitos de prioridad `Must`:
+
+| Requisito                                               | Descripción                                                                                                   | Sprint principal |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------- |
+| [RF-01](https://github.com/ifonlob/Cuidalia/issues/102) | Inicio de sesión y acceso según el rol.                                                                       | 2                |
+| [RF-02](https://github.com/ifonlob/Cuidalia/issues/103) | Consulta de turnos programados.                                                                               | 3                |
+| RF-03                                                   | Filtrado de servicios afectados por una baja.                                                                 | 4                |
+| RF-04                                                   | Visualización de candidatos y exclusión de trabajadores no disponibles o con conflictos horarios registrados. | 5                |
+| RF-05                                                   | Asignación de un candidato válido, aceptación por el trabajador y actualización del estado.                   | 6 y 7            |
+
+El trabajador solo necesita consultar y aceptar la sustitución en la primera versión. El familiar no tiene un recorrido funcional obligatorio en este MVP.
+
+### Fuera del alcance del MVP
+
+- Fichaje y checklist de tareas.
+- Portal y resumen familiar.
+- Notificaciones push, chat y SOS.
+- Geolocalización y mapas.
+- Detección de patrones y compatibilidad ponderada.
+- Generación automática de cuadrantes.
+
+Estas funcionalidades podrán valorarse como ampliaciones futuras una vez validado el núcleo del producto.
+
+## 6. Criterios de aceptación del MVP
+
+El recorrido principal se considerará completado cuando se verifiquen los siguientes puntos:
+
+1. Un usuario puede iniciar sesión y acceder únicamente a las opciones permitidas para su rol.
+2. Coordinación puede consultar sus cuadrantes y localizar un servicio afectado por una baja.
+3. El sistema excluye a trabajadores no disponibles o con conflictos horarios registrados.
+4. Coordinación puede asignar un candidato válido al servicio afectado.
+5. El trabajador puede consultar y aceptar su sustitución.
+6. El estado actualizado queda visible para coordinación y los datos permanecen correctamente persistidos.
+7. Los accesos y modificaciones no autorizados se rechazan en el servidor.
+
+### 6.1. Validación de usabilidad
+
+| Indicador                              | Objetivo previsto                                                               | Método de evaluación                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Tiempo de identificación y asignación  | Máximo de 3 minutos en al menos 4 de 5 escenarios.                              | Cinco escenarios cronometrados con datos ficticios.                                               |
+| Clics de coordinación                  | Máximo de 7 clics y 3 minutos en al menos los mismos 4 de 5 escenarios (OE-01). | Registrar los clics desde el login listo hasta la confirmación de asignación.                     |
+| Acciones principales de coordinación   | Máximo de 6 acciones principales, según #108.                                   | Registrar los pasos funcionales por separado de los clics; ratificar el protocolo antes de medir. |
+| Tiempo de aceptación por el trabajador | Menos de 1 minuto en al menos 4 de 5 pruebas.                                   | Cinco escenarios cronometrados con datos ficticios.                                               |
+
+Los objetivos son criterios pendientes de validación, no resultados obtenidos. La PR #182 propone un protocolo común para medir clics, acciones y tiempos por separado; debe ratificarse en [#108](https://github.com/ifonlob/Cuidalia/issues/108) antes de la medición de S8. Los incumplimientos se convertirán en issues de mejora y se repetirán las pruebas afectadas tras corregirlos.
+
+Referencia: [Objetivos y alcance](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/03-objetivos-y-alcance.md).
+
+## 7. Gestión de cada sprint
+
+### Antes del inicio — Sprint Planning
+
+- Revisar el objetivo y las dependencias del sprint.
+- Seleccionar historias y subtareas del Product Backlog según su prioridad y la capacidad del equipo.
+- Revisar los criterios de aceptación y los contratos técnicos.
+- Acordar estimaciones mediante consenso o Planning Poker.
+- Asignar responsables, revisores y categorías.
+- Dejar margen para imprevistos y registrar los cambios respecto al plan anterior.
+
+### Durante el sprint — Seguimiento
+
+- Actualizar el estado de las issues en GitHub Projects.
+- Registrar el tiempo real en Toggl Track, asociado a la issue correspondiente.
+- Comunicar los bloqueos y dependencias a los integrantes afectados.
+- Documentar decisiones relevantes y cambios de alcance o planificación.
+- Desarrollar cada tarea en su rama e integrar mediante Pull Requests revisadas hacia `develop`.
+- Ejecutar las comprobaciones pertinentes y registrar las evidencias y limitaciones en las PR.
+
+### Al finalizar — Sprint Review
+
+- Comparar el objetivo previsto con los entregables obtenidos.
+- Revisar los criterios de aceptación y demostrar lo que esté disponible.
+- Distinguir lo implementado, lo integrado y lo verificado.
+- Registrar las tareas pendientes, incidencias y pruebas que falten.
+- Revisar las horas estimadas frente a las reales.
+- Actualizar el backlog y preparar el siguiente sprint.
+
+### Al finalizar — Sprint Retrospective
+
+- Identificar qué ha funcionado y qué ha dificultado el trabajo.
+- Definir acciones de mejora concretas, responsables y momento de revisión.
+- Comprobar el resultado de las acciones acordadas anteriormente.
+- Registrar las conclusiones de las reuniones efectivamente celebradas en las [actas de reuniones](https://github.com/ifonlob/Cuidalia/wiki/Actas-de-reuniones).
+
+## 8. Criterios de preparación y finalización de tareas
+
+### Definition of Ready (DoR)
+
+Una tarea estará preparada para comenzar cuando disponga de:
+
+- Descripción clara, objetivo y criterios de aceptación verificables.
+- Responsable, prioridad, estimación y sprint asignado.
+- Dependencias identificadas y contratos disponibles cuando sean necesarios.
+- Alcance suficientemente delimitado.
+
+### Definition of Done (DoD)
+
+Una tarea podrá considerarse finalizada cuando:
+
+- Se hayan satisfecho sus criterios de aceptación.
+- Se hayan ejecutado las comprobaciones pertinentes con resultado registrado.
+- La Pull Request esté vinculada a la issue, revisada e integrada en la rama correspondiente cuando proceda.
+- Se haya actualizado la documentación afectada.
+- Las limitaciones o trabajos excluidos estén identificados y, si corresponde, vinculados a otras issues.
+- El estado del tablero refleje la aceptación real del trabajo.
+
+La ejecución automática de pruebas mediante CI/CD sigue siendo una mejora pendiente en el estado revisado el 13/12/2026. Mientras no esté disponible, deben registrarse las comprobaciones locales realizadas y no presentarlas como ejecuciones de CI. Cualquier excepción al criterio de finalización debe quedar explicitada.
+
+## 9. Sincronización con GitHub Projects
+
+El tablero de GitHub Projects será la fuente operativa de las tareas. Cada issue planificada deberá disponer de título, descripción, responsable, prioridad, estimación de horas, categoría, sprint, estado y criterios de aceptación. Las dependencias relevantes se enlazarán a las issues correspondientes.
+
+Las fechas del calendario detallado deberán coincidir con las iteraciones de GitHub Projects. Cuando se integre una PR, se comprobará si la issue satisface todos sus criterios antes de cerrar o actualizar su estado.
+
+Las funcionalidades implementadas en una rama o PR todavía abierta no se contabilizarán como integradas en `develop`.
+
+## 10. Seguimiento del estado del proyecto
+
+**Referencia del seguimiento: 13/12/2026.** Esta síntesis recoge el estado documentado y no sustituye al tablero ni constituye una nueva ejecución de pruebas.
+
+| Sprint   | Situación documentada                                                                                                                                                          | Próximo paso                                                                                                  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Sprint 1 | Base técnica y organización inicial disponibles.                                                                                                                               | Mantener el entorno y la documentación actualizados.                                                          |
+| Sprint 2 | RF-01 figura cerrada; autenticación y sesiones implementadas, con comprobaciones de interfaz y navegación todavía pendientes.                                                  | Aclarar los criterios pendientes y su seguimiento en las issues correspondientes.                             |
+| Sprint 3 | RF-02 en desarrollo e integración. Backend, persistencia y componentes integrados; la conexión de la interfaz con la API está en la PR #181 abierta en la fecha de referencia. | Revisar la PR, conciliar estados, comprobar el recorrido integrado y completar las verificaciones pendientes. |
+| Sprint 4 | Planificado.                                                                                                                                                                   | Confirmar dependencias y reglas de RF-03.                                                                     |
+| Sprint 5 | Planificado.                                                                                                                                                                   | Preparar reglas de elegibilidad y casos de prueba de RF-04.                                                   |
+| Sprint 6 | Planificado.                                                                                                                                                                   | Definir y verificar las transiciones de asignación.                                                           |
+| Sprint 7 | Planificado.                                                                                                                                                                   | Preparar el recorrido de aceptación del trabajador.                                                           |
+| Sprint 8 | Planificado.                                                                                                                                                                   | Consolidar pruebas y escenarios de validación del MVP.                                                        |
+| Sprint 9 | Planificado.                                                                                                                                                                   | Preparar despliegue, documentación y cierre.                                                                  |
+
+### Prioridades para el corte de evaluación del 16 de diciembre
+
+- Actualizar el seguimiento de las issues con PR integradas y aclarar las verificaciones pendientes de RF-01 y RF-02.
+- Distinguir los avances incorporados a `develop` de los pendientes de integración, como la [PR #181](https://github.com/ifonlob/Cuidalia/pull/181).
+- Confirmar el calendario con el Project y la integración del presupuesto conciliado en #182.
+- Mantener el registro de decisiones, impedimentos, resultados y aportaciones individuales.
+
+## 11. Gestión de riesgos y cambios
+
+| Riesgo                                          | Medida prevista                                                                                       |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Bloqueo entre frontend, backend y datos.        | Definir contratos, enlazar dependencias y trabajar con datos ficticios cuando sea posible.            |
+| Disponibilidad reducida durante las vacaciones. | Ajustar la capacidad de los sprints y priorizar los requisitos `Must`.                                |
+| Desviaciones de las estimaciones.               | Comparar esfuerzo previsto y real y revisar el trabajo pendiente.                                     |
+| Errores de permisos o aislamiento de datos.     | Aplicar validaciones en servidor y pruebas de acceso no autorizado.                                   |
+| Retrasos en la integración.                     | Mantener PR acotadas, revisión cruzada y evidencias de las pruebas.                                   |
+| Problemas de calidad o accesibilidad.           | Verificar los criterios de aceptación desde cada sprint y reservar una validación global en Sprint 8. |
+
+Ante un cambio significativo se registrará la fecha, motivo, impacto, responsable y decisión del equipo. Se actualizarán el backlog, las dependencias y las fechas afectadas sin perder el historial anterior.
+
+## 12. Documentación relacionada
+
+- [Plan detallado de nueve sprints — PR #151](https://github.com/ifonlob/Cuidalia/pull/151) y [actualización para el corte — PR #182](https://github.com/ifonlob/Cuidalia/pull/182).
+- [GitHub Project](https://github.com/users/ifonlob/projects/6).
+- [Propuesta consolidada](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/PROPUESTA.md) · [Recursos y permisos](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/04-recursos.md) · [Contrato del equipo](https://github.com/ifonlob/Cuidalia/blob/develop/docs/CONTRATO.md).
+- [Repositorio de desarrollo](https://github.com/ifonlob/Cuidalia/tree/develop).
+- [Product Backlog e issues](https://github.com/ifonlob/Cuidalia/issues).
+- [Pull Requests](https://github.com/ifonlob/Cuidalia/pulls).
+- [Actas de reuniones](https://github.com/ifonlob/Cuidalia/wiki/Actas-de-reuniones).
+- [Registro de decisiones](https://github.com/ifonlob/Cuidalia/blob/develop/docs/DECISIONES.md).
+- [Viabilidad técnica](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/02-viabilidad-tecnica.md).
+- [Objetivos y alcance](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/03-objetivos-y-alcance.md).
+- [Presupuesto](https://github.com/ifonlob/Cuidalia/blob/develop/docs/presupuesto.md).
+- [Revisión legislativa](https://github.com/ifonlob/Cuidalia/blob/develop/docs/legislacion.md).
+
+---
+
+## 13. Seguimiento del proyecto y de los sprints 1–3
+
+Esta sección aplica la plantilla de seguimiento a los tres primeros sprints. Los registros de S1 y S2 se reconstruyen a partir de las evidencias del proyecto disponibles para el corte; S3 recoge el seguimiento en curso. No se asignan fechas de reuniones, asistencia, acuerdos personales ni horas reales sin confirmación. Cada integrante debe completar o ratificar su aportación en el apartado 8 de cada ciclo. Las acciones propuestas se distinguen de los acuerdos ya documentados.
+
+**Referencia técnica:** `develop` en [590ff4c](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c); [PR #181](https://github.com/ifonlob/Cuidalia/pull/181) todavía abierta en esa referencia. La [PR #182](https://github.com/ifonlob/Cuidalia/pull/182) recoge la conciliación documental analizada para el corte; su integración posterior no se ha verificado. El calendario, las estimaciones y los criterios detallados se mantienen en el [plan de nueve sprints (PR #151)](https://github.com/ifonlob/Cuidalia/pull/151). Las fechas concretas de las iteraciones deben contrastarse con el Project; no se han recuperado todas en el diff disponible. Los sprints 1 y 2 utilizan estimaciones retrospectivas, no horas trabajadas acreditadas.
+
+### Sprint 1 — Configuración y arquitectura
+
+**Estado:** base técnica disponible según la documentación del proyecto; automatización CI pendiente. Registro retrospectivo, no acta de asistencia.
+
+#### 1. Identificación y estado de partida
+
+- **Equipo:** CUIDALIA Studio (Irene, Daniel, Pablo y Alejandro).
+- **Fecha de reunión:** pendiente de confirmar con el equipo; reconstrucción documental del 13/12/2026.
+- **Sprint / ciclo:** Sprint 1 — Configuración y arquitectura. Esfuerzo estimado retrospectivamente: **24 horas-persona**.
+- **Integrantes presentes:** pendiente de confirmar.
+- **Integrantes ausentes y cómo se compartirán los acuerdos:** asistencia pendiente de confirmar; compartir el registro mediante el enlace del README y el canal de coordinación del equipo (Discord).
+- **Repositorio:** [ifonlob/Cuidalia](https://github.com/ifonlob/Cuidalia).
+- **GitHub Project:** [Tablero de CUIDALIA](https://github.com/users/ifonlob/projects/6).
+- **Propuesta informal (enlace y estado):** [documentación de propuesta](https://github.com/ifonlob/Cuidalia/tree/develop/docs/propuesta). No se ha identificado una versión informal separada ni acreditado su estado de entrega/revisión en este ciclo.
+- **Propuesta formal (enlace y estado):** [propuesta consolidada](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/PROPUESTA.md). Disponible como documentación del proyecto; confirmar si en la fecha del sprint era borrador, entregada o revisada.
+- **¿Repo y Project accesibles para el equipo?:** el repositorio y el Project se usan para organizar el trabajo; el acceso individual de los cuatro integrantes en este ciclo no se ha comprobado. Incidencia pendiente de contrastar solo si alguien no puede acceder.
+
+#### 2. Objetivo y alcance vigentes
+
+- **Problema y persona usuaria:** coordinación de empresas de ayuda a domicilio necesita localizar servicios afectados por bajas y organizar sustituciones sin perder el control de los horarios y estados; el cuidador debe poder consultar y aceptar su propuesta.
+- **Objetivo del producto:** facilitar la identificación, asignación y confirmación de sustituciones mediante una aplicación web.
+- **MVP / resultado mínimo previsto:** recorrido de RF-01 a RF-05: autenticación, consulta de cuadrantes, identificación de servicios afectados, candidatos válidos, asignación y aceptación.
+- **Incluye en este momento:** estructura MERN (React/Vite, Node/Express, MongoDB), comunicación de prueba cliente–API–base de datos, documentación del entorno y organización del trabajo. El resultado del sprint es una base para desarrollar las funcionalidades, no una sustitución funcional.
+- **Queda fuera por ahora:** implementación completa de RF-01 a RF-05 en este sprint. En el MVP quedan fuera el portal familiar, fichaje, mapas, chat, notificaciones push, SOS, checklist, patrones, compatibilidad ponderada y generación automática de cuadrantes.
+- **Supuestos o preguntas por validar:** entorno de ejecución común, procedimiento reproducible de arranque, separación de bases de prueba y criterios de integración; disponibilidad de CI.
+- **¿Ha cambiado la propuesta o el alcance desde la reunión anterior?:** no aplica a un primer registro; no se reconstruye un acuerdo de cambio previo sin evidencia. La descripción actual del MVP se puede consultar en [viabilidad técnica](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/02-viabilidad-tecnica.md) y [objetivos y alcance](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/03-objetivos-y-alcance.md).
+
+#### 3. Revisión desde la última reunión
+
+| Trabajo previsto (issue/enlace)                             | Estado real                    | Qué se ha realizado                                                                        | Evidencia comprobable (enlace)                                                                                                                                                                                              | Criterio o resultado verificado                                                                                        |
+| ----------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Base del frontend                                           | Disponible en el repositorio   | Estructura inicial del cliente y punto de entrada React.                                   | [Cliente en develop](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c/client)                                                                                                              | Existe una base de cliente; no acredita el recorrido final por rol.                                                    |
+| Base del backend                                            | Disponible en el repositorio   | Estructura de la API Express y comprobación de salud.                                      | [Servidor en develop](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c/server) · [README](https://github.com/ifonlob/Cuidalia/blob/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c/README.md)     | La documentación permite reproducir las comprobaciones de salud; no se acredita aquí una ejecución histórica concreta. |
+| Conexión cliente–API–MongoDB                                | Base de integración disponible | Cata inicial y configuración para pruebas locales con base separada.                       | [README y procedimiento de ejecución](https://github.com/ifonlob/Cuidalia/blob/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c/README.md)                                                                                          | Se dispone de un procedimiento de comprobación; queda por enlazar el resultado original de S1 si está registrado.      |
+| Organización del repositorio y colaboración                 | Documentada                    | Separación de ramas, flujo de issues y PR y normas del equipo.                             | [AGENTS.md](https://github.com/ifonlob/Cuidalia/blob/develop/AGENTS.md) · [Contrato](https://github.com/ifonlob/Cuidalia/blob/develop/docs/CONTRATO.md) · [Historial](https://github.com/ifonlob/Cuidalia/commits/develop/) | Las normas y el historial son consultables. No se han comprobado las protecciones reales de ramas para este registro.  |
+| [#101 — CI](https://github.com/ifonlob/Cuidalia/issues/101) | Pendiente al corte             | Las comprobaciones disponibles son locales; no hay workflows acreditados en la referencia. | [#101](https://github.com/ifonlob/Cuidalia/issues/101) · [PR #182](https://github.com/ifonlob/Cuidalia/pull/182)                                                                                                            | Automatización no acreditada; no se presenta el lint o los tests locales como CI.                                      |
+
+- **Resultado demostrable del ciclo:** estructura técnica inicial y comprobación de comunicación entre las capas mediante el procedimiento del README. Es un resultado de infraestructura, no una funcionalidad completa del MVP. Los resultados exactos y la fecha de la demo inicial deben enlazarse si el equipo conserva esa evidencia.
+- **Trabajo que no se terminó y motivo:** la automatización CI sigue pendiente al 13/12/2026; no consta en el material consultado la causa exacta de su aplazamiento en S1. RF-01 a RF-05 corresponden a ciclos posteriores.
+- **¿Qué aprendimos o qué cambió nuestra comprensión?:** como conclusión retrospectiva, separar las capas y acordar cómo ejecutarlas permite abordar los requisitos funcionales con menos incertidumbre. La necesidad de distinguir pruebas locales de CI queda reflejada en la documentación posterior.
+
+#### 4. Incidencias, riesgos y decisiones
+
+| Incidencia, riesgo o cambio              | Efecto en el objetivo, alcance o calendario                   | Decisión / alternativa elegida y motivo                                                                                         | Responsable del siguiente paso                               | Fecha de comprobación                                      | Enlace                                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependencia entre cliente, API y MongoDB | Un fallo de entorno puede impedir las pruebas de integración. | Mantener una estructura MERN común y procedimientos de arranque y prueba documentados.                                          | Referentes iniciales FE, BE y BD; QA verifica.               | En el arranque de S2; fecha histórica por confirmar.       | [README](https://github.com/ifonlob/Cuidalia/blob/develop/README.md)                                                                                    |
+| CI pendiente                             | No se dispone de una comprobación automática por PR.          | Registrar resultados locales hasta implantar la automatización; decisión conciliada al corte, no atribuida a una reunión de S1. | Alejandro como QA inicial; referente vigente según rotación. | 16/12/2026: comprobar seguimiento, no exigir implantación. | [#101](https://github.com/ifonlob/Cuidalia/issues/101) · [#182](https://github.com/ifonlob/Cuidalia/pull/182)                                           |
+| Uso de datos personales en pruebas       | Riesgo de privacidad en un producto de ayuda a domicilio.     | Usar exclusivamente datos ficticios en desarrollo, pruebas y demo, según la norma documentada.                                  | Equipo completo.                                             | En cada revisión de datos.                                 | [Contrato](https://github.com/ifonlob/Cuidalia/blob/develop/docs/CONTRATO.md) · [AGENTS.md](https://github.com/ifonlob/Cuidalia/blob/develop/AGENTS.md) |
+
+#### 5. Retrospectiva breve
+
+- **Mantener:** la separación frontend/backend/datos, el procedimiento común de ejecución y el seguimiento por issues y PR.
+- **Cambiar:** evitar que una comprobación local o una tarea con trabajo pendiente se interpreten como aceptación completa; conservar enlaces a resultados concretos.
+- **Probar en el próximo ciclo:** definir primero los contratos de autenticación y persistencia y documentar las pruebas ejecutadas. Responsables iniciales propuestos: Irene y Pablo, con Daniel y Alejandro como revisores de las áreas afectadas. Comprobar que frontend, backend, datos y QA pueden trabajar con el mismo contrato. Estas acciones son propuestas de mejora retrospectiva, no acuerdos de reunión confirmados.
+
+#### 6. Plan del siguiente sprint o ciclo
+
+- **Fechas previstas:** desde (fecha de inicio de S2 según Project, pendiente de verificar) hasta (fecha de fin de S2 según Project, pendiente de verificar).
+- **Objetivo del sprint:** permitir que coordinación y cuidador inicien sesión y que el servidor controle el acceso según identidad y rol; preparar la verificación del recorrido de autenticación.
+- **Qué queda fuera de este sprint:** consulta funcional de cuadrantes, bajas, candidatos, asignación y aceptación, así como las ampliaciones excluidas del MVP.
+
+| Orden | Issue / resultado                                                                                                           | Por qué contribuye al objetivo                                       | Dependencias                      | Responsable(s) inicial(es)                              | Estimación / tamaño                                   | Cómo se comprobará                                                        |
+| ----: | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+|     1 | [#102 — RF-01](https://github.com/ifonlob/Cuidalia/issues/102): contrato de autenticación y persistencia                    | Define el comportamiento común de login, sesión, permisos y errores. | Base MERN y modelos iniciales.    | Irene (BE), Pablo (BD), revisión de Daniel y Alejandro. | Parte de las 48 h-persona del S2.                     | Contratos revisados, pruebas de errores y comportamiento de sesión.       |
+|     2 | Persistencia de usuarios y sesiones ([PR #139](https://github.com/ifonlob/Cuidalia/pull/139), evidencia posterior)          | Permite identificar usuarios y gestionar sesiones revocables.        | Contrato de persistencia.         | Pablo.                                                  | Parte de S2; estimación individual en plan detallado. | Pruebas de modelos, índices y operaciones de sesiones.                    |
+|     3 | API de autenticación y control de acceso                                                                                    | Protege recursos y aplica las reglas de identidad y rol.             | Contratos y datos.                | Irene (BE).                                             | Parte de S2.                                          | Login, renovación, revocación y accesos no autorizados.                   |
+|     4 | Ciclo de sesión del cliente e interfaz FE-1                                                                                 | Hace utilizable el acceso para ambos perfiles.                       | Contrato HTTP y API.              | Daniel (FE).                                            | Parte de S2.                                          | Login desde entrada normal, navegación por rol y recarga.                 |
+|     5 | [#146 — QA-1](https://github.com/ifonlob/Cuidalia/issues/146) y [#101 — CI](https://github.com/ifonlob/Cuidalia/issues/101) | Comprueba seguridad, aislamiento, revocación y regresiones.          | API, cliente y entorno de prueba. | Alejandro (QA), apoyo de BE/BD/FE.                      | Parte de S2.                                          | Pruebas automatizadas, navegador y evidencia de CI cuando esté operativa. |
+
+- **¿El trabajo seleccionado es abordable con el tiempo y recursos disponibles?:** revisar. El plan estima 48 h-persona para S2, pero la capacidad histórica y las horas reales no se han contrastado. Priorizar contratos, API y pruebas; explicitar dependencias de interfaz y entorno HTTPS.
+- **¿Qué debemos aclarar o dividir antes de empezar?:** contrato HTTP, política de sesiones, roles, persistencia, casos de error y condiciones de validación en navegador.
+- **Próxima revisión:** cierre de S2 según la iteración del Project (fecha no verificada); se espera evidencia del flujo de login, renovación, revocación y acceso por rol, distinguiendo lo pendiente.
+
+#### 7. Acuerdos y actualización del tablero
+
+Estado verificable a partir de la documentación disponible; confirmar las actuaciones históricas del equipo antes de dar los pendientes por cumplidos.
+
+- [x] Issues seleccionadas vinculadas al objetivo: RF-01 y QA-1 identificadas en el backlog posterior.
+- [ ] Prioridades y dependencias actualizadas en el Project: comprobar.
+- [x] Responsables iniciales y colaboración visibles en la documentación del reparto S1–S2.
+- [ ] Estados del Project coinciden con la situación real: no verificado.
+- [ ] Bloqueos anotados con siguiente paso en las issues históricas: revisar #101.
+- [ ] Documentación enlazada y actualizada, sin copias contradictorias: confirmar integración de #182 y sincronización de wiki.
+- [ ] Fecha de revisión comunicada a quienes no estuvieron: pendiente de confirmar asistencia y comunicación.
+
+**Acuerdos que debe recordar el equipo:** conservar el reparto inicial de roles, trabajar por ramas y PR, documentar pruebas reproducibles y utilizar datos ficticios. Confirmar los acuerdos adoptados efectivamente en S1; las normas vigentes están recogidas en el [contrato](https://github.com/ifonlob/Cuidalia/blob/develop/docs/CONTRATO.md).
+
+#### 8. Aportación individual
+
+La documentación disponible identifica el reparto inicial, pero el diff de #182 no desglosa las aportaciones individuales de S1 con sus commits o PR originales. Cada estudiante debe añadir su propia descripción y un enlace directo a su trabajo; el rol no acredita por sí solo la ejecución.
+
+| Estudiante         | Aportación propia concreta                                                                                   | Evidencia / enlace                                                                                                                 | Decisión o problema que puede explicar                                                        | Siguiente paso                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Irene Foncubierta  | Pendiente de completar personalmente: trabajo de infraestructura o backend efectivamente realizado en S1.    | [Servidor e historial](https://github.com/ifonlob/Cuidalia/tree/develop/server); añadir commit/PR propio.                          | Explicar la configuración del servidor y su comunicación con las otras capas, si corresponde. | Enlazar la evidencia propia y confirmar el traspaso a RF-01.                |
+| Daniel Espinosa    | Pendiente de completar personalmente: trabajo de cliente o frontend efectivamente realizado en S1.           | [Cliente](https://github.com/ifonlob/Cuidalia/tree/develop/client); añadir commit/PR propio.                                       | Explicar la estructura inicial del cliente y consumo de la API, si corresponde.               | Enlazar la evidencia propia y preparar el acceso.                           |
+| Pablo Reyes        | Pendiente de completar personalmente: trabajo de configuración o datos efectivamente realizado en S1.        | [Historial del repositorio](https://github.com/ifonlob/Cuidalia/commits/develop/); añadir commit/PR propio.                        | Explicar el entorno de datos y su separación para pruebas, si corresponde.                    | Enlazar la evidencia propia y preparar persistencia de usuarios y sesiones. |
+| Alejandro Espinosa | Pendiente de completar personalmente: comprobaciones de infraestructura o QA efectivamente realizadas en S1. | [#101](https://github.com/ifonlob/Cuidalia/issues/101) como seguimiento de CI, no como prueba de autoría; añadir evidencia propia. | Explicar qué comprobaciones se hicieron y cuáles quedaron pendientes.                         | Enlazar resultados originales y preparar QA de RF-01.                       |
+
+---
+
+### Sprint 2 — RF-01: Autenticación y roles
+
+**Estado:** implementación de API, sesiones y ciclo de sesión del cliente integrada; RF-01 y QA-1 figuran cerradas administrativamente, pero la puerta de salida completa no está acreditada.
+
+#### 1. Identificación y estado de partida
+
+- **Equipo:** CUIDALIA Studio (Irene, Daniel, Pablo y Alejandro).
+- **Fecha de reunión:** pendiente de confirmar; reconstrucción documental del 13/12/2026.
+- **Sprint / ciclo:** Sprint 2 — RF-01, autenticación, roles y CI. Esfuerzo estimado retrospectivamente: **48 horas-persona**.
+- **Integrantes presentes:** pendiente de confirmar.
+- **Integrantes ausentes y cómo se compartirán los acuerdos:** pendiente de confirmar; compartir por enlace desde el README y Discord.
+- **Repositorio:** [CUIDALIA](https://github.com/ifonlob/Cuidalia).
+- **GitHub Project:** [Tablero](https://github.com/users/ifonlob/projects/6).
+- **Propuesta informal (enlace y estado):** [documentación de propuesta](https://github.com/ifonlob/Cuidalia/tree/develop/docs/propuesta); versión informal y estado histórico pendientes de confirmar.
+- **Propuesta formal (enlace y estado):** [propuesta consolidada](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/PROPUESTA.md); alcance documentado; estado histórico de entrega/revisión pendiente de confirmar.
+- **¿Repo y Project accesibles para el equipo?:** hay actividad de issues y PR y uso del repositorio; permisos individuales del Project pendientes de comprobación.
+
+#### 2. Objetivo y alcance vigentes
+
+- **Problema y persona usuaria:** coordinación y cuidadores necesitan acceder únicamente a los recursos que les corresponden antes de gestionar servicios y sustituciones.
+- **Objetivo del producto:** facilitar el recorrido de sustitución con control de acceso y aislamiento de información por empresa y rol.
+- **MVP / resultado mínimo previsto:** RF-01 a RF-05, con acceso autenticado como dependencia transversal.
+- **Incluye en este momento:** RF-01: autenticación, hash de contraseñas, sesiones persistentes, autorización, ciclo de sesión del cliente, interfaz de acceso y verificación de permisos y revocación.
+- **Queda fuera por ahora:** funcionalidades de consulta de cuadrantes y sustitución (RF-02 a RF-05) y las ampliaciones del MVP: portal familiar, fichaje, mapas, chat, push, SOS, checklist y automatizaciones avanzadas.
+- **Supuestos o preguntas por validar:** UI de login y navegación por rol disponibles desde la entrada normal; entorno HTTPS con proxy para las pruebas de navegador; CI operativa; datos de prueba aislados.
+- **¿Ha cambiado la propuesta o el alcance desde la reunión anterior?:** no se identifica un cambio funcional acreditado del MVP. En la conciliación del corte se distingue el cierre administrativo de #102 y #146 de la aceptación completa y se conserva el seguimiento de la interfaz, el proxy y CI. Véase [PR #182](https://github.com/ifonlob/Cuidalia/pull/182).
+
+#### 3. Revisión desde la última reunión
+
+| Trabajo previsto (issue/enlace)                                                | Estado real                                  | Qué se ha realizado                                                                                     | Evidencia comprobable (enlace)                                                                                                                                                                                                                        | Criterio o resultado verificado                                                                                                                |
+| ------------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#102 — RF-01](https://github.com/ifonlob/Cuidalia/issues/102): contrato y API | Integrados; aceptación completa pendiente    | Definición del contrato, autenticación, gestión de sesiones y control de acceso en servidor.            | [Contrato HTTP](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-CONTRATO-HTTP.md) · [Decisiones](https://github.com/ifonlob/Cuidalia/blob/develop/docs/DECISIONES.md)                                                                     | Comportamiento de API y gestión de sesiones documentados; el cierre de #102 no acredita el login visible.                                      |
+| Persistencia de usuarios y sesiones                                            | Integrada                                    | Modelos, índices y operaciones de persistencia de cuentas y sesiones.                                   | [PR #139](https://github.com/ifonlob/Cuidalia/pull/139) · [Contrato de persistencia](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-PERSISTENCIA.md)                                                                                     | Evidencia de implementación de persistencia; revisar sus criterios concretos en la PR.                                                         |
+| Ciclo de sesión del cliente                                                    | Integrado parcialmente respecto al recorrido | `AuthProvider` y ciclo de sesión del cliente; la entrada principal todavía muestra la portada de salud. | [main.jsx](https://github.com/ifonlob/Cuidalia/blob/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c/client/src/main.jsx) · [App.jsx](https://github.com/ifonlob/Cuidalia/blob/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c/client/src/App.jsx)                   | No se acredita login y navegación por rol desde la entrada normal.                                                                             |
+| [#146 — QA-1](https://github.com/ifonlob/Cuidalia/issues/146): Parte 1         | Integrada; issue cerrada administrativamente | QA automatizado de aislamiento, revocación y concurrencia.                                              | [PR #147](https://github.com/ifonlob/Cuidalia/pull/147) · [commit ebe1047](https://github.com/ifonlob/Cuidalia/commit/ebe10475941472c853ccc48bc59b0372f807b28b) · [Informe QA-1](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-QA-1.md) | Resultado publicado de esa rama: 470 pruebas de servidor en 45 archivos, 57 de cliente en 8 archivos y lint limpio. No es una ejecución nueva. |
+| QA-1: Parte 2, navegador real                                                  | Pendiente                                    | Lista de verificación preparada; depende de FE-1 y proxy HTTPS.                                         | [Informe QA-1](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-QA-1.md)                                                                                                                                                                   | Recorrido de navegador con ambos roles y proxy HTTPS todavía no acreditado.                                                                    |
+| [#101 — CI](https://github.com/ifonlob/Cuidalia/issues/101)                    | Pendiente                                    | Pruebas ejecutadas localmente, sin workflows acreditados.                                               | [#101](https://github.com/ifonlob/Cuidalia/issues/101) · [#182](https://github.com/ifonlob/Cuidalia/pull/182)                                                                                                                                         | No se atribuyen los resultados a CI.                                                                                                           |
+
+- **Resultado demostrable del ciclo:** API de autenticación y autorización, gestión de sesiones persistentes y comprobaciones automatizadas. La evidencia de QA-1 corresponde a `ebe1047`; no equivale a una demostración completa de acceso y navegación por rol.
+- **Trabajo que no se terminó y motivo:** FE-1, navegación global por rol, Parte 2 de QA-1 y CI. Las verificaciones de navegador dependen del montaje de la interfaz y del entorno HTTPS autorizado. El cierre administrativo de #102/#146 no elimina esos pendientes.
+- **¿Qué aprendimos o qué cambió nuestra comprensión?:** una funcionalidad puede tener su API y pruebas automatizadas disponibles sin que el recorrido completo esté aceptado. Es necesario registrar cada tipo de comprobación por separado y enlazar los pendientes a tareas de seguimiento.
+
+#### 4. Incidencias, riesgos y decisiones
+
+| Incidencia, riesgo o cambio                                  | Efecto en el objetivo, alcance o calendario                               | Decisión / alternativa elegida y motivo                                                                                  | Responsable del siguiente paso                                          | Fecha de comprobación                                               | Enlace                                                                                                                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gestión de sesiones y permisos                               | Condiciona la seguridad y las consultas posteriores.                      | Mantener el contrato de autenticación y persistencia, con revocación y control de acceso en servidor.                    | Irene (BE inicial) y Pablo (BD inicial), traspaso a responsables de S3. | En las pruebas de RF-01 y al integrar RF-02.                        | [Contrato HTTP](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-CONTRATO-HTTP.md) · [Persistencia](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-PERSISTENCIA.md) |
+| FE-1 y navegación por rol pendientes                         | Impide aceptar el recorrido de RF-01 desde la entrada normal.             | Mantener pendiente el criterio completo; enlazar su seguimiento y coordinar el montaje.                                  | Daniel, referente FE de RF-01, con Irene, FE de S3.                     | 16/12/2026: comprobar seguimiento; ejecución según disponibilidad.  | [#102](https://github.com/ifonlob/Cuidalia/issues/102) · [Informe QA-1](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-QA-1.md)                                                |
+| QA-1 Parte 2 depende de UI y HTTPS                           | No se acredita el navegador real ni el comportamiento de proxy.           | Conservar la lista de verificación y ejecutarla cuando se disponga del entorno autorizado.                               | Alejandro, autor de QA-1, con apoyo del QA vigente.                     | Cuando FE-1 y HTTPS estén disponibles; comprobar registro al corte. | [#146](https://github.com/ifonlob/Cuidalia/issues/146) · [PR #147](https://github.com/ifonlob/Cuidalia/pull/147)                                                                            |
+| CI pendiente                                                 | No se automatizan las comprobaciones de cada PR.                          | Mantener la evidencia local y el seguimiento de #101; no declarar CI verde.                                              | QA e integración según el reparto vigente.                              | 16/12/2026: comprobar estado.                                       | [#101](https://github.com/ifonlob/Cuidalia/issues/101)                                                                                                                                      |
+| Cambio de planificación y rotación documentado después de S2 | Se redistribuye la responsabilidad técnica de los siguientes incrementos. | Plan de nueve sprints integrado el 11/12/2026; separar RF-02, RF-03, RF-04 y RF-05a/b y validar capacidad en cada ciclo. | Equipo completo.                                                        | Inicio y revisiones de S3; contraste al corte.                      | [PR #151](https://github.com/ifonlob/Cuidalia/pull/151) · [PR #182](https://github.com/ifonlob/Cuidalia/pull/182)                                                                           |
+
+#### 5. Retrospectiva breve
+
+- **Mantener:** contratos técnicos explícitos, separación de responsabilidades, pruebas de seguridad y registro de resultados con la versión del código.
+- **Cambiar:** no equiparar el cierre de una issue con la aceptación del recorrido completo cuando falten criterios, interfaz o pruebas de navegador.
+- **Probar en el próximo ciclo:** revisar los criterios de aceptación y dependencias antes de cerrar las issues, con matriz de pruebas de RF-02. Pablo (QA de S3) y responsables de cada subtarea pueden comprobar que cada criterio tiene evidencia, o un pendiente explícito con siguiente paso. Propuesta de mejora para validar con el equipo.
+
+#### 6. Plan del siguiente sprint o ciclo
+
+- **Fechas previstas:** inicio y fin de S3 según [calendario del plan](https://github.com/ifonlob/Cuidalia/pull/151) y Project, pendientes de contrastar. Consta que S3 está en curso el 11 y el 13/12/2026.
+- **Objetivo del sprint:** consultar los servicios programados de la empresa por periodo con datos reales de la API.
+- **Qué queda fuera de este sprint:** CRUD de turnos, gestión de bajas (RF-03), candidatos (RF-04), asignación/aceptación (RF-05), calendario avanzado y ampliaciones del MVP.
+
+| Orden | Issue / resultado                                                                                                                                                                                                                                                         | Por qué contribuye al objetivo                                              | Dependencias                                                     | Responsable(s) inicial(es)                     | Estimación / tamaño              | Cómo se comprobará                                                            |
+| ----: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
+|     1 | [#152 — Contrato HTTP](https://github.com/ifonlob/Cuidalia/issues/152)                                                                                                                                                                                                    | Define intervalo, DTO, orden, permisos y errores comunes a todas las capas. | S2-01, contrato de RF-01.                                        | Daniel (BE); Irene, Alejandro y Pablo revisan. | **2 h** (S3-01).                 | Contrato de GET /api/visits revisado por FE, BD y QA.                         |
+|     2 | [#154](https://github.com/ifonlob/Cuidalia/issues/154), [#155](https://github.com/ifonlob/Cuidalia/issues/155), [#156](https://github.com/ifonlob/Cuidalia/issues/156), [#157](https://github.com/ifonlob/Cuidalia/issues/157): persistencia, consultas y datos ficticios | Permite recuperar servicios de la empresa por intervalo.                    | Contrato y modelos de datos.                                     | Alejandro (BD).                                | Parte de las 43 h-persona de S3. | Consultas por empresa, solapamiento temporal y datos aislados.                |
+|     3 | [#158](https://github.com/ifonlob/Cuidalia/issues/158), [#159](https://github.com/ifonlob/Cuidalia/issues/159), [#160](https://github.com/ifonlob/Cuidalia/issues/160): filtros, endpoint protegido y pruebas                                                             | Expone servicios válidos sin acceder a datos de otra empresa.               | Contrato, datos y autenticación de servidor.                     | Daniel (BE).                                   | Parte de S3.                     | Validaciones, 200/401/403/400/503 según caso, aislamiento y regresiones.      |
+|     4 | [#161](https://github.com/ifonlob/Cuidalia/issues/161), [#162](https://github.com/ifonlob/Cuidalia/issues/162), [#163](https://github.com/ifonlob/Cuidalia/issues/163): vista, servicio HTTP y filtros                                                                    | Permite elegir la semana y consultar la información desde la interfaz.      | Contrato y datos de ejemplo; puede avanzar en paralelo con BE.   | Irene (FE).                                    | Parte de S3.                     | Tabla semanal, filtros, comportamiento de interfaz y cliente HTTP.            |
+|     5 | [#164 — Integración](https://github.com/ifonlob/Cuidalia/issues/164)                                                                                                                                                                                                      | Sustituye datos de ejemplo por resultados de la API.                        | Endpoint, servicio HTTP y componentes.                           | Irene (FE), revisión de Daniel.                | Parte de S3.                     | Carga, vacío, error, reintento, cambio de semana y datos reales.              |
+|     6 | [#165](https://github.com/ifonlob/Cuidalia/issues/165)–[#168](https://github.com/ifonlob/Cuidalia/issues/168): QA y aceptación                                                                                                                                            | Acredita los criterios de RF-02 de forma independiente.                     | Contrato, matriz de datos, API, interfaz integrada y navegación. | Pablo (QA), apoyo de Alejandro.                | Parte de S3.                     | Matriz, QA de API, recorrido UI y registro de resultado, bloqueos y traspaso. |
+
+- **¿El trabajo seleccionado es abordable con el tiempo y recursos disponibles?:** revisar. El plan prevé 43 h-persona y 16 subtareas. Se puede avanzar en contratos, API y componentes aunque falte la navegación global; la puerta de salida de RF-02 depende de resolver el acceso desde la aplicación y del QA independiente.
+- **¿Qué debemos aclarar o dividir antes de empezar?:** definir intervalo, zona horaria, DTO, permisos y orden del endpoint; identificar los pendientes heredados de RF-01 y separar integración de aceptación. La decisión posterior fija semana de Madrid y fin exclusivo; véase [DECISIONES.md](https://github.com/ifonlob/Cuidalia/blob/develop/docs/DECISIONES.md).
+- **Próxima revisión:** 16/12/2026 como corte documental; cierre del sprint según Project. Mostrar contrato, persistencia, endpoint, interfaz, resultados de pruebas y pendientes.
+
+#### 7. Acuerdos y actualización del tablero
+
+- [x] Issues seleccionadas vinculadas al objetivo: #103 y subtareas de RF-02 identificadas.
+- [ ] Prioridades y dependencias actualizadas en el Project: contrastar campos e iteraciones.
+- [x] Responsables iniciales y colaboración visibles en el plan de rotación y la evidencia documental.
+- [ ] Estados del Project coinciden con la situación real: revisar cierres administrativos #102 y #146 y pendientes derivados.
+- [x] Bloqueos anotados con siguiente paso en la propuesta de conciliación de #182; pendiente confirmar enlaces en las issues.
+- [ ] Documentación enlazada y actualizada, sin mantener copias contradictorias: confirmar integración de #182 y actualización de wiki.
+- [ ] Fecha de revisión comunicada a quienes no estuvieron: pendiente de confirmar.
+
+**Acuerdos que debe recordar el equipo:** mantener las restricciones de RF-01 en los endpoints posteriores; no declarar aceptada la autenticación completa hasta disponer de las evidencias del recorrido por rol; utilizar la rotación prevista desde S3 y conservar el QA independiente. Confirmar el traslado de los pendientes en las issues, conforme a [#151](https://github.com/ifonlob/Cuidalia/pull/151) y la conciliación de [#182](https://github.com/ifonlob/Cuidalia/pull/182).
+
+#### 8. Aportación individual
+
+Descripción inicial basada en evidencias del proyecto; cada integrante debe confirmar la autoría concreta, añadir su propia explicación y completar los enlaces individuales que falten.
+
+| Estudiante         | Aportación propia concreta                                                                                                                      | Evidencia / enlace                                                                                                                                                                                         | Decisión o problema que puede explicar                                     | Siguiente paso                                                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Irene Foncubierta  | Referente inicial de backend de RF-01. Pendiente de que Irene identifique su implementación concreta y PR propia de autenticación/autorización. | [Contrato HTTP RF-01](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-CONTRATO-HTTP.md) · [Decisiones](https://github.com/ifonlob/Cuidalia/blob/develop/docs/DECISIONES.md); añadir PR propia. | Explicar las reglas de acceso y gestión de sesiones que haya implementado. | Realizar traspaso de BE a Daniel y asumir FE de S3.                         |
+| Daniel Espinosa    | Referente inicial de frontend de RF-01; el ciclo de sesión está integrado. Pendiente confirmar su aportación específica con PR propia.          | [Cliente](https://github.com/ifonlob/Cuidalia/tree/develop/client) · [Informe QA-1](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-QA-1.md); añadir PR propia.                                | Explicar el ciclo de sesión y la dependencia pendiente del login visible.  | Coordinar FE-1 con Irene y asumir BE de S3.                                 |
+| Pablo Reyes        | Modelos, índices y operaciones de usuarios y sesiones.                                                                                          | [PR #139](https://github.com/ifonlob/Cuidalia/pull/139).                                                                                                                                                   | Explicar el contrato de persistencia y el tratamiento de sesiones.         | Traspasar los datos a Alejandro y asumir QA de S3.                          |
+| Alejandro Espinosa | QA automatizado de autenticación: aislamiento, revocación y concurrencia.                                                                       | [PR #147](https://github.com/ifonlob/Cuidalia/pull/147) · [Informe QA-1](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-QA-1.md).                                                             | Explicar alcance de Parte 1 y dependencia de interfaz/HTTPS para Parte 2.  | Traspasar QA a Pablo, asumir BD de S3 y retomar Parte 2 cuando sea posible. |
+
+---
+
+### Sprint 3 — RF-02: Cuadrantes
+
+**Estado:** en curso al 13/12/2026. Persistencia, API protegida, tabla, selector y cliente HTTP integrados; integración real de la pantalla en PR #181 abierta en la referencia. Aceptación independiente de RF-02 pendiente.
+
+#### 1. Identificación y estado de partida
+
+- **Equipo:** CUIDALIA Studio (Irene, Daniel, Pablo y Alejandro).
+- **Fecha de reunión:** pendiente de confirmar; seguimiento documental del 13/12/2026 para el corte del 16/12/2026.
+- **Sprint / ciclo:** Sprint 3 — RF-02, Cuadrantes. **43 horas-persona estimadas y 16 subtareas**.
+- **Integrantes presentes:** pendiente de confirmar.
+- **Integrantes ausentes y cómo se compartirán los acuerdos:** pendiente de confirmar; publicar el seguimiento enlazado desde README y comunicar decisiones y bloqueos por Discord.
+- **Repositorio:** [CUIDALIA](https://github.com/ifonlob/Cuidalia), referencia integrada [590ff4c](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c); PR [#181](https://github.com/ifonlob/Cuidalia/pull/181) y [#182](https://github.com/ifonlob/Cuidalia/pull/182) consultadas como evidencia de cambios pendientes de verificar en la rama integrada.
+- **GitHub Project:** [Tablero de CUIDALIA](https://github.com/users/ifonlob/projects/6).
+- **Propuesta informal (enlace y estado):** [documentación de propuesta](https://github.com/ifonlob/Cuidalia/tree/develop/docs/propuesta); confirmar versión informal y estado de entrega.
+- **Propuesta formal (enlace y estado):** [PROPUESTA.md](https://github.com/ifonlob/Cuidalia/blob/develop/docs/propuesta/PROPUESTA.md); documentación consolidada con revisión propuesta en #182. No se ha acreditado la entrega o revisión formal por el profesorado en el material disponible.
+- **¿Repo y Project accesibles para el equipo?:** hay trabajo integrado y PR de los cuatro integrantes, y el documento de #182 referencia las asignaciones del tablero. Confirmar el acceso individual y el acceso de lectura para el profesorado; no se ha inspeccionado directamente la configuración del Project.
+
+#### 2. Objetivo y alcance vigentes
+
+- **Problema y persona usuaria:** la persona coordinadora necesita conocer los servicios programados de su empresa y consultarlos por periodo para poder identificar posteriormente los afectados por una baja.
+- **Objetivo del producto:** facilitar la gestión de bajas y sustituciones con una consulta clara de turnos, selección de candidatos válidos, asignación y aceptación.
+- **MVP / resultado mínimo previsto:** RF-01 a RF-05. S3 aporta RF-02, la consulta de servicios programados.
+- **Incluye en este momento:** consulta de solo lectura por periodo, persistencia y datos ficticios de visitas, API protegida `GET /api/visits`, tabla semanal, selector de semana, cliente HTTP, estados de carga/vacío/error/reintento y verificaciones de permisos y aislamiento. Semana en `Europe/Madrid`, desde lunes a las 00:00 hasta el lunes siguiente a las 00:00 (fin exclusivo); API con instantes UTC y visitas que solapan el intervalo.
+- **Queda fuera por ahora:** CRUD de turnos, gestión de bajas (RF-03), candidatos (RF-04), asignación y aceptación (RF-05), calendario avanzado, portal familiar, fichaje, mapas, chat, notificaciones y otras ampliaciones.
+- **Supuestos o preguntas por validar:** completar navegación global, QA independiente, aceptación de subtareas y traspaso; representar afectación e indisponibilidad para RF-03 y siguientes ciclos; confirmar capacidad navideña y disponibilidad de entorno HTTPS.
+- **¿Ha cambiado la propuesta o el alcance desde la reunión anterior?:** sí, cambia la planificación de seis a nueve sprints y se aplica la rotación (Irene FE, Daniel BE, Pablo QA, Alejandro BD), sin ampliar el alcance funcional del MVP. También se concretan el intervalo temporal de consulta y el DTO con `caregiver.id`. Referencias: [PR #151](https://github.com/ifonlob/Cuidalia/pull/151), [registro de decisiones](https://github.com/ifonlob/Cuidalia/blob/develop/docs/DECISIONES.md) y [PR #182](https://github.com/ifonlob/Cuidalia/pull/182).
+
+#### 3. Revisión desde la última reunión
+
+| Trabajo previsto (issue/enlace)                                                                                                                                                                                                                                | Estado real                                                            | Qué se ha realizado                                                                               | Evidencia comprobable (enlace)                                                                                                                                                                                            | Criterio o resultado verificado                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#154](https://github.com/ifonlob/Cuidalia/issues/154), [#155](https://github.com/ifonlob/Cuidalia/issues/155), [#156](https://github.com/ifonlob/Cuidalia/issues/156), [#157](https://github.com/ifonlob/Cuidalia/issues/157) — persistencia y datos          | Integrados; issues cerradas                                            | Modelo/consultas de visitas, datos ficticios y filtrado por empresa y periodo.                    | PR [#169](https://github.com/ifonlob/Cuidalia/pull/169), [#170](https://github.com/ifonlob/Cuidalia/pull/170), [#171](https://github.com/ifonlob/Cuidalia/pull/171), [#172](https://github.com/ifonlob/Cuidalia/pull/172) | Persistencia y consultas incorporadas; Alejandro apoya la preparación de datos de QA.                                                                                            |
+| [#152 — Contrato HTTP](https://github.com/ifonlob/Cuidalia/issues/152)                                                                                                                                                                                         | Integrado y revisado por FE; issue abierta                             | Ruta, intervalo, DTO, orden, permisos y errores definidos.                                        | [PR #173](https://github.com/ifonlob/Cuidalia/pull/173) · [Contrato RF-02](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-02-CONTRATO-HTTP.md)                                                                  | Daniel debe recoger la revisión de BD y QA antes del cierre.                                                                                                                     |
+| [#158 — Filtros de API](https://github.com/ifonlob/Cuidalia/issues/158)                                                                                                                                                                                        | Integrados y aprobados; issue abierta                                  | Validación de formato, orden y límite; errores de autenticación/rol antes de validación.          | [PR #174](https://github.com/ifonlob/Cuidalia/pull/174) · [PR #176](https://github.com/ifonlob/Cuidalia/pull/176)                                                                                                         | Evidencia disponible para revisar y cerrar la subtarea.                                                                                                                          |
+| [#159 — Endpoint protegido y DTO](https://github.com/ifonlob/Cuidalia/issues/159)                                                                                                                                                                              | Integrado; aceptación pendiente                                        | `GET /api/visits`, aislamiento por empresa y proyección del DTO; incorporación de `caregiver.id`. | [PR #175](https://github.com/ifonlob/Cuidalia/pull/175) · [PR #180](https://github.com/ifonlob/Cuidalia/pull/180)                                                                                                         | Cobertura de 200 con lista/vacío, 401, 403 y 503; GitHub descartó la aprobación de #175 al cambiar la base antes del merge.                                                      |
+| [#160 — Pruebas de backend](https://github.com/ifonlob/Cuidalia/issues/160)                                                                                                                                                                                    | Integradas; aceptación pendiente                                       | Pruebas de fechas, orden, vacío, rol, aislamiento, proyecciones y MongoDB caído.                  | [PR #176](https://github.com/ifonlob/Cuidalia/pull/176) · [commit 07d5449](https://github.com/ifonlob/Cuidalia/commit/07d5449706000ef8530bcc818aa7bb56e9a06af3)                                                           | 526 pruebas de servidor en 50 archivos y lint limpio en esa rama; 503 comprobado al cerrar MongoDB. GitHub descartó la aprobación al cambiar la base antes del merge.            |
+| [#161](https://github.com/ifonlob/Cuidalia/issues/161), [#162](https://github.com/ifonlob/Cuidalia/issues/162), [#163](https://github.com/ifonlob/Cuidalia/issues/163) — tabla, servicio HTTP y filtros                                                        | Integrados; issues cerradas                                            | Vista de Cuadrantes, tabla, selector semanal y servicio HTTP.                                     | [PR #177](https://github.com/ifonlob/Cuidalia/pull/177) · [PR #178](https://github.com/ifonlob/Cuidalia/pull/178) · [PR #179](https://github.com/ifonlob/Cuidalia/pull/179)                                               | Componentes integrados; la pantalla de la base `develop` aún usa datos de ejemplo.                                                                                               |
+| [#164 — Integración real](https://github.com/ifonlob/Cuidalia/issues/164)                                                                                                                                                                                      | Implementada y comprobada en rama; pendiente de revisión e integración | Conexión de la pantalla con API y estados de carga, vacío, error y reintento.                     | [PR #181](https://github.com/ifonlob/Cuidalia/pull/181) · [commit 189327a](https://github.com/ifonlob/Cuidalia/commit/189327a87713fdc9855d4ae29edb9202c8df5267)                                                           | 137 pruebas de cliente en 15 archivos; lint y build correctos; aislamiento, cambio de semana, error y reintento en navegador con montaje aislado. No acredita navegación global. |
+| [#165](https://github.com/ifonlob/Cuidalia/issues/165), [#166](https://github.com/ifonlob/Cuidalia/issues/166), [#167](https://github.com/ifonlob/Cuidalia/issues/167), [#168](https://github.com/ifonlob/Cuidalia/issues/168) — QA independiente y aceptación | Pendiente de completar y documentar                                    | Plan de matriz, QA de API, verificación UI y traspaso.                                            | Issues enlazadas y [seguimiento documental de #182](https://github.com/ifonlob/Cuidalia/pull/182)                                                                                                                         | Falta evidencia del QA independiente completo para aceptar [#103](https://github.com/ifonlob/Cuidalia/issues/103).                                                               |
+
+- **Resultado demostrable del ciclo:** base integrada de Cuadrantes con persistencia, endpoint protegido, tabla y selector semanal. En la rama #181 existe evidencia de conexión real mediante montaje aislado, todavía distinta de la versión integrada.
+- **Trabajo que no se terminó y motivo:** revisar/integrar #181, completar navegación global y QA independiente, recoger revisión BD/QA de #152, conciliar #158 y asentar aceptación de #159/#160. El login desde la entrada normal y las verificaciones HTTPS de RF-01 siguen pendientes; CI continúa en #101.
+- **¿Qué aprendimos o qué cambió nuestra comprensión?:** el nombre de un cuidador no es una identidad estable; por eso el contrato añade `caregiver.id`. Los intervalos de consulta requieren una zona horaria y límites explícitos. Las pruebas aisladas de una PR no acreditan el recorrido integrado desde la entrada normal. La trazabilidad de una PR y una issue debe distinguir integración de aceptación.
+
+##### Evidencias de regresión y límites
+
+| Versión y entorno                                                                                                                                   | Resultado publicado                                                                                                         | Qué no acredita                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [07d5449](https://github.com/ifonlob/Cuidalia/commit/07d5449706000ef8530bcc818aa7bb56e9a06af3), rama #176, Vitest/Supertest y MongoDB local aislado | 526 pruebas de servidor (50 archivos), lint limpio y comprobación de 503 por fallo de MongoDB.                              | QA independiente de #166 ni versiones posteriores.                                                            |
+| [590ff4c](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c), entorno local, Node.js 24 y bases aisladas            | 526 pruebas de servidor y 119 de cliente; lint de ambos y build de cliente correctos, según el seguimiento de #182.         | Código de #181, recorrido completo en navegador o QA independiente.                                           |
+| [189327a](https://github.com/ifonlob/Cuidalia/commit/189327a87713fdc9855d4ae29edb9202c8df5267), rama #181, Chrome, Express y MongoDB aislado        | 137 pruebas de cliente (15 archivos), lint y build correctos; aislamiento, cambio de semana, error y reintento comprobados. | No acredita navegación global, renovación por caducidad en ese navegador ni suite de servidor ejecutada allí. |
+
+Los resultados se recogen de las PR y del seguimiento incluido en #182; este documento no supone una nueva ejecución de pruebas. El recorrido completo de sustitución y usabilidad pertenece a S8 y todavía no tiene resultados registrados.
+
+#### 4. Incidencias, riesgos y decisiones
+
+| Incidencia, riesgo o cambio                                  | Efecto en el objetivo, alcance o calendario                                                          | Decisión / alternativa elegida y motivo                                                                                                                                               | Responsable del siguiente paso                                           | Fecha de comprobación                                                 | Enlace                                                                                                                                                                                                                            |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Periodo y zona horaria de Cuadrantes                         | Posibles inconsistencias en límites de semana y visitas que atraviesan el intervalo.                 | Semana vigente en `Europe/Madrid`, fin exclusivo y consulta mediante instantes UTC; recuperar visitas que solapen el intervalo.                                                       | Daniel (BE), Irene (FE), Alejandro (BD), Pablo (QA) verifica.            | Cierre de QA de S3; contraste al corte.                               | [#152](https://github.com/ifonlob/Cuidalia/issues/152) · [Decisiones](https://github.com/ifonlob/Cuidalia/blob/develop/docs/DECISIONES.md)                                                                                        |
+| Agrupación por nombre del cuidador                           | No identifica de forma estable a personas distintas con el mismo nombre.                             | Irene propone `caregiver.id`; Daniel acepta añadirlo solo para referencias válidas de cuidador de la misma empresa. Se conserva `null` en los demás casos y no se expone `companyId`. | Daniel mantiene contrato; Irene lo consume; Pablo verifica.              | Revisión de #164 y QA independiente de S3.                            | [PR #180](https://github.com/ifonlob/Cuidalia/pull/180) · [#164](https://github.com/ifonlob/Cuidalia/issues/164) · [Decisiones](https://github.com/ifonlob/Cuidalia/blob/develop/docs/DECISIONES.md)                              |
+| Issues abiertas con PR integradas y aprobaciones descartadas | El estado del backlog puede no reflejar la aceptación real.                                          | Revisar criterio por criterio; no cerrar automáticamente. #152 necesita revisión BD/QA, #158 tiene evidencia disponible y #159/#160 necesitan asentar aceptación.                     | Daniel y revisores de las áreas afectadas; Pablo (QA).                   | 16/12/2026: revisar seguimiento y estado.                             | [#152](https://github.com/ifonlob/Cuidalia/issues/152) · [#158](https://github.com/ifonlob/Cuidalia/issues/158) · [#159](https://github.com/ifonlob/Cuidalia/issues/159) · [#160](https://github.com/ifonlob/Cuidalia/issues/160) |
+| Pantalla integrada en #181, no en la base `develop`          | La versión integrada todavía no consulta datos reales desde la vista; no puede aceptarse todo RF-02. | Mantener #164 en revisión hasta aprobar/integrar; distinguir evidencias de rama y de base.                                                                                            | Irene, con revisión de Daniel y QA independiente de Pablo.               | Según revisión de #181; comprobar estado al 16/12/2026.               | [#164](https://github.com/ifonlob/Cuidalia/issues/164) · [#181](https://github.com/ifonlob/Cuidalia/pull/181)                                                                                                                     |
+| Login y navegación global pendientes de RF-01                | Impide verificar Cuadrantes desde la entrada normal.                                                 | Avanzar con API y componentes independientes; conservar la dependencia para la puerta de salida.                                                                                      | Daniel (referente FE-1 de RF-01) e Irene (FE actual); Pablo QA de RF-02. | Cuando esté disponible la navegación; comprobar seguimiento al corte. | [#102](https://github.com/ifonlob/Cuidalia/issues/102) · [#167](https://github.com/ifonlob/Cuidalia/issues/167) · [Informe QA-1](https://github.com/ifonlob/Cuidalia/blob/develop/docs/RF-01-QA-1.md)                             |
+| Cambio de seis a nueve sprints                               | La estimación económica anterior de 480 h queda desalineada.                                         | #182 propone utilizar 367 h-persona y 35 €/h como valoración académica uniforme; separar horas reales y desembolso.                                                                   | Equipo completo; revisar en cada cierre.                                 | 16/12/2026: confirmar revisión e integración documental.              | [#151](https://github.com/ifonlob/Cuidalia/pull/151) · [#182](https://github.com/ifonlob/Cuidalia/pull/182) · [Presupuesto](https://github.com/ifonlob/Cuidalia/blob/develop/docs/presupuesto.md)                                 |
+| Disponibilidad durante Navidad                               | Capacidad de S4 posiblemente menor que la estimada.                                                  | Confirmar compromiso real antes de iniciar S4; no presuponer trabajo en festivos.                                                                                                     | Equipo completo.                                                         | Sprint Planning de S4, fecha por confirmar.                           | [Plan de nueve sprints](https://github.com/ifonlob/Cuidalia/pull/151)                                                                                                                                                             |
+| Criterios de usabilidad: 7 clics y 6 acciones                | Pueden producir medidas distintas si no se define su significado.                                    | #182 propone registrar por separado clics, acciones y tiempo en cinco escenarios, con protocolo y ratificación previa.                                                                | QA de la validación y equipo completo.                                   | Antes de ejecutar la medición de S8.                                  | [#108](https://github.com/ifonlob/Cuidalia/issues/108) · [#182](https://github.com/ifonlob/Cuidalia/pull/182)                                                                                                                     |
+| CI no implantada                                             | Las comprobaciones no se ejecutan automáticamente por PR.                                            | Registrar versiones, entorno y comandos locales; mantener CI pendiente de #101.                                                                                                       | QA e integración.                                                        | 16/12/2026: comprobar estado, sin exigir despliegue.                  | [#101](https://github.com/ifonlob/Cuidalia/issues/101)                                                                                                                                                                            |
+
+#### 5. Retrospectiva breve
+
+Al estar S3 en curso, las siguientes conclusiones son una revisión intermedia del trabajo registrado; se ratificarán en la retrospectiva de cierre.
+
+- **Mantener:** la definición previa del contrato, el desarrollo paralelo con datos ficticios, la rotación de roles, la revisión entre frontend y backend y las evidencias vinculadas a commits concretos.
+- **Cambiar:** reducir la diferencia entre estados de issues y PR; no considerar una funcionalidad aceptada solo por haber integrado su implementación; evitar mantener documentación con repartos o métricas incompatibles.
+- **Probar en el próximo ciclo:** revisión cruzada de contrato antes de implementar componentes dependientes, registro de bloqueos en issues y verificación explícita de criterios antes del cierre. Propuesta: que QA del ciclo siguiente compruebe el número de issues cerradas sin evidencia de aceptación (objetivo: 0) y que cada bloqueo significativo tenga responsable y siguiente paso (objetivo: 100 %). Validar responsables y criterios con el equipo al cerrar S3.
+
+#### 6. Plan del siguiente sprint o ciclo
+
+- **Fechas previstas:** inicio y fin de S4 según [plan de nueve sprints](https://github.com/ifonlob/Cuidalia/pull/151) y Project; fechas exactas pendientes de contraste. El periodo abarca las vacaciones navideñas según la documentación.
+- **Objetivo del sprint:** RF-03, permitir a coordinación localizar los servicios afectados por una baja a partir de las visitas programadas y una representación acordada de la afectación.
+- **Qué queda fuera de este sprint:** selección y comprobación completa de candidatos (RF-04), asignación/aceptación (RF-05), generación automática de cuadrantes y funcionalidades excluidas del MVP.
+
+La siguiente selección se expresa por resultados previstos y dependencias. Los números de issue de RF-03, las estimaciones por subtarea y las asignaciones nominales definitivas deben contrastarse con el plan integrado y el Project antes de comprometerlas. El presupuesto de S4 es de **30 horas-persona estimadas**.
+
+| Orden | Issue / resultado                                                                                                 | Por qué contribuye al objetivo                                                             | Dependencias                                                                             | Responsable(s) inicial(es)                          | Estimación / tamaño                                              | Cómo se comprobará                                                                |
+| ----: | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+|     1 | Traspaso de [#103 — RF-02](https://github.com/ifonlob/Cuidalia/issues/103) y resolución/seguimiento de pendientes | Asegura que RF-03 parte de una consulta de visitas aceptada o con limitaciones explícitas. | #164, #165–#168, navegación y pendientes de RF-01.                                       | Referentes de S3 y responsables de las áreas en S4. | Pendientes de S3; revisar capacidad sin imputar horas dos veces. | Evidencia de aceptación de RF-02 o bloqueos identificados y planificados.         |
+|     2 | RF-03: definir reglas de afectación por baja y contrato de datos/API                                              | Establece cómo identificar qué servicios se ven afectados.                                 | RF-02, modelo de visitas y decisión sobre representación de afectación/indisponibilidad. | BE y BD de S4, con revisión FE/QA.                  | Parte de las 30 h-persona; consultar subtareas del plan.         | Contrato y ejemplos de casos límite revisados antes de implementar.               |
+|     3 | RF-03: persistencia y consulta de servicios afectados                                                             | Permite recuperar únicamente los servicios correspondientes al criterio de afectación.     | Contrato aprobado y datos ficticios representativos.                                     | BD y BE de S4.                                      | Parte de S4.                                                     | Pruebas con servicios afectados y no afectados, límites temporales y aislamiento. |
+|     4 | RF-03: filtrado y visualización en Cuadrantes                                                                     | Permite que coordinación identifique el servicio afectado.                                 | Contrato HTTP, componentes de RF-02 y API de RF-03.                                      | FE de S4 con apoyo de BE.                           | Parte de S4.                                                     | Mostrar resultados correctos, vacío y errores mediante casos ficticios.           |
+|     5 | RF-03: QA y aceptación                                                                                            | Confirma el objetivo y prepara RF-04.                                                      | Datos, API e interfaz verificables.                                                      | QA de S4, con apoyo de todas las áreas.             | Parte de S4.                                                     | Matriz de aceptación, pruebas reproducibles, registro de resultados y pendientes. |
+
+- **¿El trabajo seleccionado es abordable con el tiempo y recursos disponibles?:** revisar. La previsión es 30 h-persona y el sprint abarca vacaciones navideñas. Confirmar capacidad por integrante y resolver dependencias; no asumir disponibilidad diaria ni trabajo en festivos.
+- **¿Qué debemos aclarar o dividir antes de empezar?:** representación de afectación e indisponibilidad, criterio de solapamiento con una baja, contrato HTTP, comportamiento de la interfaz, datos de prueba y responsables nominales según rotación. Acordar qué pendientes heredados pueden bloquear el objetivo de RF-03.
+- **Próxima revisión:** **16/12/2026, corte de evaluación**, para mostrar seguimiento de RF-01/RF-02, las PR y resultados disponibles, y la planificación de RF-03. La siguiente reunión de cierre/planning y sus fechas deben confirmarse en el Project; no se exige terminar ni desplegar el MVP en el corte.
+
+#### 7. Acuerdos y actualización del tablero
+
+- [x] Issues seleccionadas vinculadas al objetivo: #103 y 16 subtareas identificadas en el seguimiento de S3.
+- [ ] Prioridades y dependencias actualizadas: contrastar Project y compromiso de S4; no se ha verificado el tablero directamente.
+- [x] Responsables iniciales y colaboración visibles: Irene FE, Daniel BE, Pablo QA y Alejandro BD; aportaciones enlazadas en #182.
+- [ ] Estados del Project coinciden con la situación real: revisar #152, #158, #159, #160 y #164; conservar QA pendiente.
+- [x] Bloqueos anotados con siguiente paso en el seguimiento documental de #182; verificar su traslado a las issues afectadas.
+- [ ] Documentación enlazada y actualizada, sin mantener copias contradictorias: revisar/integrar #182, actualizar wiki y enlazar estos registros desde README.
+- [ ] Fecha de revisión comunicada a quienes no estuvieron: confirmar asistencia y comunicación.
+
+**Acuerdos que debe recordar el equipo:** el periodo de consulta usa semana de Madrid con fin exclusivo; `caregiver.id` solo se devuelve para referencias válidas de la misma empresa; se usan datos ficticios y aislamiento por empresa. Toda PR requiere revisión de otra persona, sin autoaprobación. Las comprobaciones locales no se presentan como CI. La aceptación de RF-02 depende de la integración y QA independiente, no únicamente de las pruebas de #181. La rotación de la revisión designada de las PR de otras personas, el protocolo de usabilidad y el traspaso definitivo de pendientes deben ratificarse donde corresponda. Referencia: [PR #182](https://github.com/ifonlob/Cuidalia/pull/182).
+
+#### 8. Aportación individual
+
+Las aportaciones siguientes se han extraído del seguimiento y las PR enlazadas. Cada estudiante debe confirmar su descripción y explicar personalmente su decisión, prueba o problema.
+
+| Estudiante              | Aportación propia concreta                                                                                                                                                                            | Evidencia / enlace                                                                                                                                                                                                                                                                        | Decisión o problema que puede explicar                                                                                     | Siguiente paso                                                                                                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Irene Foncubierta (FE)  | Tabla y selector de Cuadrantes, filtros e integración de la vista con API. Propuso `caregiver.id` para agrupar por identidad y comprobó la conexión mediante montaje aislado.                         | [#177](https://github.com/ifonlob/Cuidalia/pull/177) · [#178](https://github.com/ifonlob/Cuidalia/pull/178) · [#179](https://github.com/ifonlob/Cuidalia/pull/179) · [#181](https://github.com/ifonlob/Cuidalia/pull/181) · [#164](https://github.com/ifonlob/Cuidalia/issues/164).       | Identidad estable de cuidadores, estados de carga/vacío/error y reintento, cambio de semana y límites del montaje aislado. | Atender revisión de #181, coordinar integración y navegación global con Daniel y facilitar QA independiente a Pablo.                        |
+| Daniel Espinosa (BE)    | Contrato HTTP, validación de filtros, endpoint protegido y pruebas de visitas; adaptación del DTO a `caregiver.id`.                                                                                   | [#173](https://github.com/ifonlob/Cuidalia/pull/173) · [#174](https://github.com/ifonlob/Cuidalia/pull/174) · [#175](https://github.com/ifonlob/Cuidalia/pull/175) · [#176](https://github.com/ifonlob/Cuidalia/pull/176) · [#180](https://github.com/ifonlob/Cuidalia/pull/180).         | Contrato temporal, aislamiento por empresa, precedencia de errores, proyecciones y comportamiento con MongoDB caído.       | Recoger revisión BD/QA de #152, revisar aceptación de #158/#159/#160 y coordinar revisión de #181.                                          |
+| Pablo Reyes (QA)        | Responsabilidad actual de matriz, QA de API, QA de interfaz y aceptación de RF-02. La ejecución independiente completa está pendiente; añadir evidencias propias de las tareas que ya haya realizado. | [#165](https://github.com/ifonlob/Cuidalia/issues/165) · [#166](https://github.com/ifonlob/Cuidalia/issues/166) · [#167](https://github.com/ifonlob/Cuidalia/issues/167) · [#168](https://github.com/ifonlob/Cuidalia/issues/168) (asignaciones, no acreditan por sí solas su ejecución). | Diferencia entre pruebas del autor y QA independiente; criterios de aislamiento, periodo y aceptación de #103.             | Cerrar matriz con BD, revisar contrato, ejecutar QA de API y UI cuando estén disponibles las dependencias, registrar resultados y traspaso. |
+| Alejandro Espinosa (BD) | Diseño, consultas y datos ficticios de visitas; apoyo a la preparación de la matriz de QA.                                                                                                            | [#170](https://github.com/ifonlob/Cuidalia/pull/170) · [#171](https://github.com/ifonlob/Cuidalia/pull/171) · [#172](https://github.com/ifonlob/Cuidalia/pull/172).                                                                                                                       | Persistencia de visitas, consultas por empresa y solapamiento temporal; preparación de datos representativos y aislados.   | Apoyar la matriz de Pablo, revisar contrato en el área de datos y retomar QA-1 de RF-01 cuando exista UI y entorno HTTPS.                   |
+
+---
+
+### Comprobaciones antes de publicar
+
+Confirmar fechas reales de reuniones y asistencia, estado de entrega de las propuestas, acceso al Project, estados actuales de PR e issues y fechas de las iteraciones. Cada integrante debe completar o ratificar su aportación y enlazar evidencias propias, especialmente en S1 y en las aportaciones de S2 que no están individualizadas en el diff. Incorporar únicamente las horas reales disponibles en el registro del equipo. No presentar esta actualización como una reunión celebrada ni como una aceptación completa del MVP sin las evidencias correspondientes.
+
+El corte del 16/12/2026 evalúa el proceso de trabajo colaborativo. No exige que el proyecto esté terminado ni desplegado. Este documento reúne el resumen de planificación y el seguimiento; complementa el calendario y backlog detallados de nueve sprints del repositorio, no los sustituye.
