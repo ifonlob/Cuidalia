@@ -1,6 +1,6 @@
 # QA-1 · Aislamiento, revocación y concurrencia
 
-Parte de la tarea [#146](https://github.com/ifonlob/Cuidalia/issues/146), dentro de [#102](https://github.com/ifonlob/Cuidalia/issues/102). Este documento recoge la Parte 1 automatizada y deja preparada la verificación en navegador de la Parte 2.
+Seguimiento de [#146](https://github.com/ifonlob/Cuidalia/issues/146), dentro de [#102](https://github.com/ifonlob/Cuidalia/issues/102). Al preparar el corte del 16/12/2026, ambas figuran cerradas. La [PR #147](https://github.com/ifonlob/Cuidalia/pull/147) acredita el alcance integrado de QA-1 (Parte 1). El cierre administrativo de estas issues no acredita el criterio de login y navegación por rol ni la prueba de navegador con proxy HTTPS.
 
 ## Alcance y criterio
 
@@ -26,6 +26,8 @@ La prueba de aislamiento es un contrato test-only: no crea rutas, modelos ni ser
 
 ## Resultados de la Parte 1
 
+Resultados publicados en la rama de [#147](https://github.com/ifonlob/Cuidalia/pull/147), commit [`ebe1047`](https://github.com/ifonlob/Cuidalia/commit/ebe10475941472c853ccc48bc59b0372f807b28b), con comprobaciones locales. Se conservan como evidencia de esa versión.
+
 ```bash
 cd server
 npm test
@@ -39,11 +41,11 @@ npm run lint
 - `server/`: 45 archivos y 470 pruebas en verde; lint sin errores.
 - `client/`: 8 archivos y 57 pruebas en verde; lint sin errores.
 - `git diff --check`: sin problemas.
-- CI: el repositorio todavía no tiene workflows (#101); estas comprobaciones son locales.
+- CI: al corte no hay workflows; el seguimiento continúa en [#101](https://github.com/ifonlob/Cuidalia/issues/101).
 
 ## Verificación en navegador real · Parte 2
 
-Pendiente de FE-1 (UI de login) y de un entorno HTTPS con proxy.
+Pendiente de FE-1 (UI de login y navegación por rol) y de un entorno HTTPS con proxy. El login del coordinador comprobado con un montaje aislado de Cuadrantes en [#181](https://github.com/ifonlob/Cuidalia/pull/181) no cubre esta lista.
 
 ### Entorno
 
@@ -93,7 +95,11 @@ Pendiente de FE-1 (UI de login) y de un entorno HTTPS con proxy.
 
 ## Pendiente y límites
 
-- FE-1 para la UI de login y la navegación por rol.
-- Despliegue HTTPS y configuración del proxy.
-- #107 para sustituir o complementar la prueba sintética por endpoints reales.
-- #101 para automatizar estas comprobaciones en CI.
+| Pendiente | Referente y siguiente paso |
+|---|---|
+| FE-1: login y navegación por rol desde la entrada normal | Daniel, referente frontend de RF-01: enlazar el seguimiento desde [#102](https://github.com/ifonlob/Cuidalia/issues/102) y coordinar el montaje con Irene, frontend de Sprint 3. `main.jsx` monta `AuthProvider` y `App`, pero `App` todavía presenta la portada de salud. |
+| Parte 2: navegador real y proxy HTTPS | Alejandro, autor de QA-1: ejecutar la lista de este documento una vez disponible la UI y el entorno HTTPS autorizado; enlazar la evidencia a [#146](https://github.com/ifonlob/Cuidalia/issues/146). |
+| Aislamiento de recursos reales de cuidador | Complementar la prueba sintética con endpoints del [#107](https://github.com/ifonlob/Cuidalia/issues/107); RF-02 ya tiene su propia cobertura HTTP del aislamiento por empresa. |
+| Automatización de comprobaciones | [#101](https://github.com/ifonlob/Cuidalia/issues/101) permanece abierta. Registrar resultados locales sin atribuirlos a CI. |
+
+La [planificación de Sprint 2](PLANIFICACION_SPRINTS.md#sprint-2--rf-01-autenticación-roles-y-ci) conserva estos pendientes para el traspaso. El cierre completo de RF-01 requiere evidencia del recorrido de ambos roles desde la entrada normal y de las comprobaciones de navegador.

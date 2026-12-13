@@ -14,12 +14,22 @@ Minimizar el estrés en los cuidados a domicilio, reduciendo el tiempo que coord
 
 | ID | Objetivo SMART | Qué se mide | Valor de éxito | Cómo se comprueba |
 |---|---|---|---|---|
-| OE-01 | Antes de la defensa final, permitir que una persona coordinadora localice un servicio afectado por una baja y asigne un sustituto válido en el MVP. | Número de acciones principales y tiempo necesario para completar la identificación y asignación. | Completar el proceso en un máximo de 7 clics y 3 minutos en, al menos, 4 de 5 escenarios de prueba. | Realizar cinco pruebas con datos ficticios, registrar los clics y medir el tiempo desde el acceso a la aplicación hasta la asignación. |
+| OE-01 | Antes de la defensa final, permitir que una persona coordinadora localice un servicio afectado por una baja y asigne un sustituto válido en el MVP. | Clics y tiempo de identificación y asignación. | Completar el proceso en un máximo de 7 clics y 3 minutos en, al menos, 4 de 5 escenarios de prueba. | Realizar cinco pruebas con datos ficticios conforme al protocolo de medición. |
 | OE-02 | Antes de la defensa final, permitir que el trabajador consulte y acepte una propuesta de sustitución desde su interfaz. | Tiempo que tarda el trabajador en localizar y aceptar la propuesta. | Aceptar la sustitución en menos de 1 minuto en, al menos, 4 de 5 pruebas. | Ejecutar cinco pruebas del recorrido del trabajador y cronometrar cada una. |
 | OE-03 | En una iteración posterior al MVP, permitir que un familiar autorizado consulte la información principal de un servicio desde la página principal, sin tener que navegar por varias secciones. | Capacidad para localizar la información relevante desde la página principal. | Que, al menos, 4 de 5 personas de prueba encuentren la información solicitada sin salir de la página principal. | Plantear tareas de consulta a usuarios de prueba y registrar si encuentran la información correctamente. |
 | OE-04 | En una iteración posterior al MVP, permitir que el trabajador marque una tarea del servicio como completada de forma rápida. | Tiempo empleado desde que abre la tarea hasta que la marca como completada. | Completar la acción en menos de 15 segundos en, al menos, 4 de 5 pruebas. | Simular cinco registros de tareas y cronometrar el proceso. |
 
 Los valores indicados son objetivos de evaluación previstos, no resultados ya obtenidos. Los objetivos OE-03 y OE-04 se mantienen como metas para futuras iteraciones, ya que el portal familiar y el registro de tareas no forman parte del MVP descrito en la Fase 2.
+
+### Protocolo de medición propuesto para Sprint 8
+
+La [issue #108](https://github.com/ifonlob/Cuidalia/issues/108) usa **6 acciones principales** y OE-01 usa **7 clics**. Se propone medir ambas magnitudes en los mismos cinco escenarios ficticios, con el mismo cronómetro. QA debe ratificar la interpretación y reflejarla en #108 antes de iniciar la ronda.
+
+- **Clic:** cada pulsación de ratón o toque sobre la aplicación desde que está listo el login hasta que se ve la propuesta confirmada por la aplicación como pendiente de aceptación. Incluye enfocar campos, enviar el login, navegar, corregir y reintentar; el desplazamiento y la escritura no son clics. Usar ratón o pantalla táctil de forma consistente en la ronda y registrar el dispositivo. Las pruebas de teclado se registran aparte.
+- **Acción principal:** paso funcional completado, aunque requiera varios clics. En coordinación son: (1) iniciar sesión, (2) abrir Cuadrantes, (3) localizar y seleccionar el servicio afectado, (4) consultar candidatos válidos, (5) elegir un candidato, (6) confirmar la asignación. Si se completa de nuevo un paso (por ejemplo, se elige otro candidato), se cuenta otra acción. Los clics para corregir o reintentar un paso sin completarlo aumentan el total de clics y el tiempo.
+- **Tiempo y recorrido:** partir del login listo, sin sesión previa y con las credenciales ficticias disponibles. Para coordinación, parar cuando se vea la propuesta en estado pendiente; para el cuidador, cuando se vea la aceptación confirmada tras iniciar sesión, localizar la propuesta y aceptarla. Después, comprobar que coordinación ve el estado actualizado como parte del recorrido integrado, fuera de los tiempos de ambos roles.
+- **Éxito:** coordinación cumple OE-01 con ≤7 clics y ≤3 min en los mismos 4 de 5 escenarios como mínimo; registrar también el resultado de ≤6 acciones de #108 con ese mismo tiempo y escenarios. El cuidador cumple OE-02 con <1 min en al menos 4 de 5. Mientras no se ratifique el protocolo, conservar ambos resultados sin tratar una métrica como sustituta de la otra.
+- **Registro y correcciones:** por escenario, guardar commit, entorno, navegador y dispositivo, datos ficticios, resultado esperado y obtenido, clics, acciones, tiempo y enlace de evidencia. Registrar los fallos en issues con pasos para reproducirlos y volver a medir con el mismo protocolo tras corregirlos.
 
 ## 2. Alcance
 
@@ -27,8 +37,8 @@ Los valores indicados son objetivos de evaluación previstos, no resultados ya o
 
 El MVP se limita a gestionar una baja y completar una sustitución: la persona coordinadora inicia sesión, localiza un servicio afectado, consulta candidatos disponibles, selecciona un trabajador y confirma la propuesta; después, el trabajador consulta la sustitución y la acepta, y el sistema actualiza su estado.
 
-- [Enlace al MVP (userflows)](https://github.com/ifonlob/Cuidalia/blob/a1246e09338fdd3d17da7e887e8a6f1102501bd4/docs/propuesta/02-viabilidad-tecnica.md?plain=1#L206-L238)
-- [Enlace al resumen del MVP](https://github.com/ifonlob/Cuidalia/blob/fd10b7cf92ab23686cafc0e89e459a84f32c1cd6/docs/propuesta/02-viabilidad-tecnica.md?plain=1#L250-L258)
+- [Recorrido principal](02-viabilidad-tecnica.md#recorrido-1-gestionar-una-baja-y-completar-una-sustitución)
+- [Requisitos del MVP](02-viabilidad-tecnica.md#requisitos-del-mvp)
 
 El recorrido principal utilizará datos de prueba ya registrados. En esta versión, la persona coordinadora elegirá un trabajador de la lista de candidatos válidos; no se enviarán avisos simultáneos a varios trabajadores ni se asignará automáticamente el servicio a la primera persona que lo acepte.
 

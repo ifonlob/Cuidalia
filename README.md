@@ -1,17 +1,44 @@
 # Cuidalia Studio
 
-Plataforma web para conectar a familias con cuidadores cualificados de personas dependientes y gestionar el seguimiento diario de la asistencia.
+CUIDALIA es una aplicación web para ayudar a empresas de servicios de ayuda a domicilio a coordinar bajas y sustituciones. El MVP se dirige a coordinación y cuidadores y se desarrolla con datos ficticios.
 
 ## El problema
 
-Las familias se enfrentan a una notable falta de transparencia, lentitud y desconfianza en la búsqueda de personal para la atención de personas dependientes o mayores. Asimismo, carecen de un canal centralizado para coordinar horarios, turnos e incidencias. Por su parte, los cuidadores profesionales no disponen de una herramienta digital unificada que les permita registrar sus asistencias, planificar sus desplazamientos y mantener informadas a las familias en tiempo real. Cuidalia resuelve esta brecha ofreciendo trazabilidad, geolocalización de servicios y comunicación directa.
+Cuando se produce una baja, coordinación necesita saber qué servicios quedan afectados, quién puede cubrirlos y si la sustitución se ha confirmado. El recorrido previsto permite consultar los turnos, localizar un servicio afectado, elegir un cuidador disponible sin conflicto horario, asignarle la sustitución y comprobar que la acepta.
+
+El portal familiar, el fichaje, los mapas, el chat y las notificaciones quedan para futuras versiones. Véanse los [objetivos y el alcance](docs/propuesta/03-objetivos-y-alcance.md) y los [requisitos RF-01 a RF-05](docs/propuesta/02-viabilidad-tecnica.md#requisitos-del-mvp).
 
 ## El equipo y sus roles
 
-- Irene Foncubierta: Backend Lead.
-- Pablo Reyes: Database Manager.
-- Dani Espinosa: Frontend Lead.
-- Alejandro Espinosa: QA y Despliegue.
+| Integrante | Reparto inicial (sprints 1–2) | Sprint 3 |
+|---|---|---|
+| Irene Foncubierta | Backend | Frontend |
+| Daniel Espinosa | Frontend | Backend |
+| Pablo Reyes | Base de datos | QA |
+| Alejandro Espinosa | QA e integración | Base de datos |
+
+El [plan de nueve sprints](docs/PLANIFICACION_SPRINTS.md#3-rotación-y-equilibrio-de-horas) recoge el reparto de las siguientes iteraciones.
+
+## Estado para el corte del 16 de diciembre de 2026
+
+El avance integrado de Sprint 3 está en [`develop`](https://github.com/ifonlob/Cuidalia/tree/develop), revisado en [`590ff4c`](https://github.com/ifonlob/Cuidalia/tree/590ff4cdf76e62a0ba8d4bd04d8f1b9194cd9d5c). `main` es la rama estable y aún no incluye ese avance. La [PR #181](https://github.com/ifonlob/Cuidalia/pull/181) sigue abierta: su evidencia corresponde a su propia rama.
+
+| Para consultar | Evidencia |
+|---|---|
+| Definición y alcance | [Propuesta consolidada](docs/propuesta/PROPUESTA.md) · [Objetivos y alcance](docs/propuesta/03-objetivos-y-alcance.md) |
+| Planificación y backlog | [Calendario de nueve sprints](docs/PLANIFICACION_SPRINTS.md#2-calendario-general) · [Issues](https://github.com/ifonlob/Cuidalia/issues) · [Tablero](https://github.com/users/ifonlob/projects/6) |
+| Seguimiento y aceptación | [RF-01: acceso y QA pendientes](docs/RF-01-QA-1.md#pendiente-y-límites) · [RF-02: subtareas, verificaciones y bloqueos](docs/PLANIFICACION_SPRINTS.md#seguimiento-de-rf-02-para-el-corte) |
+| Decisiones, recursos y costes | [Registro de decisiones](docs/DECISIONES.md) · [Recursos y permisos](docs/propuesta/04-recursos.md#recursos-y-permisos-para-el-corte) · [Presupuesto](docs/presupuesto.md) |
+| Validación y trabajo en equipo | [Protocolo de usabilidad](docs/propuesta/03-objetivos-y-alcance.md#protocolo-de-medición-propuesto-para-sprint-8) · [Revisión de PR](docs/CONTRATO.md#flujo-de-pull-requests-pr) · Aportaciones enlazadas abajo |
+
+**Resultados disponibles.** RF-01 tiene API y gestión de sesiones integradas; desde la entrada normal todavía falta el login y la navegación por rol. En Cuadrantes están integradas la persistencia, la API protegida, la tabla y la selección semanal; la pantalla de `develop` aún usa datos de ejemplo. La conexión real, sus estados y el reintento se verificaron con un montaje aislado en la PR #181. Quedan la integración del PR, el acceso desde la aplicación y el QA independiente. El recorrido completo de sustitución y las mediciones de usabilidad se harán después de integrar RF-03 a RF-05. Las comprobaciones publicadas son locales; la automatización sigue en [#101](https://github.com/ifonlob/Cuidalia/issues/101).
+
+| Integrante | Aportación, comprobación y siguiente paso |
+|---|---|
+| Irene | Tabla y filtros ([#177](https://github.com/ifonlob/Cuidalia/pull/177), [#179](https://github.com/ifonlob/Cuidalia/pull/179)); propuso el identificador de cuidador y comprobó la conexión real en [#181](https://github.com/ifonlob/Cuidalia/pull/181). Pendiente: revisión e integración de [#164](https://github.com/ifonlob/Cuidalia/issues/164). Daniel es el referente de revisión del contrato HTTP y Pablo del QA independiente. |
+| Daniel | Contrato y validación ([#173](https://github.com/ifonlob/Cuidalia/pull/173), [#174](https://github.com/ifonlob/Cuidalia/pull/174)), endpoint y pruebas HTTP ([#175](https://github.com/ifonlob/Cuidalia/pull/175), [#176](https://github.com/ifonlob/Cuidalia/pull/176)). Pendiente: documentar la aceptación de estas subtareas con sus revisores. |
+| Pablo | Modelos, índices y operaciones de usuarios y sesiones ([#139](https://github.com/ifonlob/Cuidalia/pull/139)). Pendiente en Sprint 3: matriz y QA independiente de Cuadrantes, desde [#165](https://github.com/ifonlob/Cuidalia/issues/165) hasta [#168](https://github.com/ifonlob/Cuidalia/issues/168). |
+| Alejandro | QA automatizado de autenticación ([#147](https://github.com/ifonlob/Cuidalia/pull/147)) y diseño, consultas y datos ficticios de visitas ([#170](https://github.com/ifonlob/Cuidalia/pull/170), [#171](https://github.com/ifonlob/Cuidalia/pull/171), [#172](https://github.com/ifonlob/Cuidalia/pull/172)). Pendiente: apoyar la matriz de datos y retomar QA-1 en navegador cuando estén disponibles la interfaz y el entorno HTTPS. |
 
 ## Stack
 
@@ -170,8 +197,8 @@ npm test
 npm run lint
 ```
 
-- Las pruebas del servidor necesitan MongoDB activo en `127.0.0.1:27017`. La prueba conectada usa la base `cata_test`, separada de `cata`, y cierra la conexión al terminar.
-- Las pruebas del cliente no llaman a la API real: simulan `fetch` para comprobar el mensaje de espera, el `200`, el `503`, la API caída y una respuesta inválida.
+- Para ejecutar la suite completa del servidor, usa MongoDB local en `127.0.0.1:27017`. La prueba de salud conectada usa `cata_test`, separada de `cata`; las suites de persistencia preparan y eliminan bases de prueba aisladas con el prefijo `cuidalia_test_136_`.
+- La suite del cliente usa dobles de red y datos de prueba para comprobar la portada, el ciclo de sesión y los componentes de Cuadrantes. Las pruebas manuales contra la API se registran aparte.
 - Antes del primer despliegue, ejecuta `npm run build` en `client/` como comprobación adicional.
 
 ## Estados de la portada
@@ -221,6 +248,6 @@ Con Vite en marcha y el servidor detenido, recarga la portada. La petición a `/
 
 ## Enlaces
 
-- Tablero: [GitHub Projects de Cuidalia](https://github.com/ifonlob/Cuidalia/projects)
+- Tablero: [GitHub Projects de Cuidalia](https://github.com/users/ifonlob/projects/6)
 - Propuesta: [Fases de propuesta](./docs/propuesta/)
 - Contrato: [Contrato de equipo](./docs/CONTRATO.md)
