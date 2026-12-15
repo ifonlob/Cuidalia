@@ -26,9 +26,9 @@ MONGODB_TEST_URI=mongodb://127.0.0.1:27017 npm test
 
 Resultados reales:
 
-- Suite QA (API + datos): **41 pruebas pasan y 1 falla**. La prueba que falla es la comprobación adicional `QA-RF02-23-extra`, que evidencia el defecto DEF-01.
+- Suite QA (API + datos): **41 pruebas pasan y 1 fallo esperado** (`41 passed | 1 expected fail`, 42 pruebas). La comprobación adicional `QA-RF02-23-extra` está marcada con `it.fails` y apunta a #185 (DEF-01): su comportamiento actual es un fallo esperado hasta que backend corrija la clasificación de `MongoServerSelectionError`.
 - Lint: **sin errores**.
-- Suite completa del servidor: **567 pruebas pasan y 1 falla** (52 archivos, 51 verdes). La única falla es `QA-RF02-23-extra`.
+- Suite completa del servidor: **567 pruebas pasan y 1 fallo esperado** (`567 passed | 1 expected fail`, 568 pruebas; 52 archivos, todos verdes).
 
 ## Resultados por identificador
 
@@ -58,7 +58,7 @@ Los 41 casos de #166 tienen traza directa por nombre de prueba en las dos suites
 | QA-RF02-20 | `rf02-qa-api.test.js` · `QA-RF02-20` | Cuidador con periodo inválido: `403 INSUFFICIENT_ROLE`; rol antes que periodo | OK |
 | QA-RF02-21 | `rf02-qa-api.test.js` · `QA-RF02-21` | Sin sesión y periodo inválido: `401 ACCESS_TOKEN_MISSING`; `Visit.find` no se llama | OK |
 | QA-RF02-22 | `rf02-qa-api.test.js` · `QA-RF02-22` | Coordinador con periodo inválido: `400 VALIDATION_ERROR` con `details`; `Visit.find` no se llama | OK |
-| QA-RF02-23 | `rf02-qa-api.test.js` · `QA-RF02-23` y `QA-RF02-23-extra` | Conexión de Mongoose cerrada: `503 SERVICE_UNAVAILABLE`. Con `MongoServerSelectionError`: **`500 INTERNAL_ERROR`**; ver DEF-01 | **Fallo** |
+| QA-RF02-23 | `rf02-qa-api.test.js` · `QA-RF02-23` y `QA-RF02-23-extra` | Conexión de Mongoose cerrada: `503 SERVICE_UNAVAILABLE`. Con `MongoServerSelectionError`: **`500 INTERNAL_ERROR`**; ver DEF-01 y #185 (`it.fails`) | **Fallo** |
 | QA-RF02-24 | `rf02-qa-api.test.js` · `QA-RF02-24` | Coordinación demo no ve D-06 ni nombres de la segunda empresa | OK |
 | QA-RF02-25 | `rf02-qa-api.test.js` · `QA-RF02-25` | Coordinación de la segunda empresa devuelve solo D-06 con Lucía y Carmen | OK |
 | QA-RF02-26 | `rf02-qa-api.test.js` · `QA-RF02-26` | `companyId` en query se ignora; respuesta idéntica a la consulta sin el parámetro | OK |
@@ -87,9 +87,9 @@ Resumen de la matriz de #166: **40 `OK`, 1 `Fallo`, 0 `N/A`**.
 - **Caso afectado:** QA-RF02-23 (MongoDB detenido y consulta válida). Complementa la evidencia de QA-RF02-51.
 - **Comportamiento esperado:** `503` con `error.code: SERVICE_UNAVAILABLE` cuando MongoDB no está disponible.
 - **Comportamiento observado:** la API real responde `500` con `error.code: INTERNAL_ERROR` y registra en stderr «Error interno al procesar una petición.».
-- **Evidencia:** prueba `QA-RF02-23-extra` en `server/tests/rf02-qa-api.test.js`. Se obtiene un `MongoServerSelectionError` real intentando conectar un `MongoClient` a `127.0.0.1:1` y se inyecta en `Visit.find` mediante un spy mientras la autenticación, la sesión y la app real siguen vivas. La prueba falla con `AssertionError: expected 500 to be 503`.
-- **Causa observada sin modificar producción:** `server/src/controllers/visits.js` solo traduce a `503` `MongoNetworkError` y `MongoNotConnectedError`; `MongoServerSelectionError` llega a `errorHandler` y se convierte en `500 INTERNAL_ERROR`. El cierre de conexión del caso QA-RF02-23 sí devuelve `503`, pero no cubre la selección fallida de servidor.
-- **Tratamiento en #166:** se registra como `Fallo`/defecto sin tocar `server/src/`, según el alcance de la issue. Queda pendiente abrir o enlazar una issue de backend para corregir la clasificación de `MongoServerSelectionError`.
+- **Evidencia:** prueba `QA-RF02-23-extra` en `server/tests/rf02-qa-api.test.js`. Se obtiene un `MongoServerSelectionError` real intentando conectar un `MongoClient` a `127.0.0.1:1` y se inyecta en `Visit.find` mediante un spy mientras la autenticación, la sesión y la app real siguen vivas. Sin marcador, la prueba falla con `AssertionError: expected 500 to be 503`.
+- **Causa observada sin modificar producción:** `server/src/controllers/visits.js` solo traduce a `503` `MongoNetworkError` y `MongoNotConnectedError`; `MongoServerSelectionError` (con causa `MongoNetworkError`, `ECONNREFUSED`) llega a `errorHandler` y se convierte en `500 INTERNAL_ERROR`. El cierre de conexión del caso QA-RF02-23 sí devuelve `503`, pero no cubre la selección fallida de servidor.
+- **Tratamiento en #166:** se registra como `Fallo`/defecto sin tocar `server/src/`, según el alcance de la issue. La corrección se ha abierto como issue de backend [#185](https://github.com/ifonlob/Cuidalia/issues/185) (DEF-01). En la suite, `QA-RF02-23-extra` usa `it.fails` como marcador temporal: si backend corrige el defecto y la API devuelve `503`, Vitest fallará y obligará a retirar el marcador y convertirla en prueba normal.
 
 No se detectaron otras desviaciones en los bloques A–D y F. En QA-RF02-50 el planificador usó el índice compuesto esperado.
 
