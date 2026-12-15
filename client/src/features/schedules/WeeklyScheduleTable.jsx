@@ -33,13 +33,14 @@ function ShiftList({ shifts }) {
   )
 }
 
-export default function WeeklyScheduleTable({ days, rows }) {
+export default function WeeklyScheduleTable({ days, rows, isBusy = false }) {
   return (
     <>
       <p className="text-xs text-slate-600">Las tarjetas muestran a la persona atendida de cada turno.</p>
       <div
         role="region"
         aria-label="Turnos por cuidador y día"
+        aria-busy={isBusy}
         tabIndex={0}
         className="max-w-full overflow-x-auto rounded-lg border border-teal-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
       >
