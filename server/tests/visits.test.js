@@ -196,6 +196,25 @@ describe('GET /visits', () => {
     expect(JSON.stringify(response.body)).not.toContain('detalle interno')
   })
 
+  it('responde 503 sin filtrar el detalle interno cuando Mongo no puede seleccionar servidor por un fallo de red', async () => {
+    const { app, token } = createEndpointApp({
+      listVisitsByCompanyInPeriod: vi.fn(async () => {
+        throw new mongo.MongoServerSelectionError('detalle interno de selección', {
+          error: new mongo.MongoNetworkError('detalle interno de conexión'),
+        })
+      }),
+    })
+
+    const response = await request(app)
+      .get('/visits')
+      .query(PERIOD)
+      .set('Authorization', `Bearer ${token}`)
+
+    expect(response.status).toBe(503)
+    expect(response.body.error.code).toBe('SERVICE_UNAVAILABLE')
+    expect(JSON.stringify(response.body)).not.toContain('detalle interno')
+  })
+
   it('responde 500 sin filtrar detalles ante un fallo inesperado', async () => {
     const { app, token } = createEndpointApp({
       listVisitsByCompanyInPeriod: vi.fn(async () => {

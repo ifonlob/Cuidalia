@@ -27,9 +27,12 @@ export function createListVisitsController({ listVisitsByCompanyInPeriod }) {
       )
       return res.json({ visits: visits.map(toVisitDto) })
     } catch (error) {
+      const selectionNetworkFailure = error instanceof mongo.MongoServerSelectionError &&
+        error.cause instanceof mongo.MongoNetworkError
       if (
         error instanceof mongo.MongoNetworkError ||
-        error instanceof mongo.MongoNotConnectedError
+        error instanceof mongo.MongoNotConnectedError ||
+        selectionNetworkFailure
       ) {
         return res.status(503).json({
           error: {
