@@ -9,7 +9,8 @@ Este documento **no ejecuta QA ni sustituye a las evidencias de #166 y #167**: c
 | Fecha de cierre | 2026-12-15 |
 | Corte de evaluación | 16/12/2026 |
 | Rama de integración | `develop` |
-| Referencia integrada | `41ae78d` (merge del PR [#189](https://github.com/ifonlob/Cuidalia/pull/189)) |
+| Referencia integrada | `3a4bb2f` (merges del PR #189 y del PR #188) |
+| Estado verificado | 2026-12-15 18:43 UTC |
 | Casos de la matriz | 51 (`QA-RF02-01` a `QA-RF02-51`) |
 
 ## Veredicto
@@ -19,7 +20,7 @@ Este documento **no ejecuta QA ni sustituye a las evidencias de #166 y #167**: c
 Los motivos son concretos y verificables:
 
 1. Los 10 casos de interfaz y recorrido (bloque E) siguen sin ejecutarse en navegador real desde la entrada normal, porque [#187](https://github.com/ifonlob/Cuidalia/issues/187) no ha empezado.
-2. El PR [#188](https://github.com/ifonlob/Cuidalia/pull/188) no tiene revisión ni está fusionado, por lo que su evidencia y la sincronización de la matriz no están en `develop`.
+2. El PR [#188](https://github.com/ifonlob/Cuidalia/pull/188) se fusionó el 15/12 (`3a4bb2f`) y su evidencia y la sincronización de la matriz ya están en `develop`; aun así, los 10 casos del bloque E siguen `Bloqueado` porque la aceptación exige navegador real.
 3. El caso `QA-RF02-23` no se ha re-ejecutado tras integrarse el arreglo de DEF-01, así que su resultado registrado sigue siendo `Fallo`.
 4. No existe CI ([#101](https://github.com/ifonlob/Cuidalia/issues/101) abierta): todas las evidencias son locales.
 
@@ -31,7 +32,7 @@ Los motivos son concretos y verificables:
 | B · Sesión, rol, precedencia y disponibilidad | 8 | 7 | 1 | 0 | 0 | #166 · `RF-02-QA-API.md` |
 | C · Ámbito y aislamiento | 6 | 6 | 0 | 0 | 0 | #166 · `RF-02-QA-API.md` |
 | D · DTO, proyección y orden | 5 | 5 | 0 | 0 | 0 | #166 · `RF-02-QA-API.md` |
-| E · Interfaz y recorrido | 10 | 0 | 0 | 10 | 0 | #167 · PR #188 (no integrado) |
+| E · Interfaz y recorrido | 10 | 0 | 0 | 10 | 0 | #167 · `RF-02-QA-UI.md` |
 | F · Datos, persistencia y entorno | 7 | 7 | 0 | 0 | 0 | #166 · `RF-02-QA-API.md` |
 | **Total** | **51** | **40** | **1** | **10** | **0** | |
 
@@ -42,8 +43,8 @@ Los recuentos se mantienen sin cambios respecto a las evidencias publicadas: est
 | Caso | Estado | Motivo | Responsable | Siguiente paso |
 | --- | --- | --- | --- | --- |
 | `QA-RF02-23` | Fallo | DEF-01: #166 registró `500` ante `MongoServerSelectionError`. El arreglo ya está integrado en `develop` (`41ae78d`), pero no se ha re-ejecutado el caso | QA (#166) | Re-ejecutar sobre `develop`, pasar el caso a `OK` y actualizar `RF-02-QA-API.md` |
-| `QA-RF02-35` a `QA-RF02-41` | Bloqueado | Evidencia de componente en el PR #188; falta el recorrido en navegador real desde la entrada normal | FE (#187) y QA (#167) | Implementar #187; ejecutar los casos y registrar el resultado |
-| `QA-RF02-42` | Bloqueado | La parte semántica está cubierta en #188; el recorrido con teclado real sigue pendiente | FE (#187) y QA (#167) | Ejecutar con teclado en navegador real |
+| `QA-RF02-35` a `QA-RF02-41` | Bloqueado | Evidencia de componente en `RF-02-QA-UI.md`; falta el recorrido en navegador real desde la entrada normal | FE (#187) y QA (#167) | Implementar #187; ejecutar los casos y registrar el resultado |
+| `QA-RF02-42` | Bloqueado | La parte semántica está cubierta en `RF-02-QA-UI.md`; el recorrido con teclado real sigue pendiente | FE (#187) y QA (#167) | Ejecutar con teclado en navegador real |
 | `QA-RF02-43` | Bloqueado | El ancho de 360 px solo puede comprobarse en navegador real | FE (#187) y QA (#167) | Comprobar en navegador real |
 | `QA-RF02-44` | Bloqueado | No existe recorrido login → Cuadrantes desde la entrada normal | FE (#187) y QA (#167) | Implementar #187 y ejecutar el recorrido completo |
 
@@ -59,7 +60,6 @@ Los recuentos se mantienen sin cambios respecto a las evidencias publicadas: est
 | Bloqueo | Evidencia | Responsable | Siguiente paso |
 | --- | --- | --- | --- |
 | #187 · login y navegación a Cuadrantes | Issue abierta, sin asignar, sin rama, sin PR y sin comentarios | FE | Asignar e implementar el acceso desde `App.jsx` |
-| PR #188 · evidencia de QA UI | Abierto, sin revisiones; revisores solicitados: `ifonlob` y `DanielEpinosaAlberti` | Revisores | Revisar y fusionar; publica `RF-02-QA-UI.md` y sincroniza la matriz |
 | #101 · CI | No existe `.github/workflows/`; 0 workflows y 0 ejecuciones | QA e integración | Decidir la implantación; mientras tanto, las evidencias son locales |
 | #152 · contrato HTTP | QA ya registró su conformidad; falta la de BD | Alejandro (BD) | Registrar la conformidad de BD antes de cerrar |
 | #159, #160, #164, #166 · aceptación | PR fusionados, issues abiertas | Daniel, Irene y QA | Registrar la aceptación de cada subtarea |
@@ -67,12 +67,11 @@ Los recuentos se mantienen sin cambios respecto a las evidencias publicadas: est
 
 ## Qué falta para aprobar la puerta
 
-1. Revisar y fusionar el PR #188, con la sincronización de `RF-02-PLAN-DE-PRUEBAS.md` y la publicación de `RF-02-QA-UI.md`.
-2. Implementar #187 y ejecutar `QA-RF02-35` a `QA-RF02-44` en navegador real con API y MongoDB aislados, registrando el resultado en #167.
-3. Re-ejecutar `QA-RF02-23` sobre `develop`, actualizar `RF-02-QA-API.md` y verificar el cierre de #185.
-4. Registrar la aceptación explícita de #152 (BD), #159, #160, #164, #166 y #167.
-5. Decidir el estado de #101 y del workflow de cierre de issues.
-6. Solo entonces #168 podrá registrar la puerta como aprobada y #103 podrá aceptarse.
+1. Implementar #187 y ejecutar `QA-RF02-35` a `QA-RF02-44` en navegador real con API y MongoDB aislados, registrando el resultado en #167.
+2. Re-ejecutar `QA-RF02-23` sobre `develop`, actualizar `RF-02-QA-API.md` y verificar el cierre de #185.
+3. Registrar la aceptación explícita de #152 (BD), #159, #160, #164, #166 y #167.
+4. Decidir el estado de #101 y del workflow de cierre de issues.
+5. Solo entonces #168 podrá registrar la puerta como aprobada y #103 podrá aceptarse.
 
 ## Traspaso técnico a S4
 
@@ -81,7 +80,6 @@ Los recuentos se mantienen sin cambios respecto a las evidencias publicadas: est
 S4 hereda estos pendientes, con dueño y siguiente paso ya definidos:
 
 - #187 (login y navegación) y la ejecución del bloque E en #167.
-- Revisión del PR #188.
 - Re-ejecución de `QA-RF02-23`, actualización de `RF-02-QA-API.md` y verificación del cierre de #185.
 - Aceptación de #152, #159, #160, #164 y #166.
 - #101 y el workflow de cierre de issues.
@@ -94,5 +92,5 @@ S4 sí puede apoyarse en: el modelo y las consultas de `Visit`, el seed idempote
 - No hay CI: las comprobaciones son locales y no acreditan una ejecución automática.
 - No se ha verificado el GitHub Project: la sesión de `gh` usada no tiene el scope `read:project`.
 - Este documento no re-ejecuta ninguna prueba; consolida evidencias ya publicadas.
-- `docs/RF-02-PLAN-DE-PRUEBAS.md` sigue indicando que el PR #181 está abierto (línea 130) aunque se fusionó el 15/12. La corrección corresponde al PR #188, que edita ese mismo fichero.
-- `docs/RF-02-QA-UI.md` no existe en `develop`: vive en el PR #188 hasta que se fusione.
+- `docs/RF-02-PLAN-DE-PRUEBAS.md` ya refleja que el PR #181 está integrado en `develop` (`7ebb085`); la sincronización llegó con el PR #188.
+- `docs/RF-02-QA-UI.md` está integrado en `develop` desde el PR #188 (`3a4bb2f`).
