@@ -586,9 +586,8 @@ describe('Bloque D · DTO, proyección y orden', () => {
 })
 
 describe('Comprobación adicional de disponibilidad de MongoDB', () => {
-  // DEF-01 (#185): fallo esperado hasta que el backend clasifique MongoServerSelectionError.
-  // Cuando se corrija #185, esta prueba pasará y Vitest exigirá retirar `it.fails`.
-  it.fails('QA-RF02-23-extra [DEF-01 #185] responde 503 SERVICE_UNAVAILABLE ante MongoServerSelectionError', async () => {
+  // Regresión de #185: MongoServerSelectionError con causa MongoNetworkError debe responder 503.
+  it('QA-RF02-23-extra [DEF-01 #185] responde 503 SERVICE_UNAVAILABLE ante MongoServerSelectionError', async () => {
     const client = new mongoose.mongo.MongoClient('mongodb://127.0.0.1:1', {
       serverSelectionTimeoutMS: 100,
     })
