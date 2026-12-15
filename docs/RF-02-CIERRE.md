@@ -83,7 +83,6 @@ S4 hereda estos pendientes, con dueño y siguiente paso ya definidos:
 - Re-ejecución de `QA-RF02-23`, actualización de `RF-02-QA-API.md` y verificación del cierre de #185.
 - Aceptación de #152, #159, #160, #164 y #166.
 - #101 y el workflow de cierre de issues.
-- Sincronización de la matriz en `RF-02-PLAN-DE-PRUEBAS.md`.
 
 S4 sí puede apoyarse en: el modelo y las consultas de `Visit`, el seed idempotente de dos empresas, `GET /api/visits` con autenticación, autorización y aislamiento, el DTO acordado, y los estados de carga, vacío, error y reintento de `SchedulesPage` ya integrados. Los 40 casos `OK` de los bloques A–D y F cubren esa base.
 
