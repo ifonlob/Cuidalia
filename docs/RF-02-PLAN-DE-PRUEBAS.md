@@ -127,7 +127,7 @@ Columnas: identificador, bloque temático, capa donde se verifica, dato de parti
 
 ### Bloque E · Interfaz y recorrido
 
-Todos los casos de este bloque dependen de que la integración real esté en `develop` ([#181](https://github.com/ifonlob/Cuidalia/pull/181), abierta) y de que la aplicación tenga login y navegación hacia Cuadrantes. A 15/12/2026, `client/src/App.jsx` sigue siendo la portada de salud: no hay router ni acceso a `SchedulesPage`. Aunque se integre #181, el recorrido en navegador no se puede ejecutar hasta que exista esa navegación.
+La integración real [#181](https://github.com/ifonlob/Cuidalia/pull/181) ya está en `develop` (`7ebb085`), pero el recorrido en navegador sigue bloqueado: a 15/12/2026, `client/src/App.jsx` sigue siendo la portada de salud y no hay login, router ni acceso a `SchedulesPage`. El bloqueo de frontend se sigue en [#187](https://github.com/ifonlob/Cuidalia/issues/187). La lógica de componente de QA-RF02-35 a QA-RF02-41 y la parte semántica de QA-RF02-42 se verificó de forma independiente en [RF-02-QA-UI.md](RF-02-QA-UI.md); los estados de esta matriz se mantienen en `Bloqueado` hasta disponer de navegador real desde la entrada normal. QA-RF02-38 depende además de [#185](https://github.com/ifonlob/Cuidalia/issues/185) (DEF-01).
 
 | ID | Bloque | Capa | Seed | Entrada | Resultado esperado | Issue | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -160,12 +160,12 @@ El seed y las fixtures sostienen las pruebas de API; su verificación se registr
 
 | Caso | Motivo | Siguiente paso |
 | --- | --- | --- |
-| QA-RF02-35 a QA-RF02-44 | #181 no está integrada en `develop` y `client/src/App.jsx` no tiene login ni navegación a Cuadrantes | Revisar e integrar #181 y la navegación; después ejecutar en #167 y registrar el resultado |
+| QA-RF02-35 a QA-RF02-44 | `client/src/App.jsx` no tiene login, router ni navegación a Cuadrantes y la aceptación exige navegador real desde la entrada normal. QA-RF02-38 depende además de #185 (DEF-01) | Resolver #187; después ejecutar en #167 con API/MongoDB aislados y registrar el resultado. La evidencia parcial de componente (35–41 y semántica de 42) está en [RF-02-QA-UI.md](RF-02-QA-UI.md) |
 
 ## Uso en #166, #167 y #168
 
 - **#166** ejecuta los bloques A–D y F: API real con MongoDB aislado, permisos, aislamiento, DTO, orden, límites y datos. Registra `OK`, `Fallo` o `N/A` por identificador, con la evidencia y el comando.
-- **#167** ejecuta el bloque E cuando sus dependencias estén resueltas. Registra el resultado por identificador y enlaza capturas o DevTools redactados.
+- **#167** ejecuta el bloque E cuando sus dependencias estén resueltas. Registra el resultado por identificador y enlaza capturas o DevTools redactados. La evidencia parcial de componente sobre `SchedulesPage` se registra en [RF-02-QA-UI.md](RF-02-QA-UI.md) sin cambiar el estado `Bloqueado` de la matriz.
 - **#168** comprueba que cada identificador tiene resultado o un bloqueo con responsable y siguiente paso, y consolida la puerta de salida de RF-02. No da RF-02 por terminado si falta evidencia.
 
 ## Pendiente y límites
