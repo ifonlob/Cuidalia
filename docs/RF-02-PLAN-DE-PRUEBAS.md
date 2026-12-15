@@ -161,7 +161,6 @@ El seed y las fixtures sostienen las pruebas de API; su verificación se registr
 | Caso | Motivo | Siguiente paso |
 | --- | --- | --- |
 | QA-RF02-35 a QA-RF02-44 | #181 no está integrada en `develop` y `client/src/App.jsx` no tiene login ni navegación a Cuadrantes | Revisar e integrar #181 y la navegación; después ejecutar en #167 y registrar el resultado |
-| QA-RF02-50 | Usar `explain` como criterio estricto puede fallar por decisiones del planificador de MongoDB | Ejecutar y registrar la evidencia real; si no usa el índice, documentar la desviación en lugar de declarar el caso como fallo de producto |
 
 ## Uso en #166, #167 y #168
 
@@ -176,3 +175,4 @@ El seed y las fixtures sostienen las pruebas de API; su verificación se registr
 - **Límite de 32 días.** El contrato cita 745 h para el mes de 31 días con cambio de hora; el cálculo por diferencia de instantes da 744 h. El resultado esperado no cambia porque ambos valores quedan por debajo de 768 h. Conviene aclarar la cifra al cerrar #152.
 - **CI.** No hay workflows en el repositorio ([#101](https://github.com/ifonlob/Cuidalia/issues/101)); los resultados de #166 y #167 serán comprobaciones locales y así deben presentarse.
 - **Alcance posterior.** La representación de visitas afectadas y los índices de RF-03 a RF-05 no se prueban aquí.
+- **`explain` como criterio.** QA-RF02-50 está `Listo`, pero el uso del índice puede depender del planificador de MongoDB. Se registra la evidencia real; si no usa `{ companyId: 1, startAt: 1 }`, se documenta la desviación en lugar de declarar un fallo de producto.
