@@ -52,7 +52,7 @@ Los recuentos se mantienen sin cambios respecto a las evidencias publicadas: est
 - **Estado del código:** corregido. `server/src/controllers/visits.js` clasifica `MongoServerSelectionError` con causa `MongoNetworkError` como `503 SERVICE_UNAVAILABLE`, con el mismo criterio que `sanitizeAuthError.js`.
 - **Integración:** PR [#189](https://github.com/ifonlob/Cuidalia/pull/189), fusionado en `develop` el 15/12/2026 (`41ae78d`) y aprobado por QA, no por el autor. El marcador `it.fails` de `QA-RF02-23-extra` se ha retirado.
 - **Estado de la evidencia:** pendiente. No se ha re-ejecutado `QA-RF02-23` desde la integración, por lo que `RF-02-QA-API.md` sigue registrando `Fallo` y describe un `it.fails` que ya no existe.
-- **Siguiente paso:** en #166, re-ejecutar el caso contra `develop`, actualizar `RF-02-QA-API.md` y cerrar [#185](https://github.com/ifonlob/Cuidalia/issues/185), que sigue abierta porque el repositorio no tiene el workflow de cierre exigido por `AGENTS.md` §10.
+- **Siguiente paso:** en #166, re-ejecutar el caso contra `develop` y actualizar `RF-02-QA-API.md`. [#185](https://github.com/ifonlob/Cuidalia/issues/185) ya está cerrada manualmente por Alejandro el 15/12/2026 tras la fusión; el repositorio sigue sin el workflow de cierre exigido por `AGENTS.md` §10, por lo que el cierre fue manual.
 
 ## Bloqueos reales
 
@@ -63,13 +63,13 @@ Los recuentos se mantienen sin cambios respecto a las evidencias publicadas: est
 | #101 · CI | No existe `.github/workflows/`; 0 workflows y 0 ejecuciones | QA e integración | Decidir la implantación; mientras tanto, las evidencias son locales |
 | #152 · contrato HTTP | QA ya registró su conformidad; falta la de BD | Alejandro (BD) | Registrar la conformidad de BD antes de cerrar |
 | #159, #160, #164, #166 · aceptación | PR fusionados, issues abiertas | Daniel, Irene y QA | Registrar la aceptación de cada subtarea |
-| Workflow de cierre de issues | No existe; las issues no se cierran al fusionar en `develop` | Equipo | Acordar y crear el workflow de `AGENTS.md` §10 |
+| Workflow de cierre de issues | No existe automatización; #185 se cerró a mano tras fusionar #189 | Equipo | Acordar y crear el workflow de `AGENTS.md` §10 |
 
 ## Qué falta para aprobar la puerta
 
 1. Revisar y fusionar el PR #188, con la sincronización de `RF-02-PLAN-DE-PRUEBAS.md` y la publicación de `RF-02-QA-UI.md`.
 2. Implementar #187 y ejecutar `QA-RF02-35` a `QA-RF02-44` en navegador real con API y MongoDB aislados, registrando el resultado en #167.
-3. Re-ejecutar `QA-RF02-23` sobre `develop`, actualizar `RF-02-QA-API.md` y cerrar #185.
+3. Re-ejecutar `QA-RF02-23` sobre `develop`, actualizar `RF-02-QA-API.md` y verificar el cierre de #185.
 4. Registrar la aceptación explícita de #152 (BD), #159, #160, #164, #166 y #167.
 5. Decidir el estado de #101 y del workflow de cierre de issues.
 6. Solo entonces #168 podrá registrar la puerta como aprobada y #103 podrá aceptarse.
@@ -82,7 +82,7 @@ S4 hereda estos pendientes, con dueño y siguiente paso ya definidos:
 
 - #187 (login y navegación) y la ejecución del bloque E en #167.
 - Revisión del PR #188.
-- Re-ejecución de `QA-RF02-23`, actualización de `RF-02-QA-API.md` y cierre de #185.
+- Re-ejecución de `QA-RF02-23`, actualización de `RF-02-QA-API.md` y verificación del cierre de #185.
 - Aceptación de #152, #159, #160, #164 y #166.
 - #101 y el workflow de cierre de issues.
 - Sincronización de la matriz en `RF-02-PLAN-DE-PRUEBAS.md`.
