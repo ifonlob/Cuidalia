@@ -89,7 +89,7 @@ Columnas: identificador, bloque temático, capa donde se verifica, dato de parti
 | QA-RF02-12 | A | API | n/a | `2026-01-01T00:00:00Z` → `2026-02-02T00:00:00Z` | `200`: 32 días exactos se aceptan | #166 | Listo |
 | QA-RF02-13 | A | API | n/a | El periodo de 12 más un segundo | `400` con «El periodo no puede superar los 32 días.» | #166 | Listo |
 | QA-RF02-14 | A | API | P-04 | `from=2026-03-22T23:00:00Z&to=2026-03-29T22:00:00Z` | `200`: 167 h y cambio de hora no provocan error | #166 | Listo |
-| QA-RF02-15 | A | API | n/a | `2026-03-01T00:00:00Z` → `2026-04-01T00:00:00Z` | `200`: un mes de 31 días con cambio de hora queda por debajo de 32 días | #166 | Listo |
+| QA-RF02-15 | A | API | n/a | `2026-09-30T22:00:00Z` → `2026-10-31T23:00:00Z` | `200`: octubre en Madrid, mes de 31 días con cambio de hora, dura 745 h y queda por debajo de 32 días (768 h) | #166 | Listo |
 
 ### Bloque B · Sesión, rol, precedencia y disponibilidad
 
@@ -172,7 +172,7 @@ El seed y las fixtures sostienen las pruebas de API; su verificación se registr
 
 - **Conformidad de QA con el contrato.** Esta matriz presupone el contrato integrado en `develop`. La revisión de QA que [#152](https://github.com/ifonlob/Cuidalia/issues/152) exige se registra allí, no en este documento.
 - **Semana vacía.** P-02 es el único periodo vacío del seed; usar la semana del 14 al 20 de diciembre produciría un falso positivo (contiene D-05).
-- **Límite de 32 días.** El contrato cita 745 h para el mes de 31 días con cambio de hora; el cálculo por diferencia de instantes da 744 h. El resultado esperado no cambia porque ambos valores quedan por debajo de 768 h. Conviene aclarar la cifra al cerrar #152.
+- **Límite de 32 días.** Un mes de 31 días puede durar 745 h si incluye el cambio de hora de octubre (744 h + 1 h); QA-RF02-15 usa ese caso. El tope son 768 h.
 - **CI.** No hay workflows en el repositorio ([#101](https://github.com/ifonlob/Cuidalia/issues/101)); los resultados de #166 y #167 serán comprobaciones locales y así deben presentarse.
 - **Alcance posterior.** La representación de visitas afectadas y los índices de RF-03 a RF-05 no se prueban aquí.
 - **`explain` como criterio.** QA-RF02-50 está `Listo`, pero el uso del índice puede depender del planificador de MongoDB. Se registra la evidencia real; si no usa `{ companyId: 1, startAt: 1 }`, se documenta la desviación en lugar de declarar un fallo de producto.
