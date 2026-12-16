@@ -1,5 +1,6 @@
 import { connectDB, disconnectDB } from '../config/db.js'
 import { seedDemoUsers } from './demoUsers.js'
+import { seedQuadrants } from './quadrants.js'
 
 const uri = process.env.MONGODB_URI
 
@@ -10,9 +11,13 @@ if (!uri) {
   try {
     await connectDB(uri)
     const { created, existing } = await seedDemoUsers()
-    console.log(`Seed completado: ${created} creados, ${existing} ya existentes.`)
+    const quadrants = await seedQuadrants()
+    console.log(`Seed de usuarios completado: ${created} creados, ${existing} ya existentes.`)
+    console.log(
+      `Seed de cuadrantes completado: ${quadrants.assistedPersons.created} personas y ${quadrants.visits.created} visitas creadas; ${quadrants.assistedPersons.existing} personas y ${quadrants.visits.existing} visitas ya existentes.`,
+    )
   } catch {
-    console.error('No se pudo completar el seed de usuarios de demostración.')
+    console.error('No se pudo completar el seed de demostración.')
     process.exitCode = 1
   } finally {
     await disconnectDB()

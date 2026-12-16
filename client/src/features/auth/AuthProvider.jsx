@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { AuthContext } from './authContext.js'
-import { createDefaultAuthManager } from './clientAuth.js'
+import { createClientSession } from './clientAuth.js'
 
-export function AuthProvider({ children, manager: providedManager }) {
-  const [manager] = useState(() => providedManager ?? createDefaultAuthManager())
+export function AuthProvider({ children, manager: providedManager, session: providedSession }) {
+  const [manager] = useState(() => providedSession?.manager ?? providedManager ?? createClientSession().manager)
 
   const snapshot = useSyncExternalStore(
     manager.subscribe,
@@ -19,6 +19,7 @@ export function AuthProvider({ children, manager: providedManager }) {
 
   const value = useMemo(() => ({
     ...snapshot,
+    sessionGeneration: manager.getGeneration(),
     login: manager.login,
     logout: manager.logout,
     retry: manager.retry,

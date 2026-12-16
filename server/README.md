@@ -101,7 +101,7 @@ server/
 │   ├── config/security.js        # Origen público y trust proxy
 │   ├── controllers/              # health y recuperación de CSRF
 │   ├── middlewares/              # 404, errores, origen, cabecera de cliente y límites
-│   ├── models/                   # User y AuthSession
+│   ├── models/                   # User, AuthSession, AssistedPerson y Visit
 │   ├── routes/                   # health y /api/auth/csrf
 │   ├── seeds/                    # Datos ficticios idempotentes
 │   ├── services/                 # Persistencia, recuperación de CSRF y fallos de login
@@ -132,6 +132,8 @@ node --env-file-if-exists=.env src/seeds/run.js
 
 Crea, solo si no existen, un coordinador activo, dos cuidadores activos de la misma empresa y un usuario inactivo, con datos y credenciales ficticias definidas en `src/seeds/demoUsers.js`. Es idempotente: repetirlo no duplica usuarios ni sobrescribe cuentas existentes. No se añade un script npm para no modificar `package.json` en esta issue.
 
+El mismo comando siembra los cuadrantes ficticios de `src/seeds/quadrants.js`: personas atendidas y visitas de la empresa demo con la semana del 7 al 13 de diciembre de 2026 en `Europe/Madrid` (guardadas como instantes UTC), incluidos casos límite del periodo, más una segunda empresa ficticia solo para comprobar el aislamiento. Repetirlo tampoco duplica personas ni visitas. Ejecuta el seed únicamente contra una base local de demostración o de pruebas, nunca contra una compartida o de producción.
+
 ## Arranque manual
 
 ```bash
@@ -143,6 +145,6 @@ Si falta `MONGODB_URI`, `JWT_SECRET` o `PUBLIC_ORIGIN` en producción, o la cone
 
 ## Alcance
 
-Este servidor cubre la base del Sprint 1, la capa de persistencia de RF-01 y la primera parte de BE-7: conexión a MongoDB, salud, 404, errores centralizados, modelos `User` y `AuthSession`, operaciones atómicas de sesión, seed, recuperación de CSRF y utilidades de origen, cabecera de cliente y límites de login.
+Este servidor cubre la base del Sprint 1, la capa de persistencia de RF-01 y la primera parte de BE-7: conexión a MongoDB, salud, 404, errores centralizados, modelos `User`, `AuthSession`, `AssistedPerson` y `Visit`, operaciones atómicas de sesión, seed, recuperación de CSRF y utilidades de origen, cabecera de cliente y límites de login.
 
 El login y el logout siguen en los borradores #132 y #138; su conexión con estas defensas es la Parte 2 de #140. Helmet/CSP, refresh y el resto de funcionalidades se añadirán en tareas posteriores. OpenRouteService queda fuera del MVP.

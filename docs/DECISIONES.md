@@ -494,3 +494,64 @@ La integración con `feat/be-2` exigirá resolver el conflicto de los tres fiche
 Para cerrar QA-1 sin adelantar #107, se acordó añadir una prueba de contrato en `server/tests/resource-isolation.test.js` con dos empresas y usuarios ficticios, montando una ruta de prueba dentro del propio test con los middlewares reales `createAuthenticate` y `requireRole`. La consulta restringida replica el patrón de D9: el cuidador solo accede a recursos de su empresa asignados a él; el coordinador accede a los de su empresa; un recurso de otro cuidador, de otra empresa o inexistente produce el mismo `404 RESOURCE_NOT_FOUND`, sin revelar su existencia. No se crean rutas, modelos ni servicios de producción. La prueba demuestra la composición esperada y se complementará con las pruebas de endpoints reales de #103–#107.
 
 Ayuda de la IA: contrastó el patrón con D9, revisó los middlewares reales y comprobó que la prueba usa solo datos ficticios y no amplía el MVP.
+
+## 2026-12-11 · #103 · S3-01 · Periodo de consulta de Cuadrantes
+
+Irene y Daniel acordaron que Cuadrantes abre en la semana actual en `Europe/Madrid`, del lunes a las 00:00 al lunes siguiente a las 00:00 (fin exclusivo), porque facilita la planificación semanal de coordinación. El frontend calcula ambos límites en el calendario de Madrid y envía `from` y `to` como instantes ISO 8601 en UTC (`Z`), en vez de enviar fechas de calendario, para que la API reciba límites inequívocos. Los instantes se guardan en UTC y la interfaz muestra los horarios en `Europe/Madrid`, con independencia de la zona del navegador.
+
+Se incluyen los turnos que solapan total o parcialmente el periodo (`startAt < to` y `endAt > from`): un turno que empezó la noche anterior y sigue dentro del primer día aparece; si termina justo en `from`, no. La ruta y el DTO no se cierran con esta decisión. Véase el [borrador del contrato HTTP de RF-02](RF-02-CONTRATO-HTTP.md).
+
+Ayuda de la IA: comparó fechas de calendario con instantes UTC y documentó ejemplos de medianoche, límites exclusivos y cambio de hora.
+
+## 2026-12-11 · #103 · RF-02 · Persistencia de `Visit`
+
+Alejandro eligió guardar `companyId` en cada `Visit`, junto con `startAt` y `endAt` como `Date` validados (`endAt > startAt`), referencias a `AssistedPerson` y al cuidador `User`, y un `status` inicial mínimo (`scheduled`), porque la consulta del cuadrante filtra por la empresa del coordinador y un periodo ordenando por `startAt`, y ese índice compuesto lo resuelve directamente. Descartó derivar la empresa desde `AssistedPerson` porque complicaría la consulta principal, y descartó guardar `affected` en S3 porque su representación corresponde a la decisión de Sprint 4. La coherencia de empresa entre visita, persona atendida y cuidador deberá garantizarse en la capa de persistencia, porque MongoDB no impone claves ajenas.
+
+Ayuda de la IA: contrastó la propuesta con `MAPA_DE_DATOS.md`, la consulta de #103 y las referencias de diseño de esquemas e índices.
+
+## 2026-12-11 · #103 · S3-01 · Contrato HTTP de consulta de Cuadrantes
+
+Daniel eligió `GET /api/visits` con respuesta `{ "visits": [...] }` (lista vacía incluida como `{ "visits": [] }`). Cada visita expone `id`, `startAt`, `endAt`, `assistedPerson`, `caregiver` y `status: "scheduled"`, sin `companyId` ni documentos Mongoose. Si `populate` no encuentra una referencia válida de la misma empresa, el nombre se devuelve en `null` para no filtrar datos de otra empresa ni romper la consulta. El periodo máximo es de **32 días medidos por diferencia de instantes** (`to - from <= 32 × 24 × 60 × 60 × 1000 ms`) para cubrir meses completos con cambio de hora. El `400 VALIDATION_ERROR` con `details: [{ field, message }]` lo emite directamente el middleware de validación de visits, tras autenticación y autorización.
+
+Ayuda de la IA: contrastó el DTO y los `null` con lo ya implementado en `listVisitsByCompanyInPeriod`, calculó el efecto del cambio de hora sobre el límite de 31 días y dejó el contrato listo para revisión de FE, BD y QA.
+
+## 2026-12-12 · #103 · #159 · Enmienda del DTO de Cuadrantes: identificador del cuidador
+
+Irene propuso desde la integración frontend de Cuadrantes (#164) incluir `caregiver.id` en el DTO de visitas, porque el frontend necesita agrupar las filas por cuidador sin usar el nombre como identidad. Daniel aceptó la enmienda mínima: `caregiver` pasa a ser `{ id, name }` solo cuando la consulta encuentra una referencia válida de la misma empresa con rol `cuidador`; en caso contrario sigue devolviendo `null`, sin exponer identificadores ajenos ni `companyId`. `assistedPerson` no cambia.
+
+Ayuda de la IA: comprobó que el `populate` ya seleccionaba el `_id` del cuidador y limitó el cambio a la proyección de persistencia, al DTO HTTP, al contrato y a las pruebas que fijaban la forma anterior.
+
+## 2026-12-11 · Plan de nueve sprints y rotación
+
+El plan se revisó e integró en `develop` mediante la [PR #151](https://github.com/ifonlob/Cuidalia/pull/151). Conserva el reparto histórico de S1–S2 y organiza el traspaso de responsabilidades técnicas desde S3. Las asignaciones de [RF-02](PLANIFICACION_SPRINTS.md#seguimiento-de-rf-02-para-el-corte) ponen en práctica el primer cambio: Irene (FE), Daniel (BE), Pablo (QA) y Alejandro (BD). Las fechas y cargas de S4–S9 son la referencia de planificación; cada sprint confirma el compromiso según la capacidad real.
+
+## 2026-12-13 · Conciliación para el corte del 16 de diciembre
+
+- **Traspaso y dependencias.** El cierre administrativo de #102 y #146 se distingue de la aceptación completa de RF-01. El [informe de QA-1](RF-01-QA-1.md#pendiente-y-límites) conserva la UI y el proxy HTTPS pendientes con referentes y siguientes pasos. Pueden avanzar contratos, API y componentes independientes de S3; la puerta de salida de RF-02 requiere navegación y QA real. El traslado definitivo de pendientes se registra en las issues afectadas cuando se acuerde.
+- **Estimación económica.** Las 367 horas del [plan integrado](PLANIFICACION_SPRINTS.md#2-calendario-general) sustituyen las 480 de la propuesta de seis iteraciones como base de cálculo. El [presupuesto](presupuesto.md) presenta una valoración académica con tarifas de referencia; un cambio de calendario o de esfuerzo obliga a recalcularla y las horas reales se registran aparte.
+- **Revisión cruzada y CI.** [El contrato](CONTRATO.md#flujo-de-pull-requests-pr) aplica la prohibición de autoaprobar a las PR de Irene: revisa y aprueba otro integrante competente. La posible rotación de la revisión designada de las demás PR requiere confirmación del equipo. Las pruebas publicadas son locales hasta que se implante [#101](https://github.com/ifonlob/Cuidalia/issues/101); el criterio de CI queda pendiente.
+- **Usabilidad.** El [protocolo propuesto](propuesta/03-objetivos-y-alcance.md#protocolo-de-medición-propuesto-para-sprint-8) registra clics, pasos funcionales y tiempo por separado. Queda por ratificar en [#108](https://github.com/ifonlob/Cuidalia/issues/108) antes de medir. No hay resultados de ese recorrido en este corte.
+
+## 2026-12-15 · #165 · S3-13 · Plan de pruebas de RF-02
+
+Pablo eligió un documento propio, [RF-02-PLAN-DE-PRUEBAS.md](RF-02-PLAN-DE-PRUEBAS.md), con una matriz de identificadores estables `QA-RF02-NN` agrupada por bloques y columnas ID, bloque, capa, seed, entrada, resultado esperado, issue y estado, para separar la preparación (#165) de la ejecución (#166/#167) y del cierre (#168). Descartó ampliar el informe de QA-1 y dejar la matriz dentro de la issue. El vocabulario de estado es cerrado: `Listo`, `Bloqueado`, `OK`, `Fallo` y `N/A`; #165 solo usa `Listo` y `Bloqueado`, con el motivo, y los resultados se registran en las issues de ejecución. Los casos que el seed no produce (desempate por `_id` con el mismo `startAt`, referencias que devuelven `null`, límite de 32 días y semana de cambio de hora de marzo de 2026) se verifican con fixture test-only, sin relajar `createVisit`; la semana del 21 al 27 de diciembre de 2026 queda fijada como periodo vacío de referencia.
+
+Ayuda de la IA: contrastó las 11 comprobaciones del contrato con los datos reales de `server/src/seeds/quadrants.js`, localizó el periodo vacío y los casos no sembrables, comprobó que la semana del 14 al 20 de diciembre no sirve como vacío y comparó los formatos de informe existentes.
+
+## 2026-12-15 · #166 · QA de API y permisos de RF-02
+
+Para #166 se crea una suite QA independiente en `server/tests/` que cubre los bloques A–D y F de `docs/RF-02-PLAN-DE-PRUEBAS.md` contra la API real con MongoDB aislado mediante `test-database.js`, sin modificar `server/src/`. Los resultados por identificador se registran en `docs/RF-02-QA-API.md` y se resume la evidencia en la issue #166. Se descartan las comprobaciones manuales no versionadas y reutilizar las suites de #160 como evidencia, porque el plan exige independencia y reproducibilidad. Si la API devuelve `500` en lugar de `503` ante indisponibilidad de MongoDB, se registra como fallo/defecto sin tocar `server/src/`.
+
+Ayuda de la IA: contrastó la propuesta con el criterio de independencia, revisó el aislamiento de `test-database.js` y comprobó el tratamiento actual de errores de Mongo en el controlador de visitas.
+
+## 2026-12-15 · #168 · S3-16 · Cierre de RF-02 por bloqueo documentado
+
+Pablo decidió cerrar el ciclo de RF-02 registrando la puerta de salida como bloqueada en [RF-02-CIERRE.md](RF-02-CIERRE.md), en lugar de forzar la aceptación de #103 antes del corte del 16/12/2026, porque #187 (login y navegación) no ha empezado, #101 (CI) sigue abierta, el PR #188 no estaba integrado y los 10 casos de interfaz no son ejecutables. Descartó dar #103 por aceptada con evidencias de rama y descartó fusionar el PR pendiente sin revisión humana para llegar al corte. El cierre documenta el resultado de los 51 identificadores, los bloqueos con responsable y siguiente paso, y el traspaso a S4. DEF-01 se registra como corregido e integrado en `develop` mediante el PR #189 (`41ae78d`), con la evidencia de QA pendiente: hay que re-ejecutar `QA-RF02-23`, actualizar `RF-02-QA-API.md` y verificar el cierre de #185.
+
+Ayuda de la IA: contrastó el estado real de issues y PR con `gh`, revisó el diff de #189 contra el driver de MongoDB, detectó que la fusión del PR invalidaba el estado de DEF-01 previsto y comprobó que los recuentos de la matriz suman los 51 identificadores.
+
+## 2026-12-15 · #167 · S3-15 · Evidencia parcial de QA UI de RF-02
+
+Para #167 se crea una suite QA independiente de componente en `client/src/features/schedules/rf02-qa-ui.test.jsx` con Vitest y Testing Library sobre `SchedulesPage`, sin modificar `client/src/` de producción ni crear montajes temporales. Cubre QA-RF02-35 a QA-RF02-41 y la parte semántica de QA-RF02-42 con datos ficticios y una `visitsApi` controlada; los resultados se registran en `docs/RF-02-QA-UI.md`. La matriz conserva QA-RF02-35 a QA-RF02-44 en `Bloqueado` porque la aceptación exige navegador real desde la entrada normal y `client/src/App.jsx` todavía no tiene login, router ni navegación a Cuadrantes; QA-RF02-38 queda además condicionado por #185. Se descarta el montaje aislado en navegador porque no prueba la entrada real y exige código temporal. El bloqueo de `App.jsx` se registra en la issue de frontend #187.
+
+Ayuda de la IA: contrastó la matriz con `SchedulesPage` y sus pruebas existentes, separó la evidencia de componente de la aceptación en navegador y comprobó que no se ampliara el alcance ni se tocara producción.
