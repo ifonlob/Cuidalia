@@ -37,6 +37,18 @@ export function visitData(overrides = {}) {
   }
 }
 
+// Ejemplo B1 (S4-01): 14/01/2027 09:00-12:00 Europe/Madrid = 08:00-11:00 UTC.
+export function absenceData(overrides = {}) {
+  return {
+    companyId: COMPANY_ID,
+    caregiverId: new Types.ObjectId(),
+    recordedById: new Types.ObjectId(),
+    startAt: new Date('2027-01-14T08:00:00.000Z'),
+    endAt: new Date('2027-01-14T11:00:00.000Z'),
+    ...overrides,
+  }
+}
+
 export function sessionData(overrides = {}) {
   return {
     userId: new Types.ObjectId(),
