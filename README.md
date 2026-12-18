@@ -201,6 +201,17 @@ npm run lint
 - La suite del cliente usa dobles de red y datos de prueba para comprobar la portada, el ciclo de sesión y los componentes de Cuadrantes. Las pruebas manuales contra la API se registran aparte.
 - Antes del primer despliegue, ejecuta `npm run build` en `client/` como comprobación adicional.
 
+## Integración continua
+
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en los Pull Requests dirigidos a `develop`. Usa Node.js 24 y `npm ci` con los lockfiles versionados de cada proyecto, con permisos de solo lectura y sin secretos.
+
+| Job | Carpeta | Comprobaciones |
+|---|---|---|
+| `client` | `client/` | `npm ci`, `npm run lint`, `npm test`, `npm run build` |
+| `server` | `server/` | `npm ci`, `npm run lint`, `npm test` con un MongoDB `mongo:8` efímero del propio job |
+
+Cada paso se ejecuta con su nombre visible: si falla la instalación, el lint, las pruebas o el build, el job se detiene y el check queda en rojo.
+
 ## Estados de la portada
 
 La portada siempre muestra un mensaje, nunca queda en blanco:
