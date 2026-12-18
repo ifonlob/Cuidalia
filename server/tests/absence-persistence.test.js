@@ -410,5 +410,130 @@ describe('persistencia de bajas de cuidador', () => {
       expect(JSON.stringify(affected)).not.toContain('Otra Persona')
       expect(JSON.stringify(affected)).not.toContain('otra-empresa@cuidalia.example')
     })
+
+    it('devuelve V1 una sola vez aunque dos bajas solapadas la afecten', async () => {
+      const s = await scenario()
+      await createAbsence({
+        companyId: COMPANY_ID,
+        caregiverId: s.caregiver._id,
+        recordedById: s.author._id,
+        startAt: new Date('2027-01-14T09:00:00.000Z'),
+        endAt: new Date('2027-01-14T12:00:00.000Z'),
+      })
+      const v1 = await addVisit(
+        s,
+        '2027-01-14T09:30:00.000Z',
+        '2027-01-14T10:30:00.000Z',
+      )
+
+      const affected = await listVisitsAffectedByAbsences(
+        COMPANY_ID,
+        s.caregiver._id,
+      )
+
+      expect(affected.map((visit) => String(visit._id))).toEqual([String(v1._id)])
+    })
+
+    it('devuelve una lista vacía si el cuidador no tiene bajas', async () => {
+      const caregiver = await User.create(
+        userData({ email: 'sin-bajas@cuidalia.example', role: 'cuidador' }),
+      )
+      const person = await AssistedPerson.create(assistedPersonData())
+      await createVisit({
+        companyId: COMPANY_ID,
+        assistedPersonId: person._id,
+        caregiverId: caregiver._id,
+        startAt: new Date('2027-01-14T09:00:00.000Z'),
+        endAt: new Date('2027-01-14T10:00:00.000Z'),
+      })
+
+      await expect(
+        listVisitsAffectedByAbsences(COMPANY_ID, caregiver._id),
+      ).resolves.toEqual([])
+      await expect(
+        listVisitsAffectedByAbsences(COMPANY_ID, new Types.ObjectId()),
+      ).resolves.toEqual([])
+    })
+
+    it('devuelve solo los campos del servicio y los nombres de las referencias', async () => {
+      const s = await scenario()
+      await addVisit(s, '2027-01-14T09:00:00.000Z', '2027-01-14T10:00:00.000Z')
+
+      const affected = await listVisitsAffectedByAbsences(
+        COMPANY_ID,
+        s.caregiver._id,
+      )
+
+      expect(Object.keys(affected[0]).sort()).toEqual([
+        '_id',
+        'assistedPerson',
+        'caregiver',
+        'companyId',
+        'endAt',
+        'startAt',
+        'status',
+      ])
+      expect(affected[0].assistedPerson).toEqual({ name: 'Ana Ejemplo' })
+      expect(affected[0].caregiver).toEqual({
+        _id: s.caregiver._id,
+        name: 'Ana Demo',
+      })
+      expect(JSON.stringify(affected)).not.toContain('passwordHash')
+      expect(JSON.stringify(affected)).not.toContain('@cuidalia.example')
+    })
+
+    it('no expone el nombre de un cuidador ajeno en una visita incoherente', async () => {
+      const s = await scenario()
+      const intruder = await User.create(
+        userData({
+          email: 'intruso@cuidalia.example',
+          role: 'cuidador',
+          companyId: OTHER_COMPANY_ID,
+        }),
+      )
+      // Fixture incoherente creado por bypass de los servicios: la misma
+      // defensa que listVisitsByCompanyInPeriod debe anular el nombre.
+      await CaregiverAbsence.create({
+        companyId: COMPANY_ID,
+        caregiverId: intruder._id,
+        recordedById: s.author._id,
+        startAt: new Date('2027-01-14T08:00:00.000Z'),
+        endAt: new Date('2027-01-14T11:00:00.000Z'),
+      })
+      await Visit.create({
+        companyId: COMPANY_ID,
+        assistedPersonId: s.person._id,
+        caregiverId: intruder._id,
+        startAt: new Date('2027-01-14T09:00:00.000Z'),
+        endAt: new Date('2027-01-14T10:00:00.000Z'),
+      })
+
+      const affected = await listVisitsAffectedByAbsences(
+        COMPANY_ID,
+        intruder._id,
+      )
+
+      expect(affected).toHaveLength(1)
+      expect(affected[0].caregiver).toBeNull()
+      expect(JSON.stringify(affected)).not.toContain('intruso@cuidalia.example')
+    })
+
+    it('propaga el fallo de conexión sin devolver una lista vacía', async () => {
+      const s = await scenario()
+      const database = mongoose.connection.name
+      const base = (process.env.MONGODB_TEST_URI ?? 'mongodb://127.0.0.1:27017').replace(
+        /\/+$/,
+        '',
+      )
+
+      await disconnectDB()
+      try {
+        await expect(
+          listVisitsAffectedByAbsences(COMPANY_ID, s.caregiver._id),
+        ).rejects.toBeInstanceOf(mongoose.mongo.MongoNotConnectedError)
+      } finally {
+        await connectDB(`${base}/${database}`)
+      }
+    }, 20000)
   })
 })
