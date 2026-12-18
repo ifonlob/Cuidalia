@@ -565,3 +565,13 @@ Como la suite del servidor usa MongoDB real aislado y el runner no lo incluye, s
 Los checks propuestos para exigir en la protección de `develop` son `client` y `server`; no se modifica la protección de ramas hasta contar con autorización expresa del equipo.
 
 Ayuda de la IA: revisó los scripts reales y los lockfiles de ambos proyectos, comprobó qué suites del servidor necesitan MongoDB, preparó el servicio efímero de CI y verificó los SHA de las acciones usadas.
+
+## 2026-12-18 · S4-01 · RF-03 · Persistencia de bajas (`CaregiverAbsence`)
+
+Irene, con revisión de Daniel, eligió en el objetivo de S4-01 representar las bajas de cuidadores como una colección independiente (`CaregiverAbsence`), con `companyId`, `caregiverId`, `recordedById`, `startAt` y `endAt` y timestamps, porque su ciclo de vida y su consulta (bajas de un cuidador por empresa e instante) son propios y no deben acoplar el documento `Visit` ni el perfil `User`. Descartó incrustar las bajas en `User`: la lista por cuidador puede crecer sin límite y la consulta de afectados necesita leerlas por empresa, cuidador e inicio.
+
+El intervalo es semiabierto `[startAt, endAt)` en UTC (Europe/Madrid queda como zona de presentación), con `endAt` estrictamente posterior a `startAt` validado en el esquema, al estilo de `Visit`. No se guarda diagnóstico ni información clínica. El índice `{ companyId: 1, caregiverId: 1, startAt: 1 }` es no único y sin TTL: el ejemplo B1 admite bajas solapadas y el histórico se conserva para requisitos posteriores.
+
+MongoDB no impone claves ajenas, así que `createAbsence` (`server/src/services/absences.js`) comprueba antes de escribir que el cuidador existe, es `cuidador`, está activo y pertenece a la empresa, y que el autor existe, es `coordinador`, está activo y pertenece a esa empresa; `companyId` y `recordedById` deben llegar del contexto de identidad verificado, no del cliente. Los rechazos de dominio llevan `code` (`REFERENCE_NOT_FOUND`, `REFERENCE_COMPANY_MISMATCH`, `INVALID_CAREGIVER_ROLE`, `INACTIVE_CAREGIVER`, `INVALID_AUTHOR_ROLE`, `INACTIVE_AUTHOR`) sin escritura; un fallo de MongoDB se propaga sin traducirse. La comprobación previa no es una transacción: una desactivación concurrente entre lectura y escritura puede dejar pasar una baja, limitación que deberán asumir o revalidar las operaciones futuras. El contrato completo para S4-02 y S4-11 está en [RF-03-PERSISTENCIA.md](RF-03-PERSISTENCIA.md).
+
+Ayuda de la IA: aplicó el diseño autorizado en el objetivo de S4-01 al estilo de `Visit` y `createVisit`, verificó con MongoDB real el esquema, las referencias y el índice (suite `absence-persistence.test.js`) y redactó el contrato de persistencia y este registro.
