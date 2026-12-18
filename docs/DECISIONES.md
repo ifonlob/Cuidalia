@@ -555,3 +555,13 @@ Ayuda de la IA: contrastó el estado real de issues y PR con `gh`, revisó el di
 Para #167 se crea una suite QA independiente de componente en `client/src/features/schedules/rf02-qa-ui.test.jsx` con Vitest y Testing Library sobre `SchedulesPage`, sin modificar `client/src/` de producción ni crear montajes temporales. Cubre QA-RF02-35 a QA-RF02-41 y la parte semántica de QA-RF02-42 con datos ficticios y una `visitsApi` controlada; los resultados se registran en `docs/RF-02-QA-UI.md`. La matriz conserva QA-RF02-35 a QA-RF02-44 en `Bloqueado` porque la aceptación exige navegador real desde la entrada normal y `client/src/App.jsx` todavía no tiene login, router ni navegación a Cuadrantes; QA-RF02-38 queda además condicionado por #185. Se descarta el montaje aislado en navegador porque no prueba la entrada real y exige código temporal. El bloqueo de `App.jsx` se registra en la issue de frontend #187.
 
 Ayuda de la IA: contrastó la matriz con `SchedulesPage` y sus pruebas existentes, separó la evidencia de componente de la aceptación en navegador y comprobó que no se ampliara el alcance ni se tocara producción.
+
+## 2026-12-18 · #101 · Integración continua del frontend y del backend
+
+Para #101 se eligió GitHub Actions con un workflow `.github/workflows/ci.yml` que se ejecuta en los Pull Requests dirigidos a `develop`. Se acordó usar Node.js 24 desde `.nvmrc` y `npm ci` con los lockfiles existentes en dos jobs independientes: `client` ejecuta `npm run lint`, `npm test` y `npm run build`; `server` ejecuta `npm run lint` y `npm test`. Los pasos tienen nombre explícito y sin `continue-on-error` para que un fallo detenga el job y deje el check en rojo.
+
+Como la suite del servidor usa MongoDB real aislado y el runner no lo incluye, se aprobó como excepción usar un contenedor efímero `mongo:8` como `services` únicamente en el job `server`, con `MONGODB_TEST_URI=mongodb://127.0.0.1:27017`. No se añade Docker a la aplicación ni infraestructura persistente, y las pruebas siguen usando sus bases aisladas con el prefijo de siempre. El workflow declara `permissions: contents: read`, no usa secretos ni `pull_request_target`, y fija `actions/checkout` y `actions/setup-node` a SHA completo.
+
+Los checks propuestos para exigir en la protección de `develop` son `client` y `server`; no se modifica la protección de ramas hasta contar con autorización expresa del equipo.
+
+Ayuda de la IA: revisó los scripts reales y los lockfiles de ambos proyectos, comprobó qué suites del servidor necesitan MongoDB, preparó el servicio efímero de CI y verificó los SHA de las acciones usadas.
