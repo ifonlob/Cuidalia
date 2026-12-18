@@ -11,11 +11,11 @@
 - [3. Rotación y equilibrio de horas](#3-rotación-y-equilibrio-de-horas)
 - [4. Estimación del esfuerzo](#4-estimación-del-esfuerzo)
 - [5. Backlog detallado por sprint](#5-backlog-detallado-por-sprint)
-  - [Sprint 4 — Entrada real y bajas](#s4)
-  - [Sprint 5 — Candidatos y propuesta](#s5)
-  - [Sprint 6 — Aceptación y agenda manual](#s6)
-  - [Sprint 7 — Visita y portal familiar](#s7)
-  - [Sprint 8 — Validación y versión candidata](#s8)
+  - [Sprint 4 — Acceso, directorios y bajas](#s4)
+  - [Sprint 5 — Disponibilidad, comparación y propuesta](#s5)
+  - [Sprint 6 — Sustituciones y agenda operativa](#s6)
+  - [Sprint 7 — Servicio, continuidad y familia](#s7)
+  - [Sprint 8 — Comunicación, informes y validación](#s8)
   - [Sprint 9 — Despliegue y defensa](#s9)
 - [6. Cobertura MoSCoW](#6-cobertura-moscow)
 - [7. Contratos y dependencias](#7-contratos-y-dependencias)
@@ -28,30 +28,28 @@
 
 ## 1. Objetivo
 
-Queremos que una empresa de ayuda a domicilio gestione con datos ficticios un servicio desde su creación hasta la consulta familiar. El trabajador de la propuesta corresponde al rol técnico ya existente de cuidador. Cada persona accederá desde la entrada habitual de la aplicación y solo verá lo que le corresponda.
+Queremos demostrar la gestión de un servicio de ayuda a domicilio desde el alta de sus participantes hasta la rendición de cuentas. Partimos de una empresa y una primera cuenta de coordinación preparadas en la instalación. Después, coordinación crea trabajadores, personas atendidas y familiares desde la interfaz. Cada titular activa su cuenta. Las pruebas automatizadas pueden preparar datos, pero la demostración de aceptación se hace sin consola ni edición manual de MongoDB.
 
-**Historia que debe poder defender el equipo.** Coordinación crea el turno de Ana, define tareas y autoriza a una cuenta familiar. Registra la baja del cuidador, escoge a una sustituta disponible y comprueba su aceptación. La sustituta ve el cambio, registra entrada, tareas y salida. Coordinación revisa el resultado. El familiar consulta las tareas autorizadas. Cambiamos de familia y retiramos el permiso para comprobar que el acceso desaparece.
-
-La propuesta original concentra el MVP en RF-01–05. Mantenemos esa definición para medirlo con los mismos indicadores. Elevamos RF-06–09 a compromiso de la **versión de tres perfiles** sin cambiar sus prioridades históricas. El alta de cuentas y personas parte de datos de demostración. La gestión del vínculo familiar sí se realiza en pantalla. El plan evita depender de una consola para ejecutar el servicio.
+**Alcance de producto.** Se mantienen el nombre técnico de cuidador para el trabajador, la separación por empresa y el acceso familiar por vínculo. RF-18, RF-19 y RF-20 conservan la exclusión que recoge la propuesta. El hito del MVP en S6 es una comprobación intermedia. La entrega exige demostrar también el uso por las familias, la gestión de excepciones y las funciones de seguimiento y comunicación.
 
 ## 2. Plan general
 
-### 2.1. Calendario propuesto
+### 2.1. Calendario y demostraciones
 
-S1 configuró el entorno, S2 abordó autenticación y S3 la consulta semanal. Conservamos su seguimiento original al final. Las fechas S4–S8 son una distribución propuesta desde la revisión del 18 de diciembre. Solo el intervalo de S9 figura expresamente confirmado en el resumen aportado para este tramo. Contrastar las iteraciones con el Project antes de modificar fechas. S4 admite trabajo asíncrono y días sin actividad en Navidad.
+Las fechas de S4–S8 son propuestas que deben conciliarse con las iteraciones de GitHub Projects. S9 conserva el intervalo documentado. Trabajaremos con disponibilidad declarada, sin presuponer trabajo en festivos. El cambio de alcance adelanta trabajo de directorios, compatibilidad e instalación para evitar concentrarlo en S7 y S8.
 
-| Sprint                              | Ventana                | Objetivo demostrable                                                                                     | Base | Ampliaciones                   |
-| ----------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- | ---- | ------------------------------ |
-| S4 · Entrada real y bajas           | 18 dic 2026–7 ene 2027 | Entrar en la aplicación, registrar una baja y ver solo las visitas afectadas de la empresa.              | 30 h | —                              |
-| S5 · Candidatos y propuesta         | 8–14 ene               | Elegir un candidato disponible y dejar una única propuesta pendiente con reserva válida.                 | 46 h | —                              |
-| S6 · Aceptación y agenda manual     | 15–21 ene              | Aceptar desde la cuenta propuesta y comprobar el cambio en coordinación. Después, crear y editar turnos. | 49 h | —                              |
-| S7 · Visita y portal familiar       | 22–28 ene              | Registrar un servicio completo y permitir a la familia autorizada consultar el resultado.                | 59 h | 40 h y 6 h opcionales de mapas |
-| S8 · Validación y versión candidata | 29 ene–4 feb           | Validar los tres perfiles en ensayo, medir el recorrido y cerrar una versión candidata reproducible.     | 46 h | 60 h                           |
-| S9 · Despliegue y defensa           | 5–11 feb 2027          | Entregar la versión comprobada, recuperar la demo en limpio y defender resultados y límites.             | 22 h | —                              |
+| Sprint                                       | Ventana                | Objetivo                                                                                                                                                   | Fichas | Horas |
+| -------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- |
+| S4 · Acceso, directorios y bajas             | 18 dic 2026–7 ene 2027 | Iniciar sesión, administrar trabajadores y personas atendidas, registrar una baja y consultar los servicios afectados. Preparar la instalación PWA.        | 23     | 77    |
+| S5 · Disponibilidad, comparación y propuesta | 8–14 ene               | El trabajador comunica una ausencia. Coordinación gestiona la baja y disponibilidad, compara candidatos y reserva uno. Conectar la emisión de avisos push. | 18     | 79    |
+| S6 · Sustituciones y agenda operativa        | 15–21 ene              | Aceptar, rechazar, cancelar, invalidar o dejar vencer propuestas. Crear, editar y cancelar turnos. Usar mapa, chat y bandeja.                              | 21     | 89    |
+| S7 · Servicio, continuidad y familia         | 22–28 ene              | Dar de alta al familiar, ejecutar una visita completa, consultar el relevo y mostrar al hogar solo las actividades compartibles.                           | 21     | 96    |
+| S8 · Comunicación, informes y validación     | 29 ene–4 feb           | Resolver una solicitud familiar, explicar patrones y exportar horas. Repetir los recorridos y cerrar una versión candidata.                                | 20     | 91    |
+| S9 · Despliegue y defensa                    | 5–11 feb 2027          | Recuperar en limpio, publicar, validar los tres perfiles y defender el resultado.                                                                          | 12     | 22    |
 
 ### 2.2. Dependencias funcionales
 
-El plan anterior dedicaba S6 a asignar y S7 a aceptar. Adelantamos la propuesta a S5 porque comparte los mismos candidatos y comprobaciones. En S6 el primer trabajo es aceptar y validar. Solo tras superar ese recorrido comienza el desarrollo de los Should y Could. S7 une fichaje, tareas y familia mediante dos ejemplos comunes. S8 mide y corrige. S9 queda libre de funcionalidades nuevas.
+En la primera sesión acordamos el ejemplo de cada interfaz y un resultado de error. Cada persona comienza por una prueba de su módulo. Las conexiones de las fichas señalan qué comprobar antes del cierre integrado. La combinación real se prueba en cuanto estén disponibles sus partes. Un resultado con doble de pruebas no acredita la integración.
 
 **Punto de partida por comprobar.** Los informes entregados sitúan #177–#179 y #180 en develop. La última evidencia aportada de [#181](https://github.com/ifonlob/Cuidalia/pull/181) describe una PR pendiente y pruebas mediante un montaje temporal. La plantilla también señala pendientes de #102 y #103. Revisaremos el estado actual al iniciar S4 y descontaremos el trabajo ya resuelto. La mera existencia de una pantalla React aislada no demuestra que se pueda entrar desde la aplicación.
 
@@ -59,67 +57,71 @@ El plan anterior dedicaba S6 a asignar y S7 a aceptar. Adelantamos la propuesta 
 
 Mantenemos la rotación prevista desde S4. Todos pasan por las cuatro áreas y nadie repite rol en dos sprints consecutivos de este tramo. El rol indica la responsabilidad principal. Cada autor puede completar un recorrido acotado con su vista, servicio y pruebas cuando reduce esperas. QA tiene trabajo ejecutable desde el primer día y otro integrante contrasta las funcionalidades que QA implemente.
 
-| Sprint     | Irene     | Daniel    | Pablo     | Alejandro |
-| ---------- | --------- | --------- | --------- | --------- |
-| S4         | BD · 7 h  | QA · 7 h  | FE · 8 h  | BE · 8 h  |
-| S5         | QA · 11 h | BD · 12 h | BE · 11 h | FE · 12 h |
-| S6         | FE · 12 h | BE · 12 h | QA · 12 h | BD · 13 h |
-| S7         | BD · 15 h | QA · 15 h | FE · 15 h | BE · 14 h |
-| S8         | QA · 11 h | BD · 12 h | BE · 12 h | FE · 11 h |
-| S9         | BE · 6 h  | FE · 5 h  | BD · 5 h  | QA · 6 h  |
-| Total base | 62 h      | 63 h      | 63 h      | 64 h      |
+| Sprint | Irene     | Daniel    | Pablo     | Alejandro | Equipo |
+| ------ | --------- | --------- | --------- | --------- | ------ |
+| S4     | BD · 19 h | QA · 20 h | FE · 18 h | BE · 20 h | 77     |
+| S5     | QA · 23 h | BD · 18 h | BE · 20 h | FE · 18 h | 79     |
+| S6     | FE · 23 h | BE · 22 h | QA · 20 h | BD · 24 h | 89     |
+| S7     | BD · 23 h | QA · 23 h | FE · 27 h | BE · 23 h | 96     |
+| S8     | QA · 19 h | BD · 25 h | BE · 24 h | FE · 23 h | 91     |
+| S9     | BE · 6 h  | FE · 5 h  | BD · 5 h  | QA · 6 h  | 22     |
+| Total  | 113       | 113       | 114       | 114       | 454    |
 
 **FE** mantiene pantallas, rutas y accesibilidad. **BE** mantiene contratos, autorización y reglas. **BD** mantiene consistencia, consultas, datos y migraciones. **QA** mantiene escenarios, pruebas independientes y acta de aceptación. Cada autor prueba su código y prepara la entrega al siguiente responsable.
 
-### 3.1. Capacidad personal si se activan todas las ampliaciones
+### 3.1. Reparto inicial sin esperas
 
-Las celdas de S7 y S8 muestran horas base más ampliación. El cálculo con mapas carga esas 6 h a Alejandro en S7. Confirmar primero que estas horas caben en la agenda de cada persona, incluso cuando el total de equipo parezca suficiente.
-
-| Persona   | S7        | S8        | Base S4–9 | Con RF-10–17 | Con mapas |
-| --------- | --------- | --------- | --------- | ------------ | --------- |
-| Irene     | 15 + 8 h  | 11 + 20 h | 62        | 90           | 90        |
-| Daniel    | 15 + 8 h  | 12 + 16 h | 63        | 87           | 87        |
-| Pablo     | 15 + 12 h | 12 + 12 h | 63        | 87           | 87        |
-| Alejandro | 14 + 12 h | 11 + 12 h | 64        | 88           | 94        |
+| Sprint | Irene               | Daniel                  | Pablo                       | Alejandro                           |
+| ------ | ------------------- | ----------------------- | --------------------------- | ----------------------------------- |
+| S4     | B1 e invitación     | Login y perfil          | Montaje y navegación        | Alta de personas y contrato de baja |
+| S5     | Matriz y franjas    | Consulta de agenda      | Reglas de candidatos        | Lista y confirmación con C1         |
+| S6     | Bandeja P1          | Aceptación por ID       | Prueba del MVP y expiración | Reserva y asignación                |
+| S7     | Modelo de vínculo   | Detalle familiar con F1 | Checklist con V2            | Entrada y salida                    |
+| S8     | Solicitudes         | Recuperación de datos   | Reglas de patrones          | Agregación mensual                  |
+| S9     | Ensayo de reversión | Build limpio            | Copia y restauración        | Conciliar evidencias                |
 
 ## 4. Estimación del esfuerzo
 
-El plan de referencia suma 367 h. S1–S3 representan 24 + 48 + 43 = 115 h estimadas. Restan 252 h. La cifra anterior de 127 subtareas corresponde al plan previo y no se suma al nuevo backlog. Las tareas incluyen análisis inmediato, pruebas, revisión por pares y evidencia. Los esfuerzos son estimaciones propuestas, todavía sin validar con Toggl.
+El equipo asume un único plan de **115 fichas y 454 horas-persona en S4–S9**. S1–S3 mantienen sus 115 h históricas estimadas. El proyecto completo pasa a 569 h estimadas. La diferencia respecto a las 367 h originales es de 202 h. Son estimaciones de planificación y requieren contrastarse con el trabajo real de Toggl.
 
-| Escenario                                                | S4–S9 | Proyecto con S1–S3 | Valor a 35 €/h | Con contingencia económica del 10 % |
-| -------------------------------------------------------- | ----: | -----------------: | -------------: | ----------------------------------: |
-| Tres perfiles · RF-01–09                                 | 252 h |              367 h |    12.845,00 € |                         14.129,50 € |
-| Tres perfiles y RF-10–17 completos en su versión acotada | 352 h |              467 h |    16.345,00 € |                         17.979,50 € |
-| Anterior más proveedor de distancias                     | 358 h |              473 h |    16.555,00 € |                         18.210,50 € |
+| Concepto de conciliación                                   |   Horas |
+| ---------------------------------------------------------- | ------: |
+| Trabajo S4–S9 del presupuesto de referencia                |     252 |
+| RF-10–17, incluido el proveedor de distancias              |     106 |
+| Gestión operativa, perfiles, paneles, excepciones y avisos |      84 |
+| Instalación PWA y movimiento accesible                     |       8 |
+| Prueba integral desde una empresa vacía                    |       4 |
+| **Total S4–S9**                                            | **454** |
 
-El valor académico no supone un desembolso. No incluye tarifas de proveedores. La contingencia económica no aporta horas disponibles. Hay **14 h de reserva en S8 y 6 h en S9**, ya incluidas en la base. Si no hay defectos se aplican a regresión y recuperación. No gastarlas en ampliaciones.
+Se reutiliza la activación del trabajador para el familiar, el cálculo de horas del informe para el histórico personal, una sola infraestructura de avisos y un único service worker. Se reserva una sola estimación por ficha. El desglose explica el cambio de presupuesto y todas las horas pertenecen a la misma entrega.
 
-### 4.1. Decisión de capacidad antes de comprometer extras
+**Valoración académica.** A 35 €/h, el tramo S4–S9 equivale a 15.890 €. El proyecto completo equivale a 19.915 € y a 21.906,50 € con un 10 % de contingencia económica. No se presupone gasto real ni disponibilidad gratuita de proveedores. Las 14 h de reserva de S8 y 6 h de S9 ya están incluidas y se dedican a incidencias o regresión.
 
-1. Cada persona declara franjas reales, resta ausencias y compara con su carga. Si S4 ya consumió horas, restarlas del saldo y anotar qué se entregó.
-2. En la revisión de S5 dividir horas reales por estimadas de tareas comparables. Si la relación es 1,2, por ejemplo, 20 h pendientes pasan a estimarse en 24 h. Recalcular por área antes de aceptar más alcance.
-3. Tras superar el MVP, adelantar a la segunda mitad de S6 únicamente trabajo extra que quepa en disponibilidad adicional confirmada. RF-13 y pruebas de compatibilidad push pueden arrancar con las propuestas de S5. Preparar con ejemplos las demás extensiones. No imputar dos veces las mismas horas.
-4. Si el equipo no dispone de las 100 h extra, elegir paquetes enteros con la tabla de §6. Si solo dispone de 20 h extra, priorizar RF-11 y RF-14. Con 44 h se pueden añadir RF-12 y RF-17. Si faltan horas base, registrar la desviación, mover trabajo entre personas con capacidad o ampliar plazo antes de afirmar que se cubren los tres perfiles.
+### 4.1. Comprobación de capacidad
+
+Cada persona debe validar la tabla del apartado 3 antes de fijar la fecha. S7 exige 96 h de equipo y 27 h de Pablo. S8 exige 91 h y 25 h de Daniel. La media del proyecto oculta estos picos. Registrar ausencias y trabajo ya realizado antes de estimar el saldo. Si una persona no llega, trasladar primero trabajo independiente a otra franja confirmada y asignar revisión independiente. Si persiste el déficit, acordar más disponibilidad o una fecha posterior. No declarar cumplida una funcionalidad que quede pendiente.
+
+Por ejemplo, con 20 h por persona y sprint y disponibilidad suficiente en S4 y S9, faltan 3 h individuales en S5, 9 h en S6, 16 h en S7 y 12 h en S8 antes de redistribuir. Registrar la desviación por persona. Al terminar S4, ajustar las tareas restantes según la relación entre horas reales y previstas de trabajos comparables.
 
 ## 5. Backlog detallado por sprint
 
-Cada código identifica una subtarea propuesta. Los códigos no son números de GitHub. Cada ficha indica desde qué ejemplo empezar, tres pasos ordenados y la evidencia para aceptarla. Las pruebas nuevas siguen TDD. La columna de entrada indica cómo avanzar antes de la integración. Los contratos de ejemplo están en §7. Una función desarrollada con dobles conserva el estado «pendiente de integración» hasta probarla con el sistema real.
+Los códigos son locales a esta planificación. El CSV conserva el código de procedencia cuando existía una ficha anterior. Mantener el número de GitHub si ya existe una issue equivalente. Todas las fichas se incluyen en el alcance. Las tareas de aceptación se pueden preparar desde el primer día con entradas conocidas.
 
 <a id="s4"></a>
 
-### Sprint 4 — Entrada real y bajas
+### Sprint 4 — Acceso, directorios y bajas
 
 #### 1. Identificación y estado de partida
 
-**Ventana propuesta:** 18 dic 2026–7 ene 2027 · **Base:** 30 h · **Ampliación:** 0 h. Estado de planificación pendiente de ratificación.
+**Ventana propuesta:** 18 dic 2026–7 ene 2027 · **Esfuerzo:** 77 h · **Subtareas:** 23. Fechas y disponibilidad por ratificar.
 
 #### 2. Objetivo y alcance vigentes
 
-Entrar en la aplicación, registrar una baja y ver solo las visitas afectadas de la empresa. **Demostración de salida.** Coordinación entra por la portada, registra B1, filtra V1 y recarga. El cuidador no puede consultar el cuadrante de empresa. No se acepta la demo aislada como prueba de navegación.
+Iniciar sesión, administrar trabajadores y personas atendidas, registrar una baja y consultar los servicios afectados. Preparar la instalación PWA. **Demostración de salida.** Coordinación entra por la portada, registra B1, filtra V1 y recarga. El cuidador no puede consultar el cuadrante de empresa. No se acepta la demo aislada como prueba de navegación. Crear y activar un trabajador, editar un domicilio, comprobar el panel, cambiar contraseña e instalar la aplicación en navegador compatible.
 
 #### 3. Revisión desde la última reunión
 
-Comprobar el traspaso de RF-01 y RF-02 y congelar B1. Adjuntar enlaces y horas reales en la reunión.
+Verificar #102, #103 y #181 antes de rehacer trabajo. Adjuntar evidencias y horas cuando existan.
 
 #### 4. Incidencias, riesgos y decisiones
 
@@ -127,16 +129,17 @@ Si falta #181, trabajar con la interfaz pública de SchedulesPage y pedir la rev
 
 #### 5. Retrospectiva breve
 
-¿Qué faltaba para entrar desde la portada y qué contrato evitó esperar? Registrar una acción concreta con responsable y fecha al cierre.
+¿Qué faltaba para entrar desde la portada y qué contrato evitó esperar? Registrar acción, responsable y fecha al cierre.
 
 #### 6. Plan del ciclo por integrante
 
-**Orden de integración.** Baja e intervalos → consulta y alta → conexión del filtro. En paralelo, formulario → composición y navegación. Ambas líneas convergen únicamente en el recorrido de aceptación.
+**Orden de integración.** Baja e intervalos → consulta y alta → conexión del filtro. En paralelo, formulario → composición y navegación. Ambas líneas convergen únicamente en el recorrido de aceptación. Directorios y perfil se prueban en paralelo. Daniel y Alejandro comparten el registro del service worker.
 
-##### Irene · BD · 7 h base · revisión de Daniel
+##### Irene · BD · 19 h
 
-**S4-01 · Bajas e intervalos** — RF-03 · Base · 3 h  
-_Entrada para empezar._ Ejemplo B1 de la ficha.
+**S4-01 · Bajas e intervalos** — RF-03 · 3 h · Revisa Daniel  
+_Entrada para empezar._ Ejemplo B1 de la ficha.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Definir empresa, cuidador, inicio, fin y autor sin diagnóstico.
 2. Validar titular activo de esa empresa e inicio anterior al fin.
@@ -144,8 +147,19 @@ _Entrada para empezar._ Ejemplo B1 de la ficha.
 
 **Aceptación.** Se rechazan cruces de empresa y tramos vacíos. Esquema y prueba de índice.
 
-**S4-02 · Consulta de afectados** — RF-03 · Base · 3 h  
-_Entrada para empezar._ Visitas de RF-02.
+**S4-13 · Invitación y activación de cuentas** — RF-01 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Identidad ficticia sin activar.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
+
+1. Crear invitación de uso único con caducidad y huella persistida vinculada a empresa y destinatario.
+2. Permitir fijar contraseña desde enlace entregado por canal privado de demostración y anular enlaces al reemitir.
+3. Comprobar uso concurrente, vencimiento y ausencia de claves en logs y capturas.
+
+**Aceptación.** Solo una activación funciona y el rol lo fija el servidor.
+
+**S4-02 · Consulta de afectados** — RF-03 · 3 h · Revisa Daniel  
+_Entrada para empezar._ Visitas de RF-02.  
+_Verificar al integrar._ S4-01.
 
 1. Crear bajas y visitas ficticias en dos empresas.
 2. Buscar por empresa y cuidador con inicio anterior al fin y fin posterior al inicio.
@@ -153,8 +167,19 @@ _Entrada para empezar._ Visitas de RF-02.
 
 **Aceptación.** MongoDB devuelve V1 una vez y excluye adyacentes y otras empresas.
 
-**S4-03 · Paquete de datos** — RF-03 · Base · 1 h  
-_Entrada para empezar._ B1 y repositorio local.
+**S4-14 · Directorio de trabajadores** — RF-01, RF-04 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Coordinador inicial y cuenta invitada.  
+_Verificar al integrar._ S4-13.
+
+1. Crear alta y edición de datos profesionales mediante API con empresa derivada.
+2. Excluir inactivos y bloquear desactivación si quedan visitas sin resolver.
+3. Invalidar sesiones al desactivar y preservar los históricos.
+
+**Aceptación.** Otra empresa no puede editar ni consultar. La cuenta desactivada pierde el acceso.
+
+**S4-03 · Paquete de datos** — RF-03 · 1 h · Revisa Daniel  
+_Entrada para empezar._ B1 y repositorio local.  
+_Verificar al integrar._ S4-02.
 
 1. Preparar un comando repetible para la base aislada.
 2. Ejecutar dos veces y comparar IDs.
@@ -162,10 +187,21 @@ _Entrada para empezar._ B1 y repositorio local.
 
 **Aceptación.** Dos ejecuciones producen la misma matriz sin tocar datos compartidos.
 
-##### Daniel · QA · 7 h base · revisión de Pablo
+**S4-15 · Ficha del trabajador** — RF-01, RF-04 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Contrato de directorio local.  
+_Verificar al integrar._ S4-14, S4-07.
 
-**S4-04 · Cierre del traspaso** — RF-01, RF-02 · Base · 2 h  
-_Entrada para empezar._ Historial de S2 y S3.
+1. Montar listado, búsqueda y formulario de alta y edición.
+2. Integrar invitación y confirmación de desactivación con detalle de impedimentos.
+3. Activar una cuenta e iniciar sesión desde navegador limpio.
+
+**Aceptación.** Coordinación completa el ciclo sin consola y el conflicto tiene una salida clara.
+
+##### Daniel · QA · 20 h
+
+**S4-04 · Cierre del traspaso** — RF-01, RF-02 · 2 h · Revisa Pablo  
+_Entrada para empezar._ Historial de S2 y S3.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Contrastar #102, #103, #152, #158–#160, #164–#168 y #181 con develop.
 2. Anotar faltantes con responsable y reproducir login y consultas directas.
@@ -173,8 +209,9 @@ _Entrada para empezar._ Historial de S2 y S3.
 
 **Aceptación.** Cada pendiente tiene prueba o incidencia. Revisar #101 y separar CI de pruebas locales.
 
-**S4-05 · Entrada accesible** — RF-01 · Base · 3 h  
-_Entrada para empezar._ Manager RF-01 y pantalla aislada.
+**S4-05 · Entrada accesible** — RF-01 · 3 h · Revisa Pablo  
+_Entrada para empezar._ Manager RF-01 y pantalla aislada.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Reutilizar o completar el formulario sin crear otro cliente.
 2. Probar credenciales válidas, incorrectas, bloqueo temporal y cierre.
@@ -182,8 +219,29 @@ _Entrada para empezar._ Manager RF-01 y pantalla aislada.
 
 **Aceptación.** Formulario navegable por teclado y error genérico sin credenciales registradas.
 
-**S4-06 · Prueba de aceptación** — RF-01, RF-02, RF-03 · Base · 2 h  
-_Entrada para empezar._ B1 y guion HTTP independiente.
+**S4-16 · Mi perfil y cambio de contraseña** — RF-01 · 7 h · Revisa Pablo  
+_Entrada para empezar._ Sesión RF-01.  
+_Verificar al integrar._ S4-05.
+
+1. Mostrar datos propios y permitir cambiar solo los campos de contacto autorizados.
+2. Pedir contraseña actual, validar nueva y usar las utilidades existentes con límite de intentos.
+3. Invalidar sesiones tras confirmar y exigir nueva entrada probando contraseña errónea y dos pestañas.
+
+**Aceptación.** Sin cambios de rol o empresa por edición. Verificar de nuevo con familiar en S7.
+
+**S4-17 · Aplicación instalable** — RF-01, RF-10 · 6 h · Revisa Pablo  
+_Entrada para empezar._ Compilación Vite y navegador HTTPS.  
+_Verificar al integrar._ S4-07.
+
+1. Definir manifiesto, iconos, URL de inicio y ámbito.
+2. Preparar un único service worker compartido con push que limite la caché a recursos públicos estáticos.
+3. Instalar y abrir en dispositivo compatible, probar actualización, desconexión y cierre.
+
+**Aceptación.** Acceso directo instalado y ningún dato privado en caché o disponible tras salir.
+
+**S4-06 · Prueba de aceptación** — RF-01, RF-02, RF-03 · 2 h · Revisa Pablo  
+_Entrada para empezar._ B1 y guion HTTP independiente.  
+_Verificar al integrar._ S4-09, S4-12.
 
 1. Preparar casos de borde antes de las PR.
 2. Recorrer entrada, cuadrante, baja, recarga y salida en develop.
@@ -191,10 +249,11 @@ _Entrada para empezar._ B1 y guion HTTP independiente.
 
 **Aceptación.** Acta con petición y captura saneadas. Registrar cualquier parte aún aislada.
 
-##### Pablo · FE · 8 h base · revisión de Alejandro
+##### Pablo · FE · 18 h
 
-**S4-07 · Entrada y navegación** — RF-01, RF-02 · Base · 3 h  
-_Entrada para empezar._ Sesión RF-01 y contrato de página #181.
+**S4-07 · Entrada y navegación** — RF-01, RF-02 · 3 h · Revisa Alejandro  
+_Entrada para empezar._ Sesión RF-01 y contrato de página #181.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Inventariar rutas existentes y acordar un único punto de montaje.
 2. Componer proveedor y página con la misma sesión y formulario sustituible.
@@ -202,8 +261,9 @@ _Entrada para empezar._ Sesión RF-01 y contrato de página #181.
 
 **Aceptación.** Coordinación llega a Cuadrantes desde la portada y el trabajador a su inicio protegido.
 
-**S4-08 · Registrar y filtrar** — RF-03 · Base · 3 h  
-_Entrada para empezar._ B1 como respuesta local.
+**S4-08 · Registrar y filtrar** — RF-03 · 3 h · Revisa Alejandro  
+_Entrada para empezar._ B1 como respuesta local.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Permitir seleccionar cuidador y periodo de baja desde un turno.
 2. Convertir fechas de Madrid y mostrar errores y confirmación.
@@ -211,8 +271,29 @@ _Entrada para empezar._ B1 como respuesta local.
 
 **Aceptación.** Distingue vacío, carga y error y mantiene el lunes seleccionado.
 
-**S4-09 · Conexión de la pantalla** — RF-01, RF-02, RF-03 · Base · 2 h  
-_Entrada para empezar._ Cliente compartido y doble de B1.
+**S4-19 · Estados globales y recuperación** — RF-01 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Rutas con sesión ausente o denegada.  
+_Verificar al integrar._ S4-07.
+
+1. Crear páginas de acceso denegado y recurso inexistente con retorno seguro.
+2. Separar sesión vencida de red o servidor caído y ofrecer reintento solo donde proceda.
+3. Verificar URL directa, refresco, botón atrás y foco.
+
+**Aceptación.** Ninguna ruta protegida deja datos previos visibles ni bucles de redirección.
+
+**S4-20 · Movimiento y coherencia visual** — RF-01, RF-02 · 2 h · Revisa Alejandro  
+_Entrada para empezar._ Componentes y tokens existentes.  
+_Verificar al integrar._ S4-07.
+
+1. Unificar estados de botones y transiciones breves de paneles.
+2. Respetar reducción de movimiento y evitar animaciones en acciones críticas.
+3. Comprobar teclado y tres tamaños y aplicar el patrón en las nuevas pantallas.
+
+**Aceptación.** Sin saltos de foco, desbordamiento ni dependencia de animaciones para entender estados.
+
+**S4-09 · Conexión de la pantalla** — RF-01, RF-02, RF-03 · 2 h · Revisa Alejandro  
+_Entrada para empezar._ Cliente compartido y doble de B1.  
+_Verificar al integrar._ S4-05, S4-07, S4-08, S4-12.
 
 1. Conectar formulario de Daniel y consulta real.
 2. Descartar respuestas antiguas al cambiar de semana.
@@ -220,10 +301,21 @@ _Entrada para empezar._ Cliente compartido y doble de B1.
 
 **Aceptación.** La pantalla funciona sin arnés y al recargar conserva los datos persistidos.
 
-##### Alejandro · BE · 8 h base · revisión de Irene
+**S4-18 · Inicio de coordinación** — RF-01, RF-02 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Resumen de visitas y bajas.  
+_Verificar al integrar._ S4-09.
 
-**S4-10 · Contrato de baja** — RF-03 · Base · 2 h  
-_Entrada para empezar._ B1 y DTO RF-02.
+1. Crear navegación común y accesos por rol.
+2. Conectar recuentos del día y bajas con enlaces filtrados y estado vacío.
+3. Reservar puntos para propuestas e incidencias al integrarlas en S6 y S7.
+
+**Aceptación.** Los contadores cuadran con las listas y cada enlace lleva a la selección correcta.
+
+##### Alejandro · BE · 20 h
+
+**S4-10 · Contrato de baja** — RF-03 · 2 h · Revisa Irene  
+_Entrada para empezar._ B1 y DTO RF-02.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Contrastar con las reglas de la issue de RF-03.
 2. Precisar cuerpo, estados y errores de alta y filtro.
@@ -231,8 +323,19 @@ _Entrada para empezar._ B1 y DTO RF-02.
 
 **Aceptación.** El mismo ejemplo sirve a las cuatro ramas sin importar código ajeno.
 
-**S4-11 · Alta protegida** — RF-03 · Base · 3 h  
-_Entrada para empezar._ Repositorio inyectado en pruebas.
+**S4-21 · Personas atendidas y domicilio** — RF-02, RF-06 · 4 h · Revisa Irene  
+_Entrada para empezar._ Persona ficticia de cada empresa.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
+
+1. Definir alta y edición mínima con contacto y dirección operativa.
+2. Filtrar por empresa y bloquear desactivación con servicios activos hasta resolverlos.
+3. Retirar vínculos al desactivar cuando existan y conservar histórico.
+
+**Aceptación.** IDs ajenos rechazados y domicilio excluido de listados generales.
+
+**S4-11 · Alta protegida** — RF-03 · 3 h · Revisa Irene  
+_Entrada para empezar._ Repositorio inyectado en pruebas.  
+_Verificar al integrar._ S4-01, S4-10.
 
 1. Aplicar autenticación y rol de coordinación.
 2. Validar fechas, empresa derivada y cuidador sin fiarse del navegador.
@@ -240,8 +343,29 @@ _Entrada para empezar._ Repositorio inyectado en pruebas.
 
 **Aceptación.** Alta válida confirmada y ningún cambio ante 400, 403, 404 o conflicto.
 
-**S4-12 · Listado real** — RF-03 · Base · 3 h  
-_Entrada para empezar._ Ejemplo de Irene y servicio de visitas.
+**S4-22 · Directorio de personas atendidas** — RF-02, RF-06 · 4 h · Revisa Irene  
+_Entrada para empezar._ DTO mínimo de persona.  
+_Verificar al integrar._ S4-21, S4-07.
+
+1. Crear listado, filtro, alta y ficha de edición con estados de error.
+2. Añadir confirmación de desactivación y enlace a servicios afectados.
+3. Comprobar selección en formularios tras editar o desactivar.
+
+**Aceptación.** Coordinación administra las fichas sin tocar MongoDB y conserva referencias históricas.
+
+**S4-23 · Prueba de viabilidad push** — RF-10 · 4 h · Revisa Irene  
+_Entrada para empezar._ Entorno HTTPS y dispositivos objetivo.  
+_Verificar al integrar._ S4-17.
+
+1. Probar soporte y permisos con una suscripción ficticia.
+2. Comprobar recepción con aplicación en segundo plano y retirada.
+3. Decidir si continuar e identificar navegadores probados.
+
+**Aceptación.** Registrar compatibilidad en un dispositivo real. Si falla, abrir incidencia, continuar con bandeja y mantener RF-10 pendiente hasta repetir la prueba con éxito.
+
+**S4-12 · Listado real** — RF-03 · 3 h · Revisa Irene  
+_Entrada para empezar._ Ejemplo de Irene y servicio de visitas.  
+_Verificar al integrar._ S4-02, S4-11.
 
 1. Añadir opción de afectados conservando la consulta original.
 2. Conectar repositorio y proyección mínima.
@@ -251,36 +375,34 @@ _Entrada para empezar._ Ejemplo de Irene y servicio de visitas.
 
 #### 7. Acuerdos y actualización del tablero
 
-- [ ] Enlazar cada tarea seleccionada con la issue y la PR reales. Marcar los extras aceptados y aplazados.
-- [ ] Adjuntar la demostración de S4, horas, revisión cruzada y fallos pendientes.
+- [ ] Enlazar cada ficha con issue, PR y evidencia real. Registrar pendientes con fecha y responsable.
+- [ ] Adjuntar la demostración de S4, horas, revisión y regresiones.
 - [ ] Congelar C1 y acordar exclusión de agenda antes de dividir las ramas.
 
 #### 8. Aportación individual
 
-Completar con evidencia personal al cerrar S4. Las cifras reflejan solo la base.
-
-| Responsable | Tareas base         | Horas previstas | Horas reales | PR, prueba y decisión defendida |
-| ----------- | ------------------- | --------------- | ------------ | ------------------------------- |
-| Irene       | S4-01, S4-02, S4-03 | 7               | Pendiente    | Pendiente                       |
-| Daniel      | S4-04, S4-05, S4-06 | 7               | Pendiente    | Pendiente                       |
-| Pablo       | S4-07, S4-08, S4-09 | 8               | Pendiente    | Pendiente                       |
-| Alejandro   | S4-10, S4-11, S4-12 | 8               | Pendiente    | Pendiente                       |
+| Persona   | Fichas                                   | Horas previstas | Reales    | PR y decisión defendida |
+| --------- | ---------------------------------------- | --------------- | --------- | ----------------------- |
+| Irene     | S4-01, S4-02, S4-03, S4-13, S4-14, S4-15 | 19              | Pendiente | Pendiente               |
+| Daniel    | S4-04, S4-05, S4-06, S4-16, S4-17        | 20              | Pendiente | Pendiente               |
+| Pablo     | S4-07, S4-08, S4-09, S4-18, S4-19, S4-20 | 18              | Pendiente | Pendiente               |
+| Alejandro | S4-10, S4-11, S4-12, S4-21, S4-22, S4-23 | 20              | Pendiente | Pendiente               |
 
 <a id="s5"></a>
 
-### Sprint 5 — Candidatos y propuesta
+### Sprint 5 — Disponibilidad, comparación y propuesta
 
 #### 1. Identificación y estado de partida
 
-**Ventana propuesta:** 8–14 ene · **Base:** 46 h · **Ampliación:** 0 h. Estado de planificación pendiente de ratificación.
+**Ventana propuesta:** 8–14 ene · **Esfuerzo:** 79 h · **Subtareas:** 18. Fechas y disponibilidad por ratificar.
 
 #### 2. Objetivo y alcance vigentes
 
-Elegir un candidato disponible y dejar una única propuesta pendiente con reserva válida. **Demostración de salida.** C1 permite proponer a la persona válida. Una segunda coordinación intenta reservarla a la misma hora y recibe conflicto. La visita queda pendiente hasta que el trabajador acepte.
+El trabajador comunica una ausencia. Coordinación gestiona la baja y disponibilidad, compara candidatos y reserva uno. Conectar la emisión de avisos push. **Demostración de salida.** C1 permite proponer a la persona válida. Una segunda coordinación intenta reservarla a la misma hora y recibe conflicto. La visita queda pendiente hasta que el trabajador acepte. Corregir una baja y verificar los factores de compatibilidad sin reintroducir candidatos excluidos.
 
 #### 3. Revisión desde la última reunión
 
-Reproducir la baja de S4 y verificar empresa, cuidador y fechas antes de usar C1. Adjuntar enlaces y horas reales en la reunión.
+Reproducir B1 y el alta de un trabajador. Adjuntar evidencias y horas cuando existan.
 
 #### 4. Incidencias, riesgos y decisiones
 
@@ -288,16 +410,17 @@ Si el entorno no admite la estrategia de escritura elegida, parar la asignación
 
 #### 5. Retrospectiva breve
 
-¿Qué carrera se habría escapado probando solo desde la interfaz? Registrar una acción concreta con responsable y fecha al cierre.
+¿Qué carrera se habría escapado probando solo desde la interfaz? Registrar acción, responsable y fecha al cierre.
 
 #### 6. Plan del ciclo por integrante
 
-**Orden de integración.** Reglas y consulta → candidatos reales. Reserva protegida → confirmación real. El componente de lista y los casos concurrentes se preparan antes de integrar.
+**Orden de integración.** Reglas y consulta → candidatos reales. Reserva protegida → confirmación real. El componente de lista y los casos concurrentes se preparan antes de integrar. Comparar tras filtrar. Verificar la publicación del evento de propuesta con una suscripción de prueba.
 
-##### Irene · QA · 11 h base · revisión de Pablo
+##### Irene · QA · 23 h
 
-**S5-01 · Oráculo de elegibilidad** — RF-04 · Base · 3 h  
-_Entrada para empezar._ Matriz C1 independiente.
+**S5-01 · Matriz de elegibilidad** — RF-04 · 3 h · Revisa Pablo  
+_Entrada para empezar._ Matriz C1 independiente.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Enumerar turno, disponibilidad, baja, conflicto, aptitud y empresa.
 2. Calcular resultados a mano y preparar pruebas parametrizadas.
@@ -305,8 +428,29 @@ _Entrada para empezar._ Matriz C1 independiente.
 
 **Aceptación.** Solo el candidato elegible queda y la adyacencia se admite.
 
-**S5-02 · Carreras de asignación** — RF-05 · Base · 4 h  
-_Entrada para empezar._ Dos solicitudes y datos ficticios.
+**S5-13 · Disponibilidad editable** — RF-04 · 6 h · Revisa Pablo  
+_Entrada para empezar._ Franjas de ejemplo de C1.  
+_Verificar al integrar._ S5-04.
+
+1. Permitir a coordinación gestionar intervalos y requisitos y al trabajador consultar los suyos.
+2. Validar fechas de Madrid y conflictos al guardar en servidor.
+3. Probar cambio mientras otro usuario prepara una propuesta.
+
+**Aceptación.** Una franja incompleta excluye al trabajador y modificar no destruye una reserva vigente.
+
+**S5-16 · Compatibilidad explicable** — RF-13 · 6 h · Revisa Pablo  
+_Entrada para empezar._ C1 y experiencia previa ficticia.  
+_Verificar al integrar._ S5-07.
+
+1. Partir solo de elegibles y acordar dos criterios comprobables.
+2. Calcular coincidencia de preferencias y continuidad con pesos visibles y desempate estable.
+3. Probar perfiles incompletos y un candidato incompatible con puntuación alta.
+
+**Aceptación.** La lista explica cada resultado y jamás readmite excluidos.
+
+**S5-02 · Carreras de asignación** — RF-05 · 4 h · Revisa Pablo  
+_Entrada para empezar._ Dos solicitudes y datos ficticios.  
+_Verificar al integrar._ S5-05, S5-08.
 
 1. Preparar dos coordinadores y dos visitas que se solapan.
 2. Sincronizar envíos contra MongoDB real sin pausas arbitrarias.
@@ -314,8 +458,9 @@ _Entrada para empezar._ Dos solicitudes y datos ficticios.
 
 **Aceptación.** Una propuesta por visita y ninguna doble reserva del trabajador. Repetición trazable.
 
-**S5-03 · Aceptación de coordinación** — RF-01, RF-04, RF-05 · Base · 4 h  
-_Entrada para empezar._ C1 y navegación de S4.
+**S5-03 · Aceptación de coordinación** — RF-01, RF-04, RF-05 · 4 h · Revisa Pablo  
+_Entrada para empezar._ C1 y navegación de S4.  
+_Verificar al integrar._ S5-09, S5-12.
 
 1. Probar ausencia de candidatos y conflicto tras seleccionar.
 2. Ensayar hasta propuesta persistida y registrar clics.
@@ -323,10 +468,11 @@ _Entrada para empezar._ C1 y navegación de S4.
 
 **Aceptación.** Vídeo o acta y regresión de S4, con fallo de proxy separado de fallo de sesión.
 
-##### Daniel · BD · 12 h base · revisión de Alejandro
+##### Daniel · BD · 18 h
 
-**S5-04 · Agenda elegible** — RF-04 · Base · 4 h  
-_Entrada para empezar._ Bajas y visitas S4.
+**S5-04 · Agenda elegible** — RF-04 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Bajas y visitas S4.  
+_Verificar al integrar._ S4-02, S4-14.
 
 1. Representar franjas y requisitos obligatorios acordados.
 2. Indexar consultas por empresa y trabajador.
@@ -334,8 +480,9 @@ _Entrada para empezar._ Bajas y visitas S4.
 
 **Aceptación.** Consulta reproducible con dos empresas y cobertura total del intervalo.
 
-**S5-05 · Reserva consistente** — RF-05 · Base · 5 h  
-_Entrada para empezar._ Contrato de escritura C1.
+**S5-05 · Reserva consistente** — RF-05 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ Contrato de escritura C1.  
+_Verificar al integrar._ S5-04.
 
 1. Diseñar exclusión común por agenda de cuidador y versión de visita.
 2. Implementar operación atómica que vuelva a validar y guarde reserva y propuesta.
@@ -343,8 +490,9 @@ _Entrada para empezar._ Contrato de escritura C1.
 
 **Aceptación.** Un perdedor recibe conflicto sin reserva huérfana. Registrar soporte transaccional del entorno.
 
-**S5-06 · Lecturas y liberación** — RF-04, RF-05 · Base · 3 h  
-_Entrada para empezar._ Propuestas locales.
+**S5-06 · Lecturas y liberación** — RF-04, RF-05 · 3 h · Revisa Alejandro  
+_Entrada para empezar._ Propuestas locales.  
+_Verificar al integrar._ S5-05.
 
 1. Proyectar propuesta propia y visible para coordinación.
 2. Definir cómo liberar una reserva invalidada y conservar el histórico.
@@ -352,10 +500,21 @@ _Entrada para empezar._ Propuestas locales.
 
 **Aceptación.** Una propuesta ajena no se recupera y liberar dos veces no afecta otra reserva.
 
-##### Pablo · BE · 11 h base · revisión de Irene
+**S5-18 · Suscripciones y envío** — RF-10 · 6 h · Revisa Alejandro  
+_Entrada para empezar._ Suscripción y evento de propuesta de S5.  
+_Verificar al integrar._ S4-23, S5-08.
 
-**S5-07 · Servicio de candidatos** — RF-04 · Base · 4 h  
-_Entrada para empezar._ Repositorio falso C1.
+1. Vincular suscripción al usuario y dispositivo y proteger claves.
+2. Emitir mensaje genérico solo tras confirmación de propuesta.
+3. Retirar suscripciones caducadas y probar que un fallo no impide asignar.
+
+**Aceptación.** Sin datos del domicilio en pantalla bloqueada y sin pérdida de la propuesta.
+
+##### Pablo · BE · 20 h
+
+**S5-07 · Servicio de candidatos** — RF-04 · 4 h · Revisa Irene  
+_Entrada para empezar._ Repositorio falso C1.  
+_Verificar al integrar._ S5-04.
 
 1. Exigir coordinación y visita afectada propia.
 2. Aplicar disponibilidad completa, baja, agenda y requisitos sin puntuar incompatibles.
@@ -363,8 +522,9 @@ _Entrada para empezar._ Repositorio falso C1.
 
 **Aceptación.** Resultados de C1 coinciden con la matriz y una lista vacía responde correctamente.
 
-**S5-08 · Proponer a una persona** — RF-05 · Base · 4 h  
-_Entrada para empezar._ Resultado reservado o conflicto.
+**S5-08 · Proponer a una persona** — RF-05 · 4 h · Revisa Irene  
+_Entrada para empezar._ Resultado reservado o conflicto.  
+_Verificar al integrar._ S5-05.
 
 1. Validar visita y candidato por ID y empresa.
 2. Llamar a la operación protegida con versión esperada.
@@ -372,8 +532,19 @@ _Entrada para empezar._ Resultado reservado o conflicto.
 
 **Aceptación.** Solo coordinación puede proponer. Repetir no crea propuestas adicionales.
 
-**S5-09 · Integrar asignación** — RF-04, RF-05 · Base · 3 h  
-_Entrada para empezar._ Casos C1 ya definidos.
+**S5-14 · Rectificar y finalizar bajas** — RF-03 · 4 h · Revisa Irene  
+_Entrada para empezar._ B1 y visita ya iniciada.  
+_Verificar al integrar._ S4-11, S5-06.
+
+1. Añadir edición de periodo y fin anticipado con versión.
+2. Recalcular afectados y tratar propuestas incompatibles liberando reservas.
+3. Conservar sustituciones confirmadas y derivar incidencias en curso a coordinación.
+
+**Aceptación.** La vista se actualiza sin duplicar visitas ni restaurar automáticamente antiguos titulares.
+
+**S5-09 · Integrar asignación** — RF-04, RF-05 · 3 h · Revisa Irene  
+_Entrada para empezar._ Casos C1 ya definidos.  
+_Verificar al integrar._ S5-07, S5-08.
 
 1. Conectar operaciones reales y clasificación de errores.
 2. Verificar baja sobrevenida, propuesta obsoleta y candidato ajeno.
@@ -381,10 +552,21 @@ _Entrada para empezar._ Casos C1 ya definidos.
 
 **Aceptación.** HTTP y documento coinciden sin filtrar identidades de otra empresa.
 
-##### Alejandro · FE · 12 h base · revisión de Daniel
+**S5-15 · Comunicación de ausencia** — RF-03, RF-04 · 5 h · Revisa Irene  
+_Entrada para empezar._ Trabajador activo con agenda.  
+_Verificar al integrar._ S5-14.
 
-**S5-10 · Lista accesible** — RF-04 · Base · 4 h  
-_Entrada para empezar._ C1 con resultados y vacío.
+1. Crear formulario personal de indisponibilidad por intervalo sin diagnóstico.
+2. Mostrar pendientes a coordinación y permitir confirmar o descartar.
+3. Convertir una confirmación en una sola baja con aviso de resolución al trabajador.
+
+**Aceptación.** La comunicación no crea una baja oficial por sí sola y no permite suplantar otro trabajador.
+
+##### Alejandro · FE · 18 h
+
+**S5-10 · Lista accesible** — RF-04 · 4 h · Revisa Daniel  
+_Entrada para empezar._ C1 con resultados y vacío.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Abrir candidatos desde el servicio afectado.
 2. Mostrar nombres, horario, disponibilidad y selección única con teclado.
@@ -392,8 +574,9 @@ _Entrada para empezar._ C1 con resultados y vacío.
 
 **Aceptación.** No se puede elegir un candidato de una consulta anterior.
 
-**S5-11 · Confirmar propuesta** — RF-05 · Base · 4 h  
-_Entrada para empezar._ Respuestas simuladas de propuesta.
+**S5-11 · Confirmar propuesta** — RF-05 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Respuestas simuladas de propuesta.  
+_Verificar al integrar._ S5-10.
 
 1. Mostrar visita y candidato antes del envío único.
 2. Deshabilitar doble envío y tratar conflicto refrescando candidatos.
@@ -401,8 +584,19 @@ _Entrada para empezar._ Respuestas simuladas de propuesta.
 
 **Aceptación.** Pendiente visible tras recarga y recuperación comprensible de un 409.
 
-**S5-12 · Recorrido en pantalla** — RF-04, RF-05 · Base · 4 h  
-_Entrada para empezar._ Sesión y cuadrante de S4.
+**S5-17 · Comparador de candidatos** — RF-13 · 6 h · Revisa Daniel  
+_Entrada para empezar._ Dos candidatos elegibles.  
+_Verificar al integrar._ S5-16, S5-10.
+
+1. Mostrar factores y datos ausentes junto a sus nombres.
+2. Permitir elegir a cualquiera de los válidos.
+3. Comprobar que asignar vuelve a validar y que la comparación funciona sin mapas.
+
+**Aceptación.** Decisión manual trazable y sin presentar una estimación como tiempo de viaje real.
+
+**S5-12 · Recorrido en pantalla** — RF-04, RF-05 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Sesión y cuadrante de S4.  
+_Verificar al integrar._ S5-09, S5-11.
 
 1. Conectar cliente compartido con ambas operaciones.
 2. Probar foco, tamaños, errores y recuperación de sesión.
@@ -412,62 +606,72 @@ _Entrada para empezar._ Sesión y cuadrante de S4.
 
 #### 7. Acuerdos y actualización del tablero
 
-- [ ] Enlazar cada tarea seleccionada con la issue y la PR reales. Marcar los extras aceptados y aplazados.
-- [ ] Adjuntar la demostración de S5, horas, revisión cruzada y fallos pendientes.
+- [ ] Enlazar cada ficha con issue, PR y evidencia real. Registrar pendientes con fecha y responsable.
+- [ ] Adjuntar la demostración de S5, horas, revisión y regresiones.
 - [ ] Entregar P1 pendiente, dos sesiones y resultado de escritura para aceptar.
 
 #### 8. Aportación individual
 
-Completar con evidencia personal al cerrar S5. Las cifras reflejan solo la base.
-
-| Responsable | Tareas base         | Horas previstas | Horas reales | PR, prueba y decisión defendida |
-| ----------- | ------------------- | --------------- | ------------ | ------------------------------- |
-| Irene       | S5-01, S5-02, S5-03 | 11              | Pendiente    | Pendiente                       |
-| Daniel      | S5-04, S5-05, S5-06 | 12              | Pendiente    | Pendiente                       |
-| Pablo       | S5-07, S5-08, S5-09 | 11              | Pendiente    | Pendiente                       |
-| Alejandro   | S5-10, S5-11, S5-12 | 12              | Pendiente    | Pendiente                       |
+| Persona   | Fichas                            | Horas previstas | Reales    | PR y decisión defendida |
+| --------- | --------------------------------- | --------------- | --------- | ----------------------- |
+| Irene     | S5-01, S5-02, S5-03, S5-13, S5-16 | 23              | Pendiente | Pendiente               |
+| Daniel    | S5-04, S5-05, S5-06, S5-18        | 18              | Pendiente | Pendiente               |
+| Pablo     | S5-07, S5-08, S5-09, S5-14, S5-15 | 20              | Pendiente | Pendiente               |
+| Alejandro | S5-10, S5-11, S5-12, S5-17        | 18              | Pendiente | Pendiente               |
 
 <a id="s6"></a>
 
-### Sprint 6 — Aceptación y agenda manual
+### Sprint 6 — Sustituciones y agenda operativa
 
 #### 1. Identificación y estado de partida
 
-**Ventana propuesta:** 15–21 ene · **Base:** 49 h · **Ampliación:** 0 h. Estado de planificación pendiente de ratificación.
+**Ventana propuesta:** 15–21 ene · **Esfuerzo:** 89 h · **Subtareas:** 21. Fechas y disponibilidad por ratificar.
 
 #### 2. Objetivo y alcance vigentes
 
-Aceptar desde la cuenta propuesta y comprobar el cambio en coordinación. Después, crear y editar turnos. **Demostración de salida.** P1 atraviesa RF-01–05 en la aplicación normal. Registrar esta aceptación antes de iniciar RF-06. Después crear T1, editar horario y confirmar el cambio en ambas agendas.
+Aceptar, rechazar, cancelar, invalidar o dejar vencer propuestas. Crear, editar y cancelar turnos. Usar mapa, chat y bandeja. **Demostración de salida.** P1 atraviesa RF-01–05 en la aplicación normal. Registrar esta aceptación antes de iniciar RF-06. Después crear T1, editar horario y confirmar el cambio en ambas agendas. Repetir con rechazo, expiración, cancelación y repropuesta. Verificar el chat, el mapa y la entrega del aviso en el dispositivo.
 
 #### 3. Revisión desde la última reunión
 
-Recargar la propuesta de S5 y verificar reserva y titular original. Adjuntar enlaces y horas reales en la reunión.
+Comprobar reserva de P1 y acceso con una cuenta recién activada. Adjuntar evidencias y horas cuando existan.
 
 #### 4. Incidencias, riesgos y decisiones
 
-Si la aceptación falla, los cuatro priorizan corregir RF-05 y su regresión. Pasar RF-06 pendiente al principio de S7 y retirar primero horas opcionales.
+Si falla la aceptación, priorizar la regresión de RF-05 y registrar el retraso. El trabajo posterior sigue asignado y se debe reprogramar si faltan horas.
 
 #### 5. Retrospectiva breve
 
-¿Qué parte de la aceptación costó más de lo previsto y cuántas horas quedan para S7? Registrar una acción concreta con responsable y fecha al cierre.
+¿Qué operación bloqueó el flujo de propuesta y cómo se verificó la liberación de agenda? Registrar acción, responsable y fecha al cierre.
 
 #### 6. Plan del ciclo por integrante
 
-**Orden de integración.** Primera ventana para la aceptación, revisión y prueba de Pablo. Segunda ventana para alta y edición. Mantener separadas las pruebas de cada hito.
+**Orden de integración.** Primera ventana para la aceptación, revisión y prueba de Pablo. Segunda ventana para alta y edición. Mantener separadas las pruebas de cada hito. Trabajar en paralelo sobre las transiciones alternativas, los avisos, el chat y el mapa.
 
-##### Irene · FE · 12 h base · revisión de Alejandro
+##### Irene · FE · 23 h
 
-**S6-01 · Bandeja de trabajador** — RF-05 · Base · 4 h  
-_Entrada para empezar._ Propuesta P1.
+**S6-01 · Bandeja de trabajador** — RF-05 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Propuesta P1.  
+_Verificar al integrar._ S6-04, S6-10.
 
 1. Enlazar inicio protegido con propuestas propias y agenda.
 2. Mostrar detalle mínimo, aceptar una vez y resolver conflicto.
-3. Refrescar agenda de trabajador y estado de coordinación al volver.
+3. Refrescar la agenda, el estado de coordinación y el recuento de propuestas de su panel.
 
 **Aceptación.** Ambas vistas concuerdan después de recargar y un tercero no accede.
 
-**S6-02 · Alta y edición de turno** — RF-06 · Base · 5 h  
-_Entrada para empezar._ Contrato T1 tras validar MVP.
+**S6-20 · Conversación interna** — RF-15 · 7 h · Revisa Alejandro  
+_Entrada para empezar._ Hilo ficticio de una visita.  
+_Verificar al integrar._ S6-01.
+
+1. Restringir conversación a coordinación y trabajador autorizado.
+2. Persistir mensajes de texto con autor del servidor, orden y paginación.
+3. Montar hilo con actualización manual desde las dos cuentas y probar reasignación y texto malicioso.
+
+**Aceptación.** Los mensajes sobreviven a recarga y no aparecen en el portal familiar.
+
+**S6-02 · Alta y edición de turno** — RF-06 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ Contrato T1 tras validar MVP.  
+_Verificar al integrar._ S6-07.
 
 1. Abrir formulario accesible con opciones de empresa y horas de Madrid.
 2. Añadir persona, cuidador, horario y tareas previstas con marcas de visibilidad.
@@ -475,8 +679,9 @@ _Entrada para empezar._ Contrato T1 tras validar MVP.
 
 **Aceptación.** Crear y modificar cambia la semana correcta y un conflicto no sobrescribe datos.
 
-**S6-03 · Conexión con cuadrante** — RF-06 · Base · 3 h  
-_Entrada para empezar._ T1 y cliente RF-01.
+**S6-03 · Conexión con cuadrante** — RF-06 · 3 h · Revisa Alejandro  
+_Entrada para empezar._ T1 y cliente RF-01.  
+_Verificar al integrar._ S6-02, S6-05, S6-11.
 
 1. Cablear selectores y guardado evitando doble envío.
 2. Invalidar consulta anterior y recargar periodo correcto.
@@ -484,10 +689,21 @@ _Entrada para empezar._ T1 y cliente RF-01.
 
 **Aceptación.** Sin datos ficticios en pantalla y sin duplicados al reintentar.
 
-##### Daniel · BE · 12 h base · revisión de Irene
+**S6-13 · Cancelar una visita** — RF-06 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Turno futuro y turno ya iniciado.  
+_Verificar al integrar._ S6-05, S5-06.
 
-**S6-04 · Aceptar propuesta** — RF-05 · Base · 4 h  
-_Entrada para empezar._ P1 con lectura y escritura simuladas.
+1. Implementar acción de coordinación con confirmación y motivo operativo.
+2. Condicionar por versión y estado, liberar reserva e invalidar propuestas pendientes.
+3. Actualizar las agendas y comprobar que las horas anteriores permanecen.
+
+**Aceptación.** Una visita cancelada no se ficha y una en curso no se cancela por esta vía.
+
+##### Daniel · BE · 22 h
+
+**S6-04 · Aceptar propuesta** — RF-05 · 4 h · Revisa Irene  
+_Entrada para empezar._ P1 con lectura y escritura simuladas.  
+_Verificar al integrar._ S6-10.
 
 1. Restringir listado y detalle al trabajador propuesto.
 2. Revalidar estado, agenda y titular antes de aceptar.
@@ -495,8 +711,29 @@ _Entrada para empezar._ P1 con lectura y escritura simuladas.
 
 **Aceptación.** 403 por rol, 404 por propuesta ajena y 409 por transición incompatible.
 
-**S6-05 · Crear y editar manualmente** — RF-06 · Base · 5 h  
-_Entrada para empezar._ T1 tras validar MVP.
+**S6-15 · Rechazar y cancelar propuestas** — RF-05 · 4 h · Revisa Irene  
+_Entrada para empezar._ Propuesta P1 pendiente.  
+_Verificar al integrar._ S6-04, S5-06.
+
+1. Permitir rechazar al destinatario y cancelar a coordinación desde sus respectivas pantallas.
+2. Validar estado, liberar reserva una sola vez y publicar el resultado.
+3. Probar aceptación y rechazo simultáneos y ofrecer nueva propuesta.
+
+**Aceptación.** Un único resultado prevalece y el sustituto queda disponible al liberar la reserva.
+
+**S6-21 · Preferencias y recepción** — RF-10 · 6 h · Revisa Irene  
+_Entrada para empezar._ Dispositivo admitido.  
+_Verificar al integrar._ S5-18, S6-14.
+
+1. Solicitar permiso por acción explícita y permitir desactivar.
+2. Abrir bandeja autenticada desde el aviso.
+3. Probar rechazo, logout, cambio de cuenta y entrega en segundo plano. Verificar los nuevos eventos familiares al integrar S7.
+
+**Aceptación.** Evidencia en dispositivo compatible y funcionamiento completo sin permiso.
+
+**S6-05 · Crear y editar manualmente** — RF-06 · 5 h · Revisa Irene  
+_Entrada para empezar._ T1 tras validar MVP.  
+_Verificar al integrar._ S6-07, S6-11.
 
 1. Exponer selectores de empresa con campos mínimos.
 2. Validar horas, referencias, tareas y conflictos en alta y edición.
@@ -504,8 +741,9 @@ _Entrada para empezar._ T1 tras validar MVP.
 
 **Aceptación.** Alta y edición confirmadas y cambios prohibidos sin mutaciones.
 
-**S6-06 · Verificación de escrituras** — RF-05, RF-06 · Base · 3 h  
-_Entrada para empezar._ Repositorios de aceptación y edición.
+**S6-06 · Verificación de escrituras** — RF-05, RF-06 · 3 h · Revisa Irene  
+_Entrada para empezar._ Repositorios de aceptación y edición.  
+_Verificar al integrar._ S6-04, S6-05.
 
 1. Conectar primero aceptación y validarla antes de RF-06.
 2. Después integrar edición y probar ausencia sobrevenida.
@@ -513,28 +751,41 @@ _Entrada para empezar._ Repositorios de aceptación y edición.
 
 **Aceptación.** Casos HTTP reales separados para aceptar y editar.
 
-##### Pablo · QA · 12 h base · revisión de Daniel
+##### Pablo · QA · 20 h
 
-**S6-07 · Puerta del MVP** — RF-05 · Base · 4 h  
-_Entrada para empezar._ Datos S5 y P1.
+**S6-17 · Registro de notificaciones** — RF-10 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Propuesta confirmada y dos destinatarios.  
+_Verificar al integrar._ S5-08.
+
+1. Persistir evento y destinatario autorizado con clave de deduplicación.
+2. Crear lectura y marcado propios por empresa y usuario.
+3. Probar reintentos y añadir eventos de cambio, cierre y solicitud al conectar cada módulo.
+
+**Aceptación.** Sin duplicar eventos ni datos privados en mensajes o enlaces. La autorización se vuelve a comprobar al abrir.
+
+**S6-16 · Expiración e invalidación** — RF-05 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Propuesta con reloj controlado.  
+_Verificar al integrar._ S5-06, S6-04.
+
+1. Fijar vencimiento documentado anterior o igual al inicio previsto y comprobarlo en cada decisión.
+2. Liberar reservas vencidas sin depender del borrado TTL ni de que el usuario abra la pantalla.
+3. Probar vencimiento exacto, incompatibilidad sobrevenida, aviso y repropuesta.
+
+**Aceptación.** Una propuesta vencida no bloquea la agenda ni puede aceptarse. Se conserva el historial.
+
+**S6-07 · Puerta del MVP** — RF-05 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Datos S5 y P1.  
+_Verificar al integrar._ S6-01, S6-04, S6-10.
 
 1. Preparar dos sesiones de navegador.
 2. Recorrer baja, elección, propuesta, aceptación y lectura de coordinación.
 3. Repetir con usuario ajeno y con doble clic.
 
-**Aceptación.** Acta de RF-01–05 desde acceso normal antes de activar la ampliación.
+**Aceptación.** Acta de RF-01–05 desde acceso normal antes de integrar RF-06.
 
-**S6-08 · Validación de agenda** — RF-06 · Base · 4 h  
-_Entrada para empezar._ T1 y casos de calendario.
-
-1. Definir pruebas de mes, año, hueco de marzo y hora repetida de octubre.
-2. Probar ediciones obsoletas y empresa B.
-3. Verificar guardado y consulta semanal tras recarga.
-
-**Aceptación.** Ningún turno desaparece o cambia de día por la zona del navegador.
-
-**S6-09 · Ensayo de despliegue** — RF-01, RF-05, RF-06 · Base · 4 h  
-_Entrada para empezar._ Versión integrada disponible.
+**S6-09 · Ensayo de despliegue** — RF-01, RF-05, RF-06 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Versión integrada disponible.  
+_Verificar al integrar._ S6-07.
 
 1. Levantar entorno de ensayo con origen único y configuración privada.
 2. Probar enlaces directos, renovación y salida HTTPS.
@@ -542,10 +793,21 @@ _Entrada para empezar._ Versión integrada disponible.
 
 **Aceptación.** URL de ensayo o bloqueo con reproducción, responsable y fecha de resolución.
 
-##### Alejandro · BD · 13 h base · revisión de Pablo
+**S6-08 · Validación de agenda** — RF-06 · 4 h · Revisa Daniel  
+_Entrada para empezar._ T1 y casos de calendario.  
+_Verificar al integrar._ S6-03, S6-12.
 
-**S6-10 · Confirmación atómica** — RF-05 · Base · 4 h  
-_Entrada para empezar._ P1 sobre reserva de S5.
+1. Definir pruebas de mes, año, hueco de marzo y hora repetida de octubre.
+2. Probar ediciones obsoletas y empresa B.
+3. Verificar guardado y consulta semanal tras recarga.
+
+**Aceptación.** Ningún turno desaparece o cambia de día por la zona del navegador.
+
+##### Alejandro · BD · 24 h
+
+**S6-10 · Confirmación atómica** — RF-05 · 4 h · Revisa Pablo  
+_Entrada para empezar._ P1 sobre reserva de S5.  
+_Verificar al integrar._ S5-05, S5-06.
 
 1. Comprobar versión y trabajador propuesto.
 2. Convertir reserva en asignación manteniendo anterior titular en histórico.
@@ -553,259 +815,19 @@ _Entrada para empezar._ P1 sobre reserva de S5.
 
 **Aceptación.** Un único titular vigente y una única aceptación registrada.
 
-**S6-11 · Agenda editable** — RF-06 · Base · 5 h  
-_Entrada para empezar._ T1 tras la puerta del MVP.
-
-1. Añadir referencias a tareas previstas y versión.
-2. Usar la misma exclusión de agenda en alta y edición.
-3. Validar titularidad de referencias y cambio simultáneo de hora.
-
-**Aceptación.** Dos escrituras incompatibles no consiguen ambas guardar.
-
-**S6-12 · Preparar visita ejecutable** — RF-06, RF-07 · Base · 4 h  
-_Entrada para empezar._ Turnos creados con RF-06.
-
-1. Sembrar turnos normales, nocturnos y sustituidos de dos empresas.
-2. Proyectar agenda propia sin notas internas.
-3. Publicar IDs ficticios y resultado para V2.
-
-**Aceptación.** Tras cambiar titular la agenda antigua pierde acceso y la nueva contiene la visita.
-
-#### 7. Acuerdos y actualización del tablero
-
-- [ ] Enlazar cada tarea seleccionada con la issue y la PR reales. Marcar los extras aceptados y aplazados.
-- [ ] Adjuntar la demostración de S6, horas, revisión cruzada y fallos pendientes.
-- [ ] Entregar V2, F1 y cuentas sintéticas. Ratificar capacidad individual de ampliaciones.
-
-#### 8. Aportación individual
-
-Completar con evidencia personal al cerrar S6. Las cifras reflejan solo la base.
-
-| Responsable | Tareas base         | Horas previstas | Horas reales | PR, prueba y decisión defendida |
-| ----------- | ------------------- | --------------- | ------------ | ------------------------------- |
-| Irene       | S6-01, S6-02, S6-03 | 12              | Pendiente    | Pendiente                       |
-| Daniel      | S6-04, S6-05, S6-06 | 12              | Pendiente    | Pendiente                       |
-| Pablo       | S6-07, S6-08, S6-09 | 12              | Pendiente    | Pendiente                       |
-| Alejandro   | S6-10, S6-11, S6-12 | 13              | Pendiente    | Pendiente                       |
-
-<a id="s7"></a>
-
-### Sprint 7 — Visita y portal familiar
-
-#### 1. Identificación y estado de partida
-
-**Ventana propuesta:** 22–28 ene · **Base:** 59 h · **Ampliación:** 40 h, más 6 h si se aprueban mapas. Estado de planificación pendiente de ratificación.
-
-#### 2. Objetivo y alcance vigentes
-
-Registrar un servicio completo y permitir a la familia autorizada consultar el resultado. **Demostración de salida.** Un coordinador crea y sustituye una visita. El sustituto entra, marca y sale. El familiar ve solo el resultado compartible de V2. Tras retirar F1, una consulta nueva falla y se limpia la vista.
-
-#### 3. Revisión desde la última reunión
-
-Comprobar el MVP aceptado, el turno editable y las tareas previstas. Adjuntar enlaces y horas reales en la reunión.
-
-#### 4. Incidencias, riesgos y decisiones
-
-Si falta el vínculo o el resumen expone notas, bloquear el portal y dedicar primero el tiempo adicional a RF-09. No sustituir la autorización por ocultar botones.
-
-#### 5. Retrospectiva breve
-
-¿Qué campos se eliminaron del resumen y cómo se asegura la coordinación entre módulos? Registrar una acción concreta con responsable y fecha al cierre.
-
-#### 6. Plan del ciclo por integrante
-
-**Orden de integración.** Fijar V2 y F1. Acordar campos en Visit antes de editar. Integrar entrada y checklist, después cierre y lectura del resumen. Vínculos y portal avanzan en paralelo con una visita ya cerrada.
-
-##### Irene · BD · 15 h base · revisión de Daniel
-
-**S7-01 · Cuenta y vínculo familiar** — RF-09 · Base · 5 h  
-_Entrada para empezar._ F1 con dos hogares de empresa A.
-
-1. Ampliar el rol en modelo, validadores y pruebas sin abrir permisos de coordinación.
-2. Crear vínculo explícito familiar-persona con empresa, vigencia y revocación.
-3. Sembrar cuentas ficticias con y sin vínculo.
-
-**Aceptación.** El familiar puede iniciar sesión pero no listar visitas internas.
-
-**S7-02 · Administrar acceso familiar** — RF-09 · Base · 6 h  
-_Entrada para empezar._ F1 y cuentas preexistentes.
-
-1. Crear operaciones de alta y revocación solo para coordinación de la empresa.
-2. Añadir selector y confirmación de vínculo en pantalla.
-3. Verificar baja inmediata con la misma sesión familiar.
-
-**Aceptación.** No se puede asociar una persona ajena ni conservar acceso tras revocación.
-
-**S7-03 · Consulta de resúmenes** — RF-09 · Base · 4 h  
-_Entrada para empezar._ Ejemplo cerrado V2 y F1.
-
-1. Resolver vínculos vigentes en cada lectura.
-2. Proyectar únicamente fecha, estado y tareas compartibles de visitas cerradas.
-3. Probar acceso individual y listado con dos familias.
-
-**Aceptación.** Sin notas ni campos internos en JSON. Un ID ajeno y uno inexistente son indistinguibles.
-
-**S7-13 · Grado de ayuda por actividad** — RF-14 · Ampliación · 4 h  
-_Entrada para empezar._ V2 con actividad marcada como elegible.
-
-1. Acordar opciones autónoma, ayuda parcial, ayuda total y sin registrar.
-2. Guardar la opción con la tarea bajo las mismas reglas de titular y estado.
-3. Probar valores inválidos y distinguir ausencia de registro.
-
-**Aceptación.** La API conserva el grado sin convertirlo en una evaluación clínica.
-
-**S7-14 · Participación en la visita** — RF-14 · Ampliación · 4 h  
-_Entrada para empezar._ Doble de tarea con ayuda.
-
-1. Crear control opcional accesible junto a la actividad.
-2. Recargar y comprobar la selección y la revisión interna.
-3. Verificar exclusión del resumen familiar predeterminado.
-
-**Aceptación.** Trabajador registra, coordinación consulta y el dato privado no sale del ámbito autorizado.
-
-##### Daniel · QA · 15 h base · revisión de Alejandro
-
-**S7-04 · Portal familiar** — RF-09 · Base · 5 h  
-_Entrada para empezar._ Doble de F1 con lista y detalle.
-
-1. Crear inicio por rol y rutas protegidas con cliente existente.
-2. Mostrar persona vinculada, última visita y resumen de tareas con lenguaje claro.
-3. Gestionar vacío, carga, error y salida.
-
-**Aceptación.** Un familiar puede leer desde móvil sin acceder a Cuadrantes.
-
-**S7-05 · API familiar y aislamiento** — RF-09 · Base · 5 h  
-_Entrada para empezar._ Proyección simulada de Irene.
-
-1. Conectar endpoints de listado y detalle con autorización por vínculo.
-2. Probar hogar incorrecto de la misma empresa, empresa B y revocación.
-3. Limpiar datos al salir o cambiar sesión y al recibir denegación.
-
-**Aceptación.** La respuesta real contiene solo los campos de F1 y cambiar de cuenta limpia la pantalla.
-
-**S7-06 · Aceptación independiente del recorrido** — RF-07, RF-08, RF-09 · Base · 5 h  
-_Entrada para empezar._ V2 y F1.
-
-1. Preparar guion con tres navegadores y datos propios.
-2. Ejecutar alta, sustitución, ejecución, lectura familiar y retirada de acceso.
-3. Revisar las PR de fichaje y checklist y pedir a Alejandro la prueba independiente del portal.
-
-**Aceptación.** Acta con trazas por perfil y regresión de RF-01–06.
-
-**S7-15 · Aviso operativo a coordinación** — RF-16 · Ampliación · 4 h  
-_Entrada para empezar._ V2 y coordinador ficticio.
-
-1. Definir aviso mínimo con visita, hora y autor.
-2. Proteger creación por trabajador asignado y recepción por empresa.
-3. Probar duplicados y caída de red.
-
-**Aceptación.** Solo se muestra enviado con confirmación y solo coordinación de la empresa lo recibe.
-
-**S7-16 · Acceso a ayuda** — RF-16 · Ampliación · 4 h  
-_Entrada para empezar._ Respuesta de aviso simulado.
-
-1. Añadir acceso visible con explicación y teléfono configurado de prueba.
-2. Separar apertura voluntaria del marcador y aviso interno.
-3. Probar sin conexión y revisar recepción en bandeja sin llamar a servicios reales.
-
-**Aceptación.** No simula seguimiento ni atención garantizada y muestra claramente un envío fallido.
-
-##### Pablo · FE · 15 h base · revisión de Alejandro
-
-**S7-07 · Checklist operativo** — RF-08 · Base · 5 h  
-_Entrada para empezar._ Tareas T1 y visita V2 en curso.
-
-1. Crear componente móvil con tareas previstas y estado guardado.
-2. Marcar realizada o pendiente con motivo interno y distinguir cambios sin guardar.
-3. Confirmar al abandonar con cambios pendientes.
-
-**Aceptación.** Tras recarga solo se muestran resultados confirmados.
-
-**S7-08 · Guardar tareas e incidencias** — RF-08 · Base · 5 h  
-_Entrada para empezar._ Ejemplo de visita en curso.
-
-1. Implementar escritura por ID de tarea, titular, estado y versión.
-2. Guardar incidencia operativa interna con estado y acceso de coordinación.
-3. Rechazar tarea inventada, visita cerrada y edición ajena.
-
-**Aceptación.** Persistencia probada con MongoDB sin duplicar registros y sin exposición familiar.
-
-**S7-09 · Cierre y revisión de incidencias** — RF-08, RF-09 · Base · 5 h  
-_Entrada para empezar._ V2 con resultados mixtos.
-
-1. Conectar checklist y revisión de incidencias por coordinación.
-2. Permitir resolver una incidencia y conservar rastro.
-3. Comprobar pendientes explícitas y selección de tareas compartibles al cerrar.
-
-**Aceptación.** Coordinación ve la incidencia y el familiar solo recibe los resultados autorizados.
-
-**S7-17 · Continuidad de la visita** — RF-11 · Ampliación · 6 h  
-_Entrada para empezar._ Dos visitas consecutivas y una incidencia.
-
-1. Obtener última visita cerrada anterior de la misma persona y empresa.
-2. Combinar pendientes, incidencias abiertas y rutina autorizada con referencia de origen.
-3. Restringir la consulta al profesional actual y probar ausencia de histórico.
-
-**Aceptación.** No se mezclan hogares ni se inventan resúmenes o diagnósticos.
-
-**S7-18 · Relevo en pantalla** — RF-11 · Ampliación · 6 h  
-_Entrada para empezar._ Respuesta de continuidad local.
-
-1. Permitir mantener una rutina mínima desde coordinación.
-2. Mostrar al trabajador el contexto antes de entrar y distinguir sus fuentes.
-3. Resolver la incidencia, recargar y verificar su retirada.
-
-**Aceptación.** El siguiente profesional ve pendientes y rutina y el anterior pierde acceso al dejar de estar asignado.
-
-##### Alejandro · BE · 14 h base · revisión de Irene
-
-**S7-10 · Fichaje con hora del servidor** — RF-07 · Base · 5 h  
-_Entrada para empezar._ Visita asignada de V2.
-
-1. Implementar entrada y salida por titular con tiempo del servidor.
-2. Impedir doble entrada, salida sin entrada y cierre con resultados sin revisar.
-3. Guardar finalización y resumen autorizado con la misma confirmación.
-
-**Aceptación.** Dos solicitudes concurrentes producen una única entrada o salida persistida.
-
-**S7-11 · Mi jornada** — RF-07 · Base · 5 h  
-_Entrada para empezar._ Doble de V2 con estados.
-
-1. Montar agenda desde el inicio de trabajador.
-2. Ofrecer entrada, checklist de Pablo y confirmación de salida.
-3. Ante respuesta perdida releer antes de permitir repetir.
-
-**Aceptación.** Trabajador completa una visita desde el móvil y ve la hora confirmada.
-
-**S7-12 · Cierre y contraprueba del portal** — RF-07, RF-09 · Base · 4 h  
-_Entrada para empezar._ V2 cerrada y vínculos F1.
-
-1. Comprobar que coordinación ve horas y estado sin cambiar de herramienta.
-2. Verificar portal de Daniel con la sesión abierta al retirar el vínculo.
-3. Intentar consultar desde otro hogar y después de logout.
-
-**Aceptación.** Lectura familiar bloqueada tras revocar y sin filtración de notas en red o pantalla.
-
-**S7-19 · Compatibilidad explicable** — RF-13 · Ampliación · 6 h  
-_Entrada para empezar._ C1 y experiencia previa ficticia.
-
-1. Partir solo de elegibles y acordar dos criterios comprobables.
-2. Calcular coincidencia de preferencias y continuidad con pesos visibles y desempate estable.
-3. Probar perfiles incompletos y un candidato incompatible con puntuación alta.
-
-**Aceptación.** La lista explica cada resultado y jamás readmite excluidos.
-
-**S7-20 · Comparador de candidatos** — RF-13 · Ampliación · 6 h  
-_Entrada para empezar._ Dos candidatos elegibles.
-
-1. Mostrar factores y datos ausentes junto a sus nombres.
-2. Permitir elegir a cualquiera de los válidos.
-3. Comprobar que asignar vuelve a validar y que la comparación funciona sin mapas.
-
-**Aceptación.** Decisión manual trazable y sin presentar una estimación como tiempo de viaje real.
-
-**S7-21 · Distancias opcionales** — RF-13 · Mapas · 6 h  
-_Entrada para empezar._ Comparador y coordenadas ficticias.
+**S6-14 · Bandeja de avisos** — RF-10 · 3 h · Revisa Pablo  
+_Entrada para empezar._ Eventos de asignación simulados.  
+_Verificar al integrar._ S6-17.
+
+1. Listar avisos del usuario, marcar leídos y enlazar con la vista protegida.
+2. Limpiar al cambiar de cuenta y comprobar acceso al abrir.
+3. Incorporar recuento en inicio y probar ausencia de permiso push.
+
+**Aceptación.** Una propuesta se localiza aunque el navegador bloquee notificaciones.
+
+**S6-19 · Distancias y alternativa sin proveedor** — RF-13 · 6 h · Revisa Pablo  
+_Entrada para empezar._ Comparador y coordenadas ficticias.  
+_Verificar al integrar._ S5-17.
 
 1. Verificar condiciones, cuota y claves de servidor del proveedor aprobado.
 2. Consultar matriz para elegibles, indicando fuente y unidad.
@@ -813,64 +835,355 @@ _Entrada para empezar._ Comparador y coordenadas ficticias.
 
 **Aceptación.** La selección sigue operativa sin proveedor y no se envían domicilios reales.
 
+**S6-18 · Inicio de trabajador y acceso al domicilio** — RF-05, RF-06 · 2 h · Revisa Pablo  
+_Entrada para empezar._ Asignación confirmada de T1.  
+_Verificar al integrar._ S6-01, S4-21.
+
+1. Componer Hoy, próxima visita, agenda y propuestas y enlazar al fichaje al integrar S7.
+2. Obtener dirección solo en detalle de visita asignada y ofrecer enlace voluntario al mapa con datos ficticios.
+3. Reasignar y comprobar que el trabajador anterior ya no recibe el domicilio.
+
+**Aceptación.** Inicio móvil usable y domicilio ausente de resúmenes familiares, avisos y propuestas sin aceptar.
+
+**S6-11 · Agenda editable** — RF-06 · 5 h · Revisa Pablo  
+_Entrada para empezar._ T1 tras la puerta del MVP.  
+_Verificar al integrar._ S6-07, S6-10, S4-21.
+
+1. Añadir referencias a tareas previstas y versión.
+2. Usar la misma exclusión de agenda en alta y edición.
+3. Validar titularidad de referencias y cambio simultáneo de hora.
+
+**Aceptación.** Dos escrituras incompatibles no consiguen ambas guardar.
+
+**S6-12 · Preparar visita ejecutable** — RF-06, RF-07 · 4 h · Revisa Pablo  
+_Entrada para empezar._ Turnos creados con RF-06.  
+_Verificar al integrar._ S6-11.
+
+1. Sembrar turnos normales, nocturnos y sustituidos de dos empresas.
+2. Proyectar agenda propia sin notas internas.
+3. Publicar ejemplos V2 ficticios y comprobar que la interfaz permite repetir el alta sin precarga.
+
+**Aceptación.** Tras cambiar titular la agenda antigua pierde acceso y la nueva contiene la visita.
+
 #### 7. Acuerdos y actualización del tablero
 
-- [ ] Enlazar cada tarea seleccionada con la issue y la PR reales. Marcar los extras aceptados y aplazados.
-- [ ] Adjuntar la demostración de S7, horas, revisión cruzada y fallos pendientes.
+- [ ] Enlazar cada ficha con issue, PR y evidencia real. Registrar pendientes con fecha y responsable.
+- [ ] Adjuntar la demostración de S6, horas, revisión y regresiones.
+- [ ] Entregar V2, F1 y cuentas sintéticas. Confirmar franjas y revisores de S7.
+
+#### 8. Aportación individual
+
+| Persona   | Fichas                                   | Horas previstas | Reales    | PR y decisión defendida |
+| --------- | ---------------------------------------- | --------------- | --------- | ----------------------- |
+| Irene     | S6-01, S6-02, S6-03, S6-13, S6-20        | 23              | Pendiente | Pendiente               |
+| Daniel    | S6-04, S6-05, S6-06, S6-15, S6-21        | 22              | Pendiente | Pendiente               |
+| Pablo     | S6-07, S6-08, S6-09, S6-16, S6-17        | 20              | Pendiente | Pendiente               |
+| Alejandro | S6-10, S6-11, S6-12, S6-14, S6-18, S6-19 | 24              | Pendiente | Pendiente               |
+
+<a id="s7"></a>
+
+### Sprint 7 — Servicio, continuidad y familia
+
+#### 1. Identificación y estado de partida
+
+**Ventana propuesta:** 22–28 ene · **Esfuerzo:** 96 h · **Subtareas:** 21. Fechas y disponibilidad por ratificar.
+
+#### 2. Objetivo y alcance vigentes
+
+Dar de alta al familiar, ejecutar una visita completa, consultar el relevo y mostrar al hogar solo las actividades compartibles. **Demostración de salida.** Un coordinador crea y sustituye una visita. El sustituto entra, marca y sale. El familiar ve solo el resultado compartible de V2. Tras retirar F1, una consulta nueva falla y se limpia la vista. Entrar como segunda familia, comprobar próxima visita, autonomía interna, aviso SOS de prueba y relevo de otro profesional.
+
+#### 3. Revisión desde la última reunión
+
+Verificar T1, el cambio de titular y las tareas previstas. Adjuntar evidencias y horas cuando existan.
+
+#### 4. Incidencias, riesgos y decisiones
+
+Si se expone información privada, bloquear el portal y corregir el filtro de servidor. Repetir pruebas de acceso con dos hogares de la misma empresa.
+
+#### 5. Retrospectiva breve
+
+¿Qué campos se eliminaron del resumen y cómo se asegura la coordinación entre módulos? Registrar acción, responsable y fecha al cierre.
+
+#### 6. Plan del ciclo por integrante
+
+**Orden de integración.** Fijar V2 y F1. Acordar campos en Visit antes de editar. Integrar entrada y checklist, después cierre y lectura del resumen. Vínculos y portal avanzan en paralelo con una visita ya cerrada.
+
+##### Irene · BD · 23 h
+
+**S7-01 · Cuenta y vínculo familiar** — RF-09 · 5 h · Revisa Daniel  
+_Entrada para empezar._ F1 con dos hogares de empresa A.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
+
+1. Ampliar el rol en modelo, validadores y pruebas sin abrir permisos de coordinación.
+2. Crear vínculo explícito familiar-persona con empresa, vigencia y revocación.
+3. Crear casos de prueba con y sin vínculo y comprobar que el alta de Alejandro usa el mismo rol.
+
+**Aceptación.** El familiar puede iniciar sesión pero no listar visitas internas.
+
+**S7-02 · Administrar acceso familiar** — RF-09 · 6 h · Revisa Daniel  
+_Entrada para empezar._ Cuenta activada de F1 y doble de vínculo.  
+_Verificar al integrar._ S7-01.
+
+1. Crear operaciones de alta y revocación solo para coordinación de la empresa.
+2. Añadir selector y confirmación de vínculo en pantalla.
+3. Verificar baja inmediata con la misma sesión familiar.
+
+**Aceptación.** No se puede asociar una persona ajena ni conservar acceso tras revocación.
+
+**S7-03 · Consulta de resúmenes** — RF-09 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Ejemplo cerrado V2 y F1.  
+_Verificar al integrar._ S7-01, S7-10.
+
+1. Resolver vínculos vigentes en cada lectura.
+2. Proyectar únicamente fecha, estado y tareas compartibles de visitas cerradas.
+3. Probar acceso individual y listado con dos familias.
+
+**Aceptación.** Sin notas ni campos internos en JSON. Un ID ajeno y uno inexistente son indistinguibles.
+
+**S7-13 · Grado de ayuda por actividad** — RF-14 · 4 h · Revisa Daniel  
+_Entrada para empezar._ V2 con actividad marcada como elegible.  
+_Verificar al integrar._ S7-08.
+
+1. Acordar opciones autónoma, ayuda parcial, ayuda total y sin registrar.
+2. Guardar la opción con la tarea bajo las mismas reglas de titular y estado.
+3. Probar valores inválidos y distinguir ausencia de registro.
+
+**Aceptación.** La API conserva el grado sin convertirlo en una evaluación clínica.
+
+**S7-14 · Participación en la visita** — RF-14 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Doble de tarea con ayuda.  
+_Verificar al integrar._ S7-13.
+
+1. Crear control accesible con opción sin registrar junto a la actividad.
+2. Recargar y comprobar la selección y la revisión interna.
+3. Probar que el grado de ayuda permanece interno. Documentar la decisión de no compartirlo sin autorización específica.
+
+**Aceptación.** Trabajador registra, coordinación consulta y el dato privado no sale del ámbito autorizado.
+
+##### Daniel · QA · 23 h
+
+**S7-04 · Portal familiar** — RF-09 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ Doble de F1 con lista y detalle.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
+
+1. Crear rutas familiares y pantalla de detalle enlazada desde el inicio de Alejandro.
+2. Mostrar persona vinculada, última visita y resumen de tareas con lenguaje claro.
+3. Gestionar vacío, carga, error y salida.
+
+**Aceptación.** Un familiar puede leer desde móvil sin acceder a Cuadrantes.
+
+**S7-15 · Aviso operativo a coordinación** — RF-16 · 4 h · Revisa Pablo  
+_Entrada para empezar._ V2 y coordinador ficticio.  
+_Verificar al integrar._ S7-10.
+
+1. Definir aviso mínimo con visita, hora y autor.
+2. Proteger creación por trabajador asignado y recepción por empresa.
+3. Probar duplicados y caída de red.
+
+**Aceptación.** Solo se muestra enviado con confirmación y solo coordinación de la empresa lo recibe.
+
+**S7-05 · API familiar y aislamiento** — RF-09 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ Proyección simulada de Irene.  
+_Verificar al integrar._ S7-03, S7-04.
+
+1. Conectar endpoints de listado y detalle con autorización por vínculo.
+2. Probar hogar incorrecto de la misma empresa, empresa B y revocación.
+3. Limpiar datos al salir o cambiar sesión y al recibir denegación.
+
+**Aceptación.** La respuesta real contiene solo los campos de F1 y cambiar de cuenta limpia la pantalla.
+
+**S7-16 · Acceso a ayuda** — RF-16 · 4 h · Revisa Pablo  
+_Entrada para empezar._ Respuesta de aviso simulado.  
+_Verificar al integrar._ S7-15.
+
+1. Añadir acceso visible con explicación y teléfono configurado de prueba.
+2. Separar apertura voluntaria del marcador y aviso interno.
+3. Probar sin conexión y revisar recepción en bandeja sin llamar a servicios reales.
+
+**Aceptación.** No simula seguimiento ni atención garantizada y muestra claramente un envío fallido.
+
+**S7-06 · Aceptación independiente del recorrido** — RF-07, RF-08, RF-09 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ V2 y F1.  
+_Verificar al integrar._ S7-02, S7-05, S7-09, S7-11, S7-19, S7-20.
+
+1. Preparar guion con tres navegadores y datos propios.
+2. Ejecutar alta, sustitución, ejecución, lectura familiar y retirada de acceso.
+3. Revisar las PR de fichaje y checklist y pedir a Alejandro la prueba independiente del portal.
+
+**Aceptación.** Acta con trazas por perfil y regresión de RF-01–06.
+
+##### Pablo · FE · 27 h
+
+**S7-07 · Checklist operativo** — RF-08 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ Tareas T1 y visita V2 en curso.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
+
+1. Crear componente móvil con tareas previstas y estado guardado.
+2. Marcar realizada o pendiente con motivo interno y distinguir cambios sin guardar.
+3. Confirmar al abandonar con cambios pendientes.
+
+**Aceptación.** Tras recarga solo se muestran resultados confirmados.
+
+**S7-08 · Guardar tareas e incidencias** — RF-08 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ Ejemplo de visita en curso.  
+_Verificar al integrar._ S7-10.
+
+1. Implementar escritura por ID de tarea, titular, estado y versión.
+2. Guardar incidencia operativa interna con estado y acceso de coordinación.
+3. Rechazar tarea inventada, visita cerrada y edición ajena.
+
+**Aceptación.** Persistencia probada con MongoDB sin duplicar registros y sin exposición familiar.
+
+**S7-09 · Cierre y revisión de incidencias** — RF-08, RF-09 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ V2 con resultados mixtos.  
+_Verificar al integrar._ S7-07, S7-08.
+
+1. Conectar checklist y revisión de incidencias por coordinación.
+2. Permitir resolver una incidencia y conservar rastro.
+3. Verificar pendientes, tareas compartibles y recuento de incidencias del panel de coordinación.
+
+**Aceptación.** Coordinación ve la incidencia y el familiar solo recibe los resultados autorizados.
+
+**S7-17 · Continuidad de la visita** — RF-11 · 6 h · Revisa Alejandro  
+_Entrada para empezar._ Dos visitas consecutivas y una incidencia.  
+_Verificar al integrar._ S7-08, S7-10, S6-12.
+
+1. Obtener última visita cerrada anterior de la misma persona y empresa.
+2. Combinar pendientes, incidencias abiertas y rutina autorizada con referencia de origen.
+3. Restringir la consulta al profesional actual y probar ausencia de histórico.
+
+**Aceptación.** No se mezclan hogares ni se inventan resúmenes o diagnósticos.
+
+**S7-18 · Relevo en pantalla** — RF-11 · 6 h · Revisa Alejandro  
+_Entrada para empezar._ Respuesta de continuidad local.  
+_Verificar al integrar._ S7-17.
+
+1. Permitir mantener una rutina mínima desde coordinación.
+2. Mostrar al trabajador el contexto antes de entrar y distinguir sus fuentes.
+3. Resolver la incidencia, recargar y verificar su retirada.
+
+**Aceptación.** El siguiente profesional ve pendientes y rutina y el anterior pierde acceso al dejar de estar asignado.
+
+##### Alejandro · BE · 23 h
+
+**S7-19 · Alta y activación familiar** — RF-01, RF-09 · 2 h · Revisa Irene  
+_Entrada para empezar._ Invitación de S4 y vínculo F1.  
+_Verificar al integrar._ S4-13, S7-01, S7-02.
+
+1. Reutilizar el formulario de invitación para coordinación restringiendo el rol familiar.
+2. Activar con contraseña propia, asociar el vínculo y comprobar edición de perfil.
+3. Probar cuenta sin vínculo, enlace caducado y cambio de contraseña.
+
+**Aceptación.** Acceso real desde alta hasta resumen sin editar la base ni reutilizar invitación.
+
+**S7-10 · Fichaje con hora del servidor** — RF-07 · 5 h · Revisa Irene  
+_Entrada para empezar._ Visita asignada de V2.  
+_Verificar al integrar._ S6-12.
+
+1. Implementar entrada y salida por titular con tiempo del servidor.
+2. Impedir doble entrada, salida sin entrada y cierre con resultados sin revisar.
+3. Guardar finalización y resumen autorizado con la misma confirmación.
+
+**Aceptación.** Dos solicitudes concurrentes producen una única entrada o salida persistida.
+
+**S7-11 · Mi jornada** — RF-07 · 5 h · Revisa Irene  
+_Entrada para empezar._ Doble de V2 con estados.  
+_Verificar al integrar._ S7-07, S7-10, S6-18.
+
+1. Montar agenda desde el inicio de trabajador.
+2. Ofrecer entrada, checklist de Pablo y confirmación de salida.
+3. Ante respuesta perdida releer antes de permitir repetir.
+
+**Aceptación.** Trabajador completa una visita desde el móvil y ve la hora confirmada.
+
+**S7-21 · Próximas visitas, histórico y avisos familiares** — RF-09, RF-10 · 5 h · Revisa Irene  
+_Entrada para empezar._ Dos visitas cerradas y una futura.  
+_Verificar al integrar._ S7-05, S6-17, S6-21.
+
+1. Añadir vista de calendario e historial filtrado por periodo con límites de Madrid.
+2. Limitar la consulta por vínculo y compartir fecha y estado sin dirección, baja ni datos del profesional.
+3. Publicar eventos de cambio, cancelación y cierre en bandeja y push según preferencias y vínculo. Probar revocación.
+
+**Aceptación.** Una familia puede filtrar, consultar su próxima visita y recibir cambios propios sin acceder a otra persona.
+
+**S7-12 · Cierre y contraprueba del portal** — RF-07, RF-09 · 4 h · Revisa Irene  
+_Entrada para empezar._ V2 cerrada y vínculos F1.  
+_Verificar al integrar._ S7-02, S7-05, S7-11, S7-21.
+
+1. Comprobar que coordinación ve horas y estado sin cambiar de herramienta.
+2. Verificar portal de Daniel con la sesión abierta al retirar el vínculo.
+3. Intentar consultar desde otro hogar y después de logout.
+
+**Aceptación.** Lectura familiar bloqueada tras revocar y sin filtración de notas en red o pantalla.
+
+**S7-20 · Inicio familiar y selector** — RF-09 · 2 h · Revisa Irene  
+_Entrada para empezar._ Cuenta vinculada a dos personas.  
+_Verificar al integrar._ S7-05, S7-21.
+
+1. Montar tarjetas de última visita, próxima visita, avisos y solicitudes con navegación simple.
+2. Permitir alternar personas por ID sin mezclar respuestas tardías.
+3. Probar sin vínculos y vínculo retirado al volver a la pestaña.
+
+**Aceptación.** Cada cambio limpia la selección anterior y solo muestra la persona autorizada.
+
+#### 7. Acuerdos y actualización del tablero
+
+- [ ] Enlazar cada ficha con issue, PR y evidencia real. Registrar pendientes con fecha y responsable.
+- [ ] Adjuntar la demostración de S7, horas, revisión y regresiones.
 - [ ] Fijar cinco escenarios, dispositivos, navegadores y versión de ensayo.
 
 #### 8. Aportación individual
 
-Completar con evidencia personal al cerrar S7. Las cifras reflejan solo la base.
-
-| Responsable | Tareas base         | Horas previstas | Horas reales | PR, prueba y decisión defendida |
-| ----------- | ------------------- | --------------- | ------------ | ------------------------------- |
-| Irene       | S7-01, S7-02, S7-03 | 15              | Pendiente    | Pendiente                       |
-| Daniel      | S7-04, S7-05, S7-06 | 15              | Pendiente    | Pendiente                       |
-| Pablo       | S7-07, S7-08, S7-09 | 15              | Pendiente    | Pendiente                       |
-| Alejandro   | S7-10, S7-11, S7-12 | 14              | Pendiente    | Pendiente                       |
+| Persona   | Fichas                                   | Horas previstas | Reales    | PR y decisión defendida |
+| --------- | ---------------------------------------- | --------------- | --------- | ----------------------- |
+| Irene     | S7-01, S7-02, S7-03, S7-13, S7-14        | 23              | Pendiente | Pendiente               |
+| Daniel    | S7-04, S7-05, S7-06, S7-15, S7-16        | 23              | Pendiente | Pendiente               |
+| Pablo     | S7-07, S7-08, S7-09, S7-17, S7-18        | 27              | Pendiente | Pendiente               |
+| Alejandro | S7-10, S7-11, S7-12, S7-19, S7-20, S7-21 | 23              | Pendiente | Pendiente               |
 
 <a id="s8"></a>
 
-### Sprint 8 — Validación y versión candidata
+### Sprint 8 — Comunicación, informes y validación
 
 #### 1. Identificación y estado de partida
 
-**Ventana propuesta:** 29 ene–4 feb · **Base:** 46 h · **Ampliación:** 60 h. Estado de planificación pendiente de ratificación.
+**Ventana propuesta:** 29 ene–4 feb · **Esfuerzo:** 91 h · **Subtareas:** 20. Fechas y disponibilidad por ratificar.
 
 #### 2. Objetivo y alcance vigentes
 
-Validar los tres perfiles en ensayo, medir el recorrido y cerrar una versión candidata reproducible. **Demostración de salida.** Repetir la historia sin intermediarios, adjuntar las cinco mediciones y la matriz de permisos. Toda ampliación habilitada tiene prueba real y alternativa ante fallos. Congelar el SHA.
+Resolver una solicitud familiar, explicar patrones y exportar horas. Repetir los recorridos y cerrar una versión candidata. **Demostración de salida.** Demostrar el producto completo desde la primera cuenta, medir cinco casos y verificar patrones, solicitudes y CSV. Congelar el SHA solo al superar las pruebas.
 
 #### 3. Revisión desde la última reunión
 
-Restaurar una visita completa y verificar que el familiar recibe solo la proyección aprobada. Adjuntar enlaces y horas reales en la reunión.
+Restaurar V2 y comprobar qué recibe F1. Adjuntar evidencias y horas cuando existan.
 
 #### 4. Incidencias, riesgos y decisiones
 
-Si la capacidad no alcanza, retirar de la entrega los módulos sin validar. Conservar la medición, las pruebas cruzadas y la reserva.
+Si una entrega falla, registrar el requisito como pendiente, corregir y repetir. Proteger las 14 h de reserva de este ciclo.
 
 #### 5. Retrospectiva breve
 
-¿Qué cambió a raíz de las cinco observaciones y qué sigue sin evidencia? Registrar una acción concreta con responsable y fecha al cierre.
+¿Qué cambió a raíz de las cinco observaciones y qué sigue sin evidencia? Registrar acción, responsable y fecha al cierre.
 
 #### 6. Plan del ciclo por integrante
 
-**Orden de integración.** Congelar la base al inicio. Probar primero el recorrido sin extensiones. Recibir opcionales solo hasta mitad de la disponibilidad de S8, repetir la regresión y reservar el último tramo para correcciones.
+**Orden de integración.** Primera mitad para solicitudes, patrones e informes y pruebas en paralelo. Segunda mitad para la demostración sin consola, permisos, medidas y correcciones. Volver a medir si cambia el recorrido.
 
-##### Irene · QA · 11 h base · revisión de Pablo
+##### Irene · QA · 19 h
 
-**S8-01 · Medición de usabilidad** — RF-01, RF-05 · Base · 4 h  
-_Entrada para empezar._ Cinco escenarios y protocolo #108.
+**S8-13 · Solicitudes familiares** — RF-15 · 8 h · Revisa Pablo  
+_Entrada para empezar._ F1 y dos empresas.  
+_Verificar al integrar._ S7-05.
 
-1. Ratificar contador de clics y acciones.
-2. Observar cinco ejecuciones por rol y anotar tiempos y ayudas.
-3. Clasificar fricciones y repetir las que fallen conservando originales.
+1. Crear petición vinculada a hogar con asunto y texto limitado.
+2. Habilitar bandeja de coordinación, respuesta al solicitante y transiciones abierta, en revisión y resuelta.
+3. Probar permisos, revocación y conflicto de actualización.
 
-**Aceptación.** Hoja de resultados anonimizada y conclusión por objetivo.
+**Aceptación.** Una familia solo sigue sus propias peticiones y coordinación puede resolverlas.
 
-**S8-02 · Prueba de los tres perfiles** — RF-07, RF-08, RF-09 · Base · 4 h  
-_Entrada para empezar._ V2 y F1 desde la entrada normal.
+**S8-02 · Prueba de los tres perfiles** — RF-07, RF-08, RF-09 · 4 h · Revisa Pablo  
+_Entrada para empezar._ V2 y F1 desde la entrada normal.  
+_Verificar al integrar._ S7-12.
 
 1. Ejecutar dos empresas, dos hogares y cambio de sesión.
 2. Comprobar acceso directo, renovación, recarga y retirada de vínculo.
@@ -878,8 +1191,19 @@ _Entrada para empezar._ V2 y F1 desde la entrada normal.
 
 **Aceptación.** Evidencia independiente de la demostración y matriz negativa completa.
 
-**S8-03 · Reserva de corrección y aceptación** — RF-01, RF-09 · Base · 3 h  
-_Entrada para empezar._ Incidencias de la candidata.
+**S8-01 · Medición de usabilidad** — RF-01, RF-05 · 4 h · Revisa Pablo  
+_Entrada para empezar._ Cinco escenarios y protocolo #108.  
+_Verificar al integrar._ S7-06.
+
+1. Ratificar contador de clics y acciones.
+2. Observar cinco ejecuciones por rol y anotar tiempos y ayudas.
+3. Clasificar fricciones y repetir las que fallen conservando originales.
+
+**Aceptación.** Hoja de resultados anonimizada y conclusión por objetivo.
+
+**S8-03 · Reserva de corrección y aceptación** — RF-01, RF-09 · 3 h · Revisa Pablo  
+_Entrada para empezar._ Incidencias de la candidata.  
+_Verificar al integrar._ S8-01, S8-02.
 
 1. Priorizar pérdida de datos o accesos indebidos.
 2. Reproducir y verificar la corrección de otro autor.
@@ -887,37 +1211,11 @@ _Entrada para empezar._ Incidencias de la candidata.
 
 **Aceptación.** Sin críticos abiertos o decisión explícita de bloqueo.
 
-**S8-13 · Solicitudes familiares** — RF-15 · Ampliación · 8 h  
-_Entrada para empezar._ F1 y dos empresas.
+##### Daniel · BD · 25 h
 
-1. Crear petición vinculada a hogar con asunto y texto limitado.
-2. Habilitar bandeja de coordinación y transiciones abierta, en revisión y resuelta.
-3. Probar permisos, revocación y conflicto de actualización.
-
-**Aceptación.** Una familia solo sigue sus propias peticiones y coordinación puede resolverlas.
-
-**S8-14 · Conversación interna** — RF-15 · Ampliación · 7 h  
-_Entrada para empezar._ Hilo ficticio de una visita.
-
-1. Restringir conversación a coordinación y trabajador autorizado.
-2. Persistir mensajes de texto con autor del servidor, orden y paginación.
-3. Montar hilo con actualización manual y probar reasignación y texto malicioso.
-
-**Aceptación.** Los mensajes sobreviven a recarga y no aparecen en el portal familiar.
-
-**S8-15 · Seguimiento y aceptación** — RF-15 · Ampliación · 5 h  
-_Entrada para empezar._ Estados y mensajes del ejemplo.
-
-1. Conectar formularios y respuestas con estados accesibles.
-2. Comprobar error, reintento sin duplicación y retirada de permisos.
-3. Pedir a Pablo la contraprueba entre hogares.
-
-**Aceptación.** Solicitud resuelta visible para su autor y conversación operativa separada.
-
-##### Daniel · BD · 12 h base · revisión de Alejandro
-
-**S8-04 · Consistencia y recuperación** — RF-05, RF-06 · Base · 4 h  
-_Entrada para empezar._ Base aislada con agenda compartida.
+**S8-04 · Consistencia y recuperación** — RF-05, RF-06 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Base aislada con agenda compartida.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Repetir carreras de reserva, edición y baja.
 2. Verificar índices e historial tras reinicio.
@@ -925,8 +1223,9 @@ _Entrada para empezar._ Base aislada con agenda compartida.
 
 **Aceptación.** Resultados antes y después coinciden en titular y estado.
 
-**S8-05 · Preparar escenarios de defensa** — RF-07, RF-08, RF-09 · Base · 4 h  
-_Entrada para empezar._ Seeds de las cuatro cuentas y dos empresas.
+**S8-05 · Preparar escenarios de defensa** — RF-07, RF-08, RF-09 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Seeds de las cuatro cuentas y dos empresas.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Crear comando idempotente para elegir fecha demo sin editar código.
 2. Preparar semana vacía, nocturno, homónimos y falta de vínculo.
@@ -934,8 +1233,9 @@ _Entrada para empezar._ Seeds de las cuatro cuentas y dos empresas.
 
 **Aceptación.** Guion reproducible con fechas e identidades visibles sin secretos.
 
-**S8-06 · Reserva de datos y migración** — RF-07, RF-09 · Base · 4 h  
-_Entrada para empezar._ Incidencias e índices.
+**S8-06 · Reserva de datos y migración** — RF-07, RF-09 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Incidencias e índices.  
+_Verificar al integrar._ S8-04, S8-05.
 
 1. Corregir inconsistencias reproducibles o reforzar regresiones.
 2. Ensayar actualización desde la base anterior con copia.
@@ -943,37 +1243,41 @@ _Entrada para empezar._ Incidencias e índices.
 
 **Aceptación.** Migración y restauración probadas sin tocar datos de terceros.
 
-**S8-16 · Prueba de viabilidad push** — RF-10 · Ampliación · 4 h  
-_Entrada para empezar._ Entorno HTTPS y dispositivos objetivo.
+**S8-19 · Mis fichajes y horas mensuales** — RF-07, RF-17 · 4 h · Revisa Alejandro  
+_Entrada para empezar._ Dos trabajadores y un turno de cambio de mes.  
+_Verificar al integrar._ S8-17.
 
-1. Probar soporte y permisos con una suscripción ficticia.
-2. Comprobar recepción con aplicación en segundo plano y retirada.
-3. Decidir si continuar e identificar navegadores probados.
+1. Reutilizar la agregación de RF-17 con identidad obtenida de la sesión.
+2. Mostrar al trabajador su histórico por mes y registrar fichajes incompletos aparte.
+3. Contrastar con el informe de coordinación y alterar el identificador de consulta.
 
-**Aceptación.** Si falla, conservar bandeja interna y devolver 12 h sin marcar RF-10 cumplido.
+**Aceptación.** Los minutos coinciden y no se accede a horas ajenas ni al CSV administrativo.
 
-**S8-17 · Suscripciones y envío** — RF-10 · Ampliación · 6 h  
-_Entrada para empezar._ Suscripción y evento de propuesta ficticios.
+**S8-14 · Seguimiento y aceptación** — RF-15 · 5 h · Revisa Alejandro  
+_Entrada para empezar._ Estados y mensajes del ejemplo.  
+_Verificar al integrar._ S8-13, S6-20.
 
-1. Vincular suscripción al usuario y dispositivo y proteger claves.
-2. Emitir mensaje genérico solo tras confirmación de propuesta.
-3. Retirar suscripciones caducadas y probar que un fallo no impide asignar.
+1. Conectar formularios y respuestas con estados accesibles.
+2. Comprobar error, reintento sin duplicación y retirada de permisos.
+3. Probar con Pablo la separación de hogares, la respuesta de coordinación y el aviso al solicitante.
 
-**Aceptación.** Sin datos del domicilio en pantalla bloqueada y sin pérdida de la propuesta.
+**Aceptación.** Solicitud resuelta visible para su autor y conversación operativa separada.
 
-**S8-18 · Preferencias y recepción** — RF-10 · Ampliación · 6 h  
-_Entrada para empezar._ Dispositivo admitido.
+**S8-20 · Prueba de alta a cierre sin consola** — RF-01, RF-09, RF-10 · 4 h · Revisa Pablo  
+_Entrada para empezar._ Empresa y primera cuenta de coordinación preparadas.  
+_Verificar al integrar._ S7-06, S7-12, S8-14, S7-18, S7-14, S7-16, S6-19, S8-16, S8-18, S8-19.
 
-1. Solicitar permiso por acción explícita y permitir desactivar.
-2. Abrir bandeja autenticada desde el aviso.
-3. Probar rechazo, logout, cambio de cuenta y entrega real en segundo plano.
+1. Partir de una empresa vacía y crear los tres perfiles desde navegador sin usar seeds de negocio.
+2. Comprobar paneles, contadores y avisos en cada cambio y verificar de nuevo la autorización por rol.
+3. Repetir retirada del vínculo, salida y cambio de contraseña en móvil instalado.
 
-**Aceptación.** Evidencia en dispositivo compatible y funcionamiento completo sin permiso.
+**Aceptación.** La demo completa se reproduce con una sola cuenta inicial y ninguna operación manual sobre MongoDB.
 
-##### Pablo · BE · 12 h base · revisión de Irene
+##### Pablo · BE · 24 h
 
-**S8-07 · Permisos de toda la API** — RF-01, RF-09 · Base · 4 h  
-_Entrada para empezar._ Inventario de rutas por perfil.
+**S8-07 · Permisos de toda la API** — RF-01, RF-09 · 4 h · Revisa Irene  
+_Entrada para empezar._ Inventario de rutas por perfil.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Comprobar autenticación, rol, empresa, titular y vínculo en cada ruta.
 2. Ensayar IDs ajenos, cuerpos alterados y sesiones revocadas.
@@ -981,8 +1285,9 @@ _Entrada para empezar._ Inventario de rutas por perfil.
 
 **Aceptación.** Matriz por endpoint sin datos personales ni secretos en errores.
 
-**S8-08 · Entorno HTTPS de entrega** — RF-01, RF-05, RF-07 · Base · 4 h  
-_Entrada para empezar._ Versión con las tres áreas.
+**S8-08 · Entorno HTTPS de entrega** — RF-01, RF-05, RF-07 · 4 h · Revisa Irene  
+_Entrada para empezar._ Versión con las tres áreas.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Verificar proxy, origen, cookies y límites en entorno de ensayo.
 2. Forzar indisponibilidad controlada y comprobar recuperación.
@@ -990,17 +1295,19 @@ _Entrada para empezar._ Versión con las tres áreas.
 
 **Aceptación.** Acta de HTTPS y renovación real o limitación identificada con plan de prueba.
 
-**S8-09 · Reserva de servidor** — RF-01, RF-05, RF-09 · Base · 4 h  
-_Entrada para empezar._ Fallos priorizados de S8.
+**S8-09 · Reserva de servidor** — RF-01, RF-05, RF-09 · 4 h · Revisa Irene  
+_Entrada para empezar._ Fallos priorizados de S8.  
+_Verificar al integrar._ S8-07, S8-08.
 
 1. Añadir prueba que reproduzca el defecto de mayor impacto.
 2. Corregir en la capa responsable y repetir suites.
-3. Revisar módulos opcionales habilitados y sus permisos.
+3. Revisar todos los módulos y repetir la matriz de permisos en la versión candidata.
 
 **Aceptación.** Versión candidata con API estable y resultados vinculados.
 
-**S8-19 · Regla de repetición** — RF-12 · Ampliación · 6 h  
-_Entrada para empezar._ Tres visitas ficticias con la misma tarea pendiente.
+**S8-15 · Regla de repetición** — RF-12 · 6 h · Revisa Irene  
+_Entrada para empezar._ Tres visitas ficticias con la misma tarea pendiente.  
+_Verificar al integrar._ S7-09.
 
 1. Configurar umbral y ventana por empresa con validación.
 2. Agrupar por persona y tarea estable sobre visitas distintas cerradas.
@@ -1008,8 +1315,9 @@ _Entrada para empezar._ Tres visitas ficticias con la misma tarea pendiente.
 
 **Aceptación.** Cada señal incluye regla y registros justificativos sin diagnóstico.
 
-**S8-20 · Revisión de patrones** — RF-12 · Ampliación · 6 h  
-_Entrada para empezar._ Alerta de ejemplo y datos sin patrón.
+**S8-16 · Revisión de patrones** — RF-12 · 6 h · Revisa Irene  
+_Entrada para empezar._ Alerta de ejemplo y datos sin patrón.  
+_Verificar al integrar._ S8-15.
 
 1. Crear panel de coordinación con edición de regla y enlace a fuentes autorizadas.
 2. Comprobar retirada al modificar umbral o corregir datos.
@@ -1017,37 +1325,21 @@ _Entrada para empezar._ Alerta de ejemplo y datos sin patrón.
 
 **Aceptación.** La persona coordinadora explica el aviso con sus registros y decide qué hacer.
 
-##### Alejandro · FE · 11 h base · revisión de Daniel
+##### Alejandro · FE · 23 h
 
-**S8-10 · Accesibilidad y responsive** — RF-01, RF-02, RF-09 · Base · 4 h  
-_Entrada para empezar._ Tres perfiles en la app.
+**S8-10 · Accesibilidad y responsive** — RF-01, RF-02, RF-09 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Tres perfiles en la app.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Recorrer con teclado inicio, cuadrante, agenda y resumen.
 2. Comprobar foco, anuncios, contraste y zoom en tres anchos.
-3. Registrar y corregir barreras de lectura.
+3. Registrar y corregir barreras, repetir inspección de contraste e Impeccable y documentar las capturas.
 
 **Aceptación.** Capturas y recorrido completo sin ratón ni desplazamiento lateral de página.
 
-**S8-11 · Recorrido en móvil** — RF-05, RF-07, RF-08 · Base · 4 h  
-_Entrada para empezar._ Resultados de observación y datos V2.
-
-1. Comprobar acciones repetidas y fallos de red.
-2. Reducir pasos sin saltar confirmaciones de riesgo.
-3. Validar mensajes, retorno y reanudación.
-
-**Aceptación.** El estado mostrado coincide con servidor tras recarga o reintento.
-
-**S8-12 · Reserva de interfaz** — RF-01, RF-09 · Base · 3 h  
-_Entrada para empezar._ Incidencias de los tres perfiles.
-
-1. Resolver regresiones prioritarias con prueba previa.
-2. Ejecutar build y comprobar rutas directas en la candidata.
-3. Retirar controles incompletos de la navegación.
-
-**Aceptación.** Ninguna ruta publicada queda vacía o depende de un arnés.
-
-**S8-21 · Agregación mensual** — RF-17 · Ampliación · 6 h  
-_Entrada para empezar._ Fichaje que cambia de mes y dos propuestas.
+**S8-17 · Agregación mensual** — RF-17 · 6 h · Revisa Daniel  
+_Entrada para empezar._ Fichaje que cambia de mes y dos propuestas.  
+_Verificar al integrar._ S7-10.
 
 1. Recortar horas confirmadas al mes de Madrid y sumar tiempo real.
 2. Contar sustituciones aceptadas una vez según fecha de aceptación y separar fichajes incompletos.
@@ -1055,8 +1347,9 @@ _Entrada para empezar._ Fichaje que cambia de mes y dos propuestas.
 
 **Aceptación.** Totales reproducibles por trabajador sin datos de otra empresa.
 
-**S8-22 · Informe y exportación** — RF-17 · Ampliación · 6 h  
-_Entrada para empezar._ Totales mensuales conocidos.
+**S8-18 · Informe y exportación** — RF-17 · 6 h · Revisa Daniel  
+_Entrada para empezar._ Totales mensuales conocidos.  
+_Verificar al integrar._ S8-17.
 
 1. Crear selector mensual y vista solo de coordinación.
 2. Exportar CSV con encabezados, escape de fórmulas y datos mínimos.
@@ -1064,22 +1357,40 @@ _Entrada para empezar._ Totales mensuales conocidos.
 
 **Aceptación.** CSV legible y coherente con la consulta sin incluir facturación.
 
+**S8-11 · Recorrido en móvil** — RF-05, RF-07, RF-08 · 4 h · Revisa Daniel  
+_Entrada para empezar._ Resultados de observación y datos V2.  
+_Verificar al integrar._ S8-01.
+
+1. Comprobar acciones repetidas y fallos de red.
+2. Reducir pasos sin saltar confirmaciones de riesgo y comprobar el patrón visual con movimiento reducido.
+3. Validar mensajes, retorno y reanudación.
+
+**Aceptación.** El estado mostrado coincide con servidor tras recarga o reintento.
+
+**S8-12 · Reserva de interfaz** — RF-01, RF-09 · 3 h · Revisa Daniel  
+_Entrada para empezar._ Incidencias de los tres perfiles.  
+_Verificar al integrar._ S8-10, S8-11.
+
+1. Resolver regresiones prioritarias con prueba previa.
+2. Ejecutar build y comprobar rutas directas en la candidata.
+3. Retirar controles incompletos de la navegación.
+
+**Aceptación.** Ninguna ruta publicada queda vacía o depende de un arnés.
+
 #### 7. Acuerdos y actualización del tablero
 
-- [ ] Enlazar cada tarea seleccionada con la issue y la PR reales. Marcar los extras aceptados y aplazados.
-- [ ] Adjuntar la demostración de S8, horas, revisión cruzada y fallos pendientes.
-- [ ] Entregar candidata, lista de incidencias, copia restaurable y decisión por cada Could.
+- [ ] Enlazar cada ficha con issue, PR y evidencia real. Registrar pendientes con fecha y responsable.
+- [ ] Adjuntar la demostración de S8, horas, revisión y regresiones.
+- [ ] Entregar candidata, lista de incidencias, copia restaurable y evidencia por requisito.
 
 #### 8. Aportación individual
 
-Completar con evidencia personal al cerrar S8. Las cifras reflejan solo la base.
-
-| Responsable | Tareas base         | Horas previstas | Horas reales | PR, prueba y decisión defendida |
-| ----------- | ------------------- | --------------- | ------------ | ------------------------------- |
-| Irene       | S8-01, S8-02, S8-03 | 11              | Pendiente    | Pendiente                       |
-| Daniel      | S8-04, S8-05, S8-06 | 12              | Pendiente    | Pendiente                       |
-| Pablo       | S8-07, S8-08, S8-09 | 12              | Pendiente    | Pendiente                       |
-| Alejandro   | S8-10, S8-11, S8-12 | 11              | Pendiente    | Pendiente                       |
+| Persona   | Fichas                                   | Horas previstas | Reales    | PR y decisión defendida |
+| --------- | ---------------------------------------- | --------------- | --------- | ----------------------- |
+| Irene     | S8-01, S8-02, S8-03, S8-13               | 19              | Pendiente | Pendiente               |
+| Daniel    | S8-04, S8-05, S8-06, S8-14, S8-19, S8-20 | 25              | Pendiente | Pendiente               |
+| Pablo     | S8-07, S8-08, S8-09, S8-15, S8-16        | 24              | Pendiente | Pendiente               |
+| Alejandro | S8-10, S8-11, S8-12, S8-17, S8-18        | 23              | Pendiente | Pendiente               |
 
 <a id="s9"></a>
 
@@ -1087,15 +1398,15 @@ Completar con evidencia personal al cerrar S8. Las cifras reflejan solo la base.
 
 #### 1. Identificación y estado de partida
 
-**Ventana propuesta:** 5–11 feb 2027 · **Base:** 22 h · **Ampliación:** 0 h. Estado de planificación pendiente de ratificación.
+**Ventana propuesta:** 5–11 feb 2027 · **Esfuerzo:** 22 h · **Subtareas:** 12. Fechas y disponibilidad por ratificar.
 
 #### 2. Objetivo y alcance vigentes
 
-Entregar la versión comprobada, recuperar la demo en limpio y defender resultados y límites. **Demostración de salida.** Otra persona reproduce la demo desde el manual. Verificar el SHA desplegado, el aislamiento de hogares, la restauración, el informe de horas y las limitaciones sin recurrir al entorno de desarrollo.
+Recuperar en limpio, publicar, validar los tres perfiles y defender el resultado. **Demostración de salida.** Otra persona reproduce la demo desde el manual. Verificar el SHA desplegado, el aislamiento de hogares, la restauración, el informe de horas y las limitaciones sin recurrir al entorno de desarrollo.
 
 #### 3. Revisión desde la última reunión
 
-Identificar SHA, defectos, mediciones y módulos realmente admitidos en S8. Adjuntar enlaces y horas reales en la reunión.
+Revisar el SHA de la candidata, la medición, las incidencias y el acta de S8. Adjuntar evidencias y horas cuando existan.
 
 #### 4. Incidencias, riesgos y decisiones
 
@@ -1103,25 +1414,17 @@ Si el hosting deja de responder, usar la alternativa local para la exposición y
 
 #### 5. Retrospectiva breve
 
-¿Qué puede reproducir otra persona y qué promesas deben retirarse de la memoria? Registrar una acción concreta con responsable y fecha al cierre.
+¿Qué puede reproducir otra persona y qué promesas deben retirarse de la memoria? Registrar acción, responsable y fecha al cierre.
 
 #### 6. Plan del ciclo por integrante
 
 **Orden de integración.** Probar restauración y compilación antes de publicar. Desplegar la versión aprobada, verificarla y ensayar. Cada cambio posterior exige repetir las pruebas afectadas y anotar el nuevo SHA.
 
-##### Irene · BE · 6 h base · revisión de Alejandro
+##### Irene · BE · 6 h
 
-**S9-01 · Despliegue de la candidata** — RF-01, RF-09 · Base · 2 h  
-_Entrada para empezar._ SHA aprobado de S8.
-
-1. Revisar variables privadas y origen.
-2. Publicar según permiso del equipo y comprobar salud, acceso y lectura familiar.
-3. Registrar SHA y hora de despliegue.
-
-**Aceptación.** Versión identificable y comprobación HTTPS sin secretos.
-
-**S9-02 · Reversión y operación** — RF-01, RF-05 · Base · 2 h  
-_Entrada para empezar._ Versión anterior y copia verificada.
+**S9-02 · Reversión y operación** — RF-01, RF-05 · 2 h · Revisa Alejandro  
+_Entrada para empezar._ Versión anterior y copia verificada.  
+_Verificar al integrar._ S9-07.
 
 1. Ensayar reversión en ensayo.
 2. Verificar compatibilidad de datos y sesiones.
@@ -1129,8 +1432,19 @@ _Entrada para empezar._ Versión anterior y copia verificada.
 
 **Aceptación.** Otro integrante puede recuperar la demo con el manual.
 
-**S9-03 · Reserva final del servidor** — RF-01, RF-09 · Base · 2 h  
-_Entrada para empezar._ Parte de incidencias.
+**S9-01 · Despliegue de la candidata** — RF-01, RF-09 · 2 h · Revisa Alejandro  
+_Entrada para empezar._ SHA aprobado de S8.  
+_Verificar al integrar._ S9-04, S9-07, S8-20, S8-03, S8-06, S8-09, S8-12.
+
+1. Revisar variables privadas y origen.
+2. Publicar según permiso del equipo y comprobar salud, acceso y lectura familiar.
+3. Registrar SHA y hora de despliegue.
+
+**Aceptación.** Versión identificable y comprobación HTTPS sin secretos.
+
+**S9-03 · Reserva final del servidor** — RF-01, RF-09 · 2 h · Revisa Alejandro  
+_Entrada para empezar._ Parte de incidencias.  
+_Verificar al integrar._ S9-01.
 
 1. Reproducir bloqueantes y corregir solo con regresión.
 2. Volver a validar la candidata si cambia el SHA.
@@ -1138,10 +1452,11 @@ _Entrada para empezar._ Parte de incidencias.
 
 **Aceptación.** Misma versión en acta y servidor o entrega detenida.
 
-##### Daniel · FE · 5 h base · revisión de Irene
+##### Daniel · FE · 5 h
 
-**S9-04 · Cliente definitivo** — RF-01, RF-09 · Base · 2 h  
-_Entrada para empezar._ URL y configuración de ensayo.
+**S9-04 · Cliente definitivo** — RF-01, RF-09 · 2 h · Revisa Irene  
+_Entrada para empezar._ URL y configuración de ensayo.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Construir cliente desde instalación limpia.
 2. Probar enlaces directos, recarga y salida por perfil.
@@ -1149,8 +1464,9 @@ _Entrada para empezar._ URL y configuración de ensayo.
 
 **Aceptación.** Tres inicios funcionales desde navegador limpio.
 
-**S9-05 · Manual y demostración** — RF-02, RF-07, RF-09 · Base · 2 h  
-_Entrada para empezar._ Datos ficticios de defensa.
+**S9-05 · Manual y demostración** — RF-02, RF-07, RF-09 · 2 h · Revisa Irene  
+_Entrada para empezar._ Datos ficticios de defensa.  
+_Verificar al integrar._ S9-04.
 
 1. Preparar capturas y pasos de cada perfil.
 2. Ensayar recorrido normal y alternativa local.
@@ -1158,8 +1474,9 @@ _Entrada para empezar._ Datos ficticios de defensa.
 
 **Aceptación.** Manual permite repetir la demo sin abrir DevTools.
 
-**S9-06 · Reserva de interfaz** — RF-01, RF-09 · Base · 1 h  
-_Entrada para empezar._ Versión publicada.
+**S9-06 · Reserva de interfaz** — RF-01, RF-09 · 1 h · Revisa Irene  
+_Entrada para empezar._ Versión publicada.  
+_Verificar al integrar._ S9-04.
 
 1. Corregir únicamente barreras de acceso verificadas o repetir recorrido móvil.
 2. Comprobar build final.
@@ -1167,10 +1484,11 @@ _Entrada para empezar._ Versión publicada.
 
 **Aceptación.** Sin regresión visual crítica y con versión anotada.
 
-##### Pablo · BD · 5 h base · revisión de Daniel
+##### Pablo · BD · 5 h
 
-**S9-07 · Datos definitivos de demostración** — RF-06, RF-09 · Base · 2 h  
-_Entrada para empezar._ Script idempotente S8.
+**S9-07 · Datos definitivos de demostración** — RF-06, RF-09 · 2 h · Revisa Daniel  
+_Entrada para empezar._ Script idempotente S8.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Comprobar destino aislado e índices.
 2. Preparar dos empresas, vínculos y semana de demostración.
@@ -1178,8 +1496,9 @@ _Entrada para empezar._ Script idempotente S8.
 
 **Aceptación.** Datos ficticios reproducibles y bases de pruebas separadas.
 
-**S9-08 · Entrega documental y privacidad** — RF-01, RF-09 · Base · 2 h  
-_Entrada para empezar._ Mapa de colecciones y matriz de acceso.
+**S9-08 · Entrega documental y privacidad** — RF-01, RF-09 · 2 h · Revisa Daniel  
+_Entrada para empezar._ Mapa de colecciones y matriz de acceso.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Actualizar diccionario y flujos de datos.
 2. Revisar finalidad, minimización, conservación, accesibilidad y licencias con la rúbrica.
@@ -1187,8 +1506,9 @@ _Entrada para empezar._ Mapa de colecciones y matriz de acceso.
 
 **Aceptación.** Documentación acorde con datos reales de la demo y limitaciones declaradas.
 
-**S9-09 · Reserva de recuperación** — RF-05, RF-09 · Base · 1 h  
-_Entrada para empezar._ Copia y registro de incidencias.
+**S9-09 · Reserva de recuperación** — RF-05, RF-09 · 1 h · Revisa Daniel  
+_Entrada para empezar._ Copia y registro de incidencias.  
+_Verificar al integrar._ S9-07.
 
 1. Repetir restauración si hay cambios.
 2. Verificar resumen y reservas.
@@ -1196,19 +1516,11 @@ _Entrada para empezar._ Copia y registro de incidencias.
 
 **Aceptación.** Recuento final e instrucciones de limpieza.
 
-##### Alejandro · QA · 6 h base · revisión de Pablo
+##### Alejandro · QA · 6 h
 
-**S9-10 · Validación del despliegue** — RF-01, RF-05, RF-09 · Base · 2 h  
-_Entrada para empezar._ Candidata identificada.
-
-1. Repetir recorrido de tres perfiles en destino.
-2. Probar cuenta ajena y fallo de vínculo.
-3. Anotar versión, entorno y resultado de cada ampliación publicada.
-
-**Aceptación.** Acta reproducible sin fallos de autorización o pérdida de datos.
-
-**S9-11 · Cierre académico** — RF-01, RF-09 · Base · 2 h  
-_Entrada para empezar._ Issues, PR, Toggl y mediciones.
+**S9-11 · Cierre académico** — RF-01, RF-09 · 2 h · Revisa Pablo  
+_Entrada para empezar._ Issues, PR, Toggl y mediciones.  
+_Verificar al integrar._ Entorno y ejemplo de entrada.
 
 1. Conciliar horas previstas y reales por persona.
 2. Enlazar decisiones, incidencias y retrospectivas.
@@ -1216,103 +1528,93 @@ _Entrada para empezar._ Issues, PR, Toggl y mediciones.
 
 **Aceptación.** Tablero coherente y memoria con evidencias trazables.
 
-**S9-12 · Reserva y decisión de entrega** — RF-01, RF-09 · Base · 2 h  
-_Entrada para empezar._ Acta y candidatas corregidas.
+**S9-10 · Validación del despliegue** — RF-01, RF-05, RF-09 · 2 h · Revisa Pablo  
+_Entrada para empezar._ Candidata identificada.  
+_Verificar al integrar._ S9-01, S9-04, S9-07.
+
+1. Repetir recorrido de tres perfiles en destino.
+2. Probar cuenta ajena y fallo de vínculo.
+3. Anotar versión, entorno y resultado para cada RF y tarea operativa.
+
+**Aceptación.** Acta reproducible sin fallos de autorización o pérdida de datos.
+
+**S9-12 · Reserva y decisión de entrega** — RF-01, RF-09 · 2 h · Revisa Pablo  
+_Entrada para empezar._ Acta y candidatas corregidas.  
+_Verificar al integrar._ S9-03, S9-06, S9-09, S9-10, S9-11.
 
 1. Repetir pruebas afectadas por cualquier parche.
 2. Registrar visto bueno de otra persona y riesgos abiertos.
 3. Proponer etiqueta de versión si se cumplen los criterios.
 
-**Aceptación.** Decisión motivada de entregar o bloquear sin cerrar requisitos pendientes.
+**Aceptación.** Versión verificada con acta de entrega o bloqueo explícito. Ningún requisito se cierra sin su prueba.
 
 #### 7. Acuerdos y actualización del tablero
 
-- [ ] Enlazar cada tarea seleccionada con la issue y la PR reales. Marcar los extras aceptados y aplazados.
-- [ ] Adjuntar la demostración de S9, horas, revisión cruzada y fallos pendientes.
+- [ ] Enlazar cada ficha con issue, PR y evidencia real. Registrar pendientes con fecha y responsable.
+- [ ] Adjuntar la demostración de S9, horas, revisión y regresiones.
 - [ ] Archivar evidencias y backlog residual. No programar implícitamente un décimo sprint.
 
 #### 8. Aportación individual
 
-Completar con evidencia personal al cerrar S9. Las cifras reflejan solo la base.
-
-| Responsable | Tareas base         | Horas previstas | Horas reales | PR, prueba y decisión defendida |
-| ----------- | ------------------- | --------------- | ------------ | ------------------------------- |
-| Irene       | S9-01, S9-02, S9-03 | 6               | Pendiente    | Pendiente                       |
-| Daniel      | S9-04, S9-05, S9-06 | 5               | Pendiente    | Pendiente                       |
-| Pablo       | S9-07, S9-08, S9-09 | 5               | Pendiente    | Pendiente                       |
-| Alejandro   | S9-10, S9-11, S9-12 | 6               | Pendiente    | Pendiente                       |
+| Persona   | Fichas              | Horas previstas | Reales    | PR y decisión defendida |
+| --------- | ------------------- | --------------- | --------- | ----------------------- |
+| Irene     | S9-01, S9-02, S9-03 | 6               | Pendiente | Pendiente               |
+| Daniel    | S9-04, S9-05, S9-06 | 5               | Pendiente | Pendiente               |
+| Pablo     | S9-07, S9-08, S9-09 | 5               | Pendiente | Pendiente               |
+| Alejandro | S9-10, S9-11, S9-12 | 6               | Pendiente | Pendiente               |
 
 ## 6. Cobertura MoSCoW
 
-La columna de referencia identifica dónde se acepta el requisito o qué se deja fuera. Las descripciones se conservan de la propuesta del equipo. Las pruebas transversales pueden cubrir varios requisitos a la vez.
+Las categorías describen la propuesta inicial. Todas las filas RF-01–17 tienen trabajo asignado y son exigibles en la entrega. Los enlaces de la última columna son códigos de ficha de esta revisión.
 
-| ID    | Prioridad original | Acción requerida                                                                                                                                             | Referencia                                  |
-| ----- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| RF-01 | **Must**           | Autenticar a cada usuario y mostrar las opciones permitidas según su rol.                                                                                    | S4 · S4-04–09 y regresión S8                |
-| RF-02 | **Must**           | Consultar los turnos programados en una vista de cuadrantes.                                                                                                 | S4 · S4-04, 06–09 y #181                    |
-| RF-03 | **Must**           | Filtrar los turnos para identificar los servicios afectados por una baja.                                                                                    | S4 · S4-01–03, 06, 08–12                    |
-| RF-04 | **Must**           | Mostrar candidatos a sustitución y descartar a quienes no estén disponibles o tengan un conflicto horario.                                                   | S5 · S5-01, 04, 07, 10                      |
-| RF-05 | **Must**           | Asignar un candidato a la visita afectada y permitir que ese trabajador acepte la sustitución desde su interfaz.                                             | S5 propuesta y S6-01, 04, 07, 10 aceptación |
-| RF-06 | **Should**         | Crear y modificar manualmente los datos básicos de un turno desde la interfaz de coordinación.                                                               | S6 · T1 después de validar el MVP           |
-| RF-07 | **Should**         | Registrar la entrada y salida del trabajador en un servicio asignado.                                                                                        | S7 · S7-10–12                               |
-| RF-08 | **Should**         | Marcar como completadas las tareas previstas para una visita y guardar el resultado.                                                                         | S7 · S7-07–09                               |
-| RF-09 | **Should**         | Mostrar al familiar autorizado un resumen de las tareas registradas en el servicio.                                                                          | S7 · S7-01–06 y 12                          |
-| RF-10 | **Could**          | Enviar notificaciones push de cambios relevantes, si se confirma su viabilidad técnica en los dispositivos objetivo.                                         | S8-16, S8-17, S8-18                         |
-| RF-11 | **Could**          | Generar un resumen contextual de la visita anterior con tareas pendientes, incidencias abiertas y rutinas relevantes para el siguiente profesional.          | S7-17, S7-18                                |
-| RF-12 | **Could**          | Señalar patrones repetidos mediante reglas configurables y mostrar los registros que justifican cada aviso.                                                  | S8-19, S8-20                                |
-| RF-13 | **Could**          | Comparar candidatos según criterios explicables de compatibilidad y, si resulta viable, calcular distancias o tiempos de desplazamiento con una API externa. | S7-19, S7-20, S7-21                         |
-| RF-14 | **Could**          | Registrar el grado de ayuda prestada en determinadas actividades cotidianas para reflejar la participación de la persona atendida.                           | S7-13, S7-14                                |
-| RF-15 | **Could**          | Incorporar herramientas complementarias de comunicación, como chat interno y solicitudes familiares, con seguimiento de su estado.                           | S8-13, S8-14, S8-15                         |
-| RF-16 | **Could**          | Añadir un botón SOS informativo que facilite avisar a coordinación y acceder a los teléfonos de emergencia, sin sustituir los servicios de emergencia.       | S7-15, S7-16                                |
-| RF-17 | **Could**          | Generar un informe mensual de horas registradas y sustituciones, con opción de exportación para revisión administrativa.                                     | S8-21, S8-22                                |
-| RF-18 | **Won't**          | Generar automáticamente cuadrantes mensuales mediante inteligencia artificial o un algoritmo complejo de planificación.                                      | Excluido de esta entrega                    |
-| RF-19 | **Won't**          | Gestionar pagos, cobros bancarios o facturación económica dentro de la aplicación.                                                                           | Excluido de esta entrega                    |
-| RF-20 | **Won't**          | Integrarse con historiales clínicos de la sanidad pública ni incorporar videollamadas.                                                                       | Excluido de esta entrega                    |
+| ID    | Prioridad original | Requisito de la propuesta                                                                                                                                    | Fichas                                                                                                                                                                                                                                |
+| ----- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RF-01 | **Must**           | Autenticar a cada usuario y mostrar las opciones permitidas según su rol.                                                                                    | S4-04, S4-05, S4-06, S4-07, S4-09, S4-13, S4-14, S4-15, S4-16, S4-17, S4-18, S4-19, S4-20, S5-03, S6-09, S7-19, S8-01, S8-03, S8-07, S8-08, S8-09, S8-10, S8-12, S8-20, S9-01, S9-02, S9-03, S9-04, S9-06, S9-08, S9-10, S9-11, S9-12 |
+| RF-02 | **Must**           | Consultar los turnos programados en una vista de cuadrantes.                                                                                                 | S4-04, S4-06, S4-07, S4-09, S4-18, S4-20, S4-21, S4-22, S8-10, S9-05                                                                                                                                                                  |
+| RF-03 | **Must**           | Filtrar los turnos para identificar los servicios afectados por una baja.                                                                                    | S4-01, S4-02, S4-03, S4-06, S4-08, S4-09, S4-10, S4-11, S4-12, S5-14, S5-15                                                                                                                                                           |
+| RF-04 | **Must**           | Mostrar candidatos a sustitución y descartar a quienes no estén disponibles o tengan un conflicto horario.                                                   | S4-14, S4-15, S5-01, S5-03, S5-04, S5-06, S5-07, S5-09, S5-10, S5-12, S5-13, S5-15                                                                                                                                                    |
+| RF-05 | **Must**           | Asignar un candidato a la visita afectada y permitir que ese trabajador acepte la sustitución desde su interfaz.                                             | S5-02, S5-03, S5-05, S5-06, S5-08, S5-09, S5-11, S5-12, S6-01, S6-04, S6-06, S6-07, S6-09, S6-10, S6-15, S6-16, S6-18, S8-01, S8-04, S8-08, S8-09, S8-11, S9-02, S9-09, S9-10                                                         |
+| RF-06 | **Should**         | Crear y modificar manualmente los datos básicos de un turno desde la interfaz de coordinación.                                                               | S4-21, S4-22, S6-02, S6-03, S6-05, S6-06, S6-08, S6-09, S6-11, S6-12, S6-13, S6-18, S8-04, S9-07                                                                                                                                      |
+| RF-07 | **Should**         | Registrar la entrada y salida del trabajador en un servicio asignado.                                                                                        | S6-12, S7-06, S7-10, S7-11, S7-12, S8-02, S8-05, S8-06, S8-08, S8-11, S8-19, S9-05                                                                                                                                                    |
+| RF-08 | **Should**         | Marcar como completadas las tareas previstas para una visita y guardar el resultado.                                                                         | S7-06, S7-07, S7-08, S7-09, S8-02, S8-05, S8-11                                                                                                                                                                                       |
+| RF-09 | **Should**         | Mostrar al familiar autorizado un resumen de las tareas registradas en el servicio.                                                                          | S7-01, S7-02, S7-03, S7-04, S7-05, S7-06, S7-09, S7-12, S7-19, S7-20, S7-21, S8-02, S8-03, S8-05, S8-06, S8-07, S8-09, S8-10, S8-12, S8-20, S9-01, S9-03, S9-04, S9-05, S9-06, S9-07, S9-08, S9-09, S9-10, S9-11, S9-12               |
+| RF-10 | **Could**          | Enviar notificaciones push de cambios relevantes, si se confirma su viabilidad técnica en los dispositivos objetivo.                                         | S4-17, S4-23, S5-18, S6-14, S6-17, S6-21, S7-21, S8-20                                                                                                                                                                                |
+| RF-11 | **Could**          | Generar un resumen contextual de la visita anterior con tareas pendientes, incidencias abiertas y rutinas relevantes para el siguiente profesional.          | S7-17, S7-18                                                                                                                                                                                                                          |
+| RF-12 | **Could**          | Señalar patrones repetidos mediante reglas configurables y mostrar los registros que justifican cada aviso.                                                  | S8-15, S8-16                                                                                                                                                                                                                          |
+| RF-13 | **Could**          | Comparar candidatos según criterios explicables de compatibilidad y, si resulta viable, calcular distancias o tiempos de desplazamiento con una API externa. | S5-16, S5-17, S6-19                                                                                                                                                                                                                   |
+| RF-14 | **Could**          | Registrar el grado de ayuda prestada en determinadas actividades cotidianas para reflejar la participación de la persona atendida.                           | S7-13, S7-14                                                                                                                                                                                                                          |
+| RF-15 | **Could**          | Incorporar herramientas complementarias de comunicación, como chat interno y solicitudes familiares, con seguimiento de su estado.                           | S6-20, S8-13, S8-14                                                                                                                                                                                                                   |
+| RF-16 | **Could**          | Añadir un botón SOS informativo que facilite avisar a coordinación y acceder a los teléfonos de emergencia, sin sustituir los servicios de emergencia.       | S7-15, S7-16                                                                                                                                                                                                                          |
+| RF-17 | **Could**          | Generar un informe mensual de horas registradas y sustituciones, con opción de exportación para revisión administrativa.                                     | S8-17, S8-18, S8-19                                                                                                                                                                                                                   |
+| RF-18 | **Won't**          | Generar automáticamente cuadrantes mensuales mediante inteligencia artificial o un algoritmo complejo de planificación.                                      | Excluido de esta versión                                                                                                                                                                                                              |
+| RF-19 | **Won't**          | Gestionar pagos, cobros bancarios o facturación económica dentro de la aplicación.                                                                           | Excluido de esta versión                                                                                                                                                                                                              |
+| RF-20 | **Won't**          | Integrarse con historiales clínicos de la sanidad pública ni incorporar videollamadas.                                                                       | Excluido de esta versión                                                                                                                                                                                                              |
 
-### 6.1. Orden recomendado de activación
+### 6.1. Demostración por perfil
 
-Confirmar las horas del paquete completo antes de iniciarlo. La prioridad de valor y el orden en que se pueden empezar las pruebas independientes son distintos.
+| Perfil       | Recorrido obligatorio                                                                                                                                                                                                          | Aceptación independiente    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| Coordinación | Entrar, dar de alta a trabajador y persona, fijar disponibilidad, crear turno, registrar baja, comparar, proponer, resolver incidencias y solicitudes, gestionar vínculos y exportar horas.                                    | S8-01, S8-07, S8-20 y S9-10 |
+| Trabajador   | Activar cuenta, cambiar contraseña, consultar Hoy, comunicar ausencia, aceptar o rechazar, abrir domicilio autorizado, revisar continuidad, fichar, completar checklist, registrar apoyo, avisar, conversar y consultar horas. | S7-06, S8-02, S8-19 y S8-20 |
+| Familiar     | Activar cuenta, elegir persona, consultar próxima visita, filtrar histórico, leer tareas autorizadas, recibir cambios y seguir la respuesta a su solicitud.                                                                    | S7-12, S8-02, S8-14 y S8-20 |
 
-| Orden | Requisito                  | Responsable | Horas extra | Acumuladas | Condición real para cerrar                                    |
-| ----- | -------------------------- | ----------- | ----------- | ---------- | ------------------------------------------------------------- |
-| 1     | RF-11 · Continuidad        | Pablo       | 12          | 12         | Dos visitas sucesivas, tareas e incidencias reales            |
-| 2     | RF-14 · Autonomía          | Irene       | 8           | 20         | Tarea guardada y grado visible tras recarga                   |
-| 3     | RF-12 · Patrones           | Pablo       | 12          | 32         | Historial de tareas, umbral y registros explicables           |
-| 4     | RF-17 · Horas y CSV        | Alejandro   | 12          | 44         | Fichajes reales comparables con un cálculo manual             |
-| 5     | RF-13 · Compatibilidad     | Alejandro   | 12          | 56         | Candidatos de S5 con exclusiones verificadas                  |
-| 6     | RF-16 · SOS informativo    | Daniel      | 8           | 64         | Recepción interna y acceso al marcador sin llamada automática |
-| 7     | RF-15 · Solicitudes y chat | Irene       | 20          | 84         | Vínculo vigente y trabajadores autorizados                    |
-| 8     | RF-10 · Push               | Daniel      | 16          | 100        | HTTPS, permiso, dispositivos y recepción real                 |
-| 9     | RF-13 · Proveedor opcional | Alejandro   | 6           | 106        | Proveedor, cuota y alternativa comprobados                    |
+### 6.2. Acceso mínimo por perfil
 
-### 6.2. Calendario nivelado si se aprueban las 100 h
-
-**Este es el reparto recomendado para intentar RF-01–17.** Las fichas de §5 se agrupan por sprint de aceptación. Esta tabla reparte la ejecución anticipada de esas mismas horas. Sustituye la concentración de extras de §3.1 y no se suma a ella. Los valores entre paréntesis indican horas totales de esa persona, base incluida.
-
-| Integrante | S6 tras validar el MVP                                    | S7                                                    | S8 hasta mitad de ciclo                           | Total de extras |
-| ---------- | --------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------- | --------------: |
-| Irene      | RF-14 controles y persistencia con V2 de prueba, 8 h (20) | RF-15 solicitudes y primera parte del hilo, 12 h (27) | RF-15 hilo, integración y permisos, 8 h (19)      |              28 |
-| Daniel     | RF-10 viabilidad y comienzo de suscripciones, 8 h (20)    | RF-16 completo y RF-10 envío, 12 h (27)               | RF-10 recepción y retirada, 4 h (16)              |              24 |
-| Pablo      | RF-11 consulta y prototipo del relevo, 8 h (20)           | RF-11 integración y RF-12 reglas, 10 h (25)           | RF-12 panel y pruebas, 6 h (18)                   |              24 |
-| Alejandro  | RF-13 cálculo y comparador, 8 h (21)                      | RF-13 integración y RF-17 agregación, 10 h (24)       | RF-17 vista, exportación y comprobación, 6 h (17) |              24 |
-| **Equipo** | **32 extra · 81 h**                                       | **44 extra · 103 h**                                  | **24 extra · 70 h**                               |         **100** |
-
-Para RF-14 reservar dentro de S7-07 y S7-09 la comprobación conjunta del control con el checklist real. Las 8 h adelantadas de Irene dejan su aceptación pendiente. Si se habilitan mapas, añadir 6 h en S7 a Alejandro (30 h personales y 109 h de equipo). S4, S5 y S9 mantienen 30, 46 y 22 h. Un retraso de la puerta del MVP reduce la capacidad de anticipación. No desplazar horas de ampliación al sprint de defensa.
+| Dato o acción                        | Coordinación             | Trabajador                        | Familiar                                |
+| ------------------------------------ | ------------------------ | --------------------------------- | --------------------------------------- |
+| Administración de cuentas y vínculos | Su empresa               | Perfil propio                     | Perfil propio                           |
+| Agenda y disponibilidad              | Su empresa               | Propias                           | Solo próximas visitas autorizadas       |
+| Domicilio                            | Persona de su empresa    | Solo detalle operativo autorizado | No se incluye                           |
+| Fichajes e informes                  | Empresa y CSV            | Sus horas                         | Sin acceso                              |
+| Tareas y estado                      | Empresa                  | Visita asignada                   | Resultado compartible de visita cerrada |
+| Incidencias, rutinas y apoyo         | Ámbito operativo         | Si está autorizado para la visita | Sin acceso a información interna        |
+| Mensajes                             | Participación autorizada | Conversación operativa propia     | Solicitudes propias                     |
 
 ## 7. Contratos y dependencias
 
-**Puntos de encuentro del equipo.** Las flechas indican el orden de comprobación sobre la misma versión. Cada rama se puede iniciar con las entradas de su ficha.
+**Equipo inicial de la demo.** La empresa y su primera cuenta de coordinación se provisionan en la instalación. Una invitación activa la cuenta y el vínculo autoriza las lecturas familiares. Son permisos independientes. El directorio no permite crear coordinadores adicionales por manipulación del formulario. Todas las pruebas emplean datos ficticios.
 
-| Sprint | Primer trabajo de Irene / Daniel / Pablo / Alejandro | Comprobación conjunta                                                                       |
-| ------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| S4     | 01 / 04 / 07 / 10                                    | Datos 02 y API 12 → montaje 09 → aceptación 06                                              |
-| S5     | 01 / 04 / 07 / 10                                    | Reserva 05 y API 09 → pantalla 12 → carreras 02 y recorrido 03                              |
-| S6     | 01 / 04 / 07 / 10                                    | Aceptación BD 10 → API 04 → bandeja 01 → prueba 07. Solo entonces activar T1.               |
-| S7     | 01 / 04 / 07 / 10                                    | Probar V2 y F1 por separado → unir API 05, checklist 09 y agenda 11 → contrapruebas 06 y 12 |
-| S8     | 01 / 04 / 07 / 10                                    | Mediciones y regresión → corregir → repetir sobre SHA candidato                             |
-| S9     | 02 / 04 / 07 / 11                                    | Verificar copia y build → publicar 01 → prueba 10 → decisión 12                             |
-
-En S6-06 comprobar la aceptación inmediatamente tras S6-04 y completar la parte de edición después de S6-05. Las conexiones que indica el CSV son de cierre, no un requisito para empezar una prueba. En S9-04 se comprueba la compilación en ensayo antes de publicar y se repite contra la URL final.
+**Ciclo de excepción.** Una propuesta pendiente puede aceptarse, rechazarse por el destinatario, cancelarse por coordinación, expirar o invalidarse por incompatibilidad. Registrar cada cambio con actor y fecha. Solo aceptar convierte la reserva en asignación. Los otros cuatro resultados liberan la reserva y permiten otra propuesta mientras la visita siga afectada y abierta. Cancelar el servicio impide reproponer. Verificar los dos órdenes de las transiciones incompatibles.
 
 ### 7.1. Ejemplos compartidos que permiten comenzar en paralelo
 
@@ -1332,7 +1634,7 @@ Son acuerdos propuestos para las nuevas funciones. En el arranque comparar con l
 | Área                 | Acuerdo mínimo propuesto                                                                                                                                       | Cómo terminar el trabajo local sin esperar                                                                      |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Acceso y consulta    | Reutilizar la sesión única de RF-01, el cliente compartido, GET /api/visits, periodo UTC y caregiver.id de RF-02. Mantener lista vacía, errores y cancelación. | Componente con cliente inyectado y misma firma. Verificar luego en la entrada normal.                           |
-| Baja y afectados     | Alta con cuidador, inicio y fin. Listado con filtro opcional solo si el contrato lo admite. El servidor obtiene empresa del usuario.                           | BD prueba B1 con MongoDB, BE con repositorio inyectado, FE con respuesta de B1 y QA con cálculo independiente.  |
+| Baja y afectados     | Alta con cuidador, inicio y fin. Listado con filtro de afectados acordado en S4-10. El servidor obtiene empresa del usuario.                                   | BD prueba B1 con MongoDB, BE con repositorio inyectado, FE con respuesta de B1 y QA con cálculo independiente.  |
 | Candidatos y reserva | Consulta por visita. Proponer con candidato y versión. Respuesta con ID de propuesta, estado y versión. Una persona destinataria por propuesta.                | El listado y la confirmación consumen ejemplos distintos. La carrera se verifica después con escrituras reales. |
 | Trabajador           | Listar propuestas propias, aceptar y leer agenda propia. Una aceptación no cambia la identidad de la visita.                                                   | Trabajar con P1 precargada. No depender de repetir manualmente la propuesta para cada prueba.                   |
 | Agenda               | Crear y editar con persona, cuidador, intervalo, versión y catálogo mínimo de tareas. Una fecha límite exclusiva evita duplicar medianoches.                   | Usar T1 y selectores con datos del mismo ámbito. Verificar después los dos lados de una edición.                |
@@ -1354,32 +1656,32 @@ Son acuerdos propuestos para las nuevas funciones. En el arranque comparar con l
 
 Cada prueba se ejecuta en la versión identificada de develop y se repite sobre la candidata desplegada cuando afecte a navegador, sesión o permisos. Guardar resultado esperado, observado, persona, fecha, entorno, SHA y evidencia. Una ejecución con datos simulados no sustituye la correspondiente prueba de integración.
 
-| Paso | Operación                                                                | Resultado que se debe observar                                                                     | Responsable de verificar |
-| ---- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------ |
-| 1    | Entrar como coordinación desde URL inicial y recargar                    | Abre la semana correcta sin repetir login. Ninguna visita de empresa B.                            | Daniel S4                |
-| 2    | Registrar B1 y activar filtro                                            | V1 figura una sola vez. Cambiar semana no deja resultados antiguos.                                | Daniel S4                |
-| 3    | Comparar elegibles y proponer                                            | Solo A válido en C1. Al competir por la reserva queda una única propuesta.                         | Irene S5                 |
-| 4    | Acceder como otro trabajador y luego como el destinatario                | El primero no accede por ID. El segundo acepta y coordinación ve el nuevo titular tras recargar.   | Pablo S6                 |
-| 5    | Crear y editar T1 y repetir el recorrido sobre el turno creado           | Horario, versión y tareas persisten. No se asigna a un trabajador ocupado.                         | Pablo S6                 |
-| 6    | Entrar como sustituto, iniciar y actualizar checklist                    | Solo el titular puede fichar. Una segunda entrada no crea otro registro.                           | Daniel S7                |
-| 7    | Probar cierre incompleto, revisar tareas y terminar                      | Se conserva el resultado real y la hora del servidor. Una segunda salida no duplica el tiempo.     | Daniel S7                |
-| 8    | Consultar desde coordinación y familiar vinculado                        | Coordinación ve el parte. Familia solo recibe la proyección aprobada de la visita cerrada.         | Alejandro S7             |
-| 9    | Alternar familia, empresa, usuario y vínculo revocado                    | Sin acceso por URL manipulada, respuesta antigua, caché de la cuenta anterior ni consulta directa. | Alejandro S7 e Irene S8  |
-| 10   | Interrumpir API y recuperar, renovar sesión, hacer logout y volver atrás | No se confunde fallo de infraestructura con sesión caducada. No se reutiliza el acceso revocado.   | Pablo S8                 |
-| 11   | Activar cada ampliación seleccionada por separado y en conjunto          | Se cumple su evidencia de §5, no amplía permisos y su indisponibilidad no bloquea la base.         | Revisor de la ficha      |
-| 12   | Recuperar en limpio y repetir en la versión entregada                    | El recorrido funciona con el manual y las mismas condiciones que constan en la memoria.            | Alejandro S9             |
+| Paso | Operación                                                                | Resultado que se debe observar                                                                           | Responsable de verificar |
+| ---- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1    | Entrar como coordinación desde URL inicial y recargar                    | Abre la semana correcta sin repetir login. Ninguna visita de empresa B.                                  | Daniel S4                |
+| 2    | Registrar B1 y activar filtro                                            | V1 figura una sola vez. Cambiar semana no deja resultados antiguos.                                      | Daniel S4                |
+| 3    | Comparar elegibles y proponer                                            | Solo A válido en C1. Al competir por la reserva queda una única propuesta.                               | Irene S5                 |
+| 4    | Acceder como otro trabajador y luego como el destinatario                | El primero no accede por ID. El segundo acepta y coordinación ve el nuevo titular tras recargar.         | Pablo S6                 |
+| 5    | Crear y editar T1 y repetir el recorrido sobre el turno creado           | Horario, versión y tareas persisten. No se asigna a un trabajador ocupado.                               | Pablo S6                 |
+| 6    | Entrar como sustituto, iniciar y actualizar checklist                    | Solo el titular puede fichar. Una segunda entrada no crea otro registro.                                 | Daniel S7                |
+| 7    | Probar cierre incompleto, revisar tareas y terminar                      | Se conserva el resultado real y la hora del servidor. Una segunda salida no duplica el tiempo.           | Daniel S7                |
+| 8    | Consultar desde coordinación y familiar vinculado                        | Coordinación ve el parte. Familia solo recibe la proyección aprobada de la visita cerrada.               | Alejandro S7             |
+| 9    | Alternar familia, empresa, usuario y vínculo revocado                    | Sin acceso por URL manipulada, respuesta antigua, caché de la cuenta anterior ni consulta directa.       | Alejandro S7 e Irene S8  |
+| 10   | Interrumpir API y recuperar, renovar sesión, hacer logout y volver atrás | No se confunde fallo de infraestructura con sesión caducada. No se reutiliza el acceso revocado.         | Pablo S8                 |
+| 11   | Probar todos los módulos por separado y en conjunto                      | Se cumple su evidencia de §5, respeta permisos y mantiene el recorrido principal al fallar un proveedor. | Revisor de cada ficha    |
+| 12   | Recuperar en limpio y repetir en la versión entregada                    | El recorrido funciona con el manual y las mismas condiciones que constan en la memoria.                  | Alejandro S9             |
 
 ### 8.2. Protocolo de medición
 
 Mantener [#108](https://github.com/ifonlob/Cuidalia/issues/108) y el objetivo OE-01. Ratificar el inicio exacto del cronómetro antes de medir. Usar login listo como referencia documental para coordinación y la confirmación de asignación como final. Registrar por separado la aceptación del trabajador desde el inicio acordado hasta la confirmación. Contar también acciones principales, distinguiéndolas de clics físicos. Guardar intentos fallidos y observaciones de personas ajenas al diseño cuando sea posible.
 
-| Indicador                   | Criterio de aceptación                                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Coordinación                | En los mismos 4 de 5 escenarios o más, máximo 3 minutos y 7 clics.                                                                                           |
-| Acciones principales        | Máximo 6 según #108. Documentar la definición y medir aparte.                                                                                                |
-| Trabajador                  | Menos de 60 segundos en al menos 4 de 5 intentos.                                                                                                            |
-| Familia, comprobación nueva | Localiza la última visita y distingue tarea realizada de pendiente sin ver información privada. Registrar dudas y ayudas sin inventar una métrica histórica. |
-| Pantallas                   | Revisar escritorio 1440×900, tablet 768×1024 y móvil 390×844, foco, teclado, lectura, estados y desplazamiento contenido.                                    |
+| Indicador            | Criterio de aceptación                                                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Coordinación         | En los mismos 4 de 5 escenarios o más, máximo 3 minutos y 7 clics.                                                                                           |
+| Acciones principales | Máximo 6 según #108. Documentar la definición y medir aparte.                                                                                                |
+| Trabajador           | Menos de 60 segundos en al menos 4 de 5 intentos.                                                                                                            |
+| Familia              | Localiza la última visita y distingue tarea realizada de pendiente sin ver información privada. Registrar dudas y ayudas sin inventar una métrica histórica. |
+| Pantallas            | Revisar escritorio 1440×900, tablet 768×1024 y móvil 390×844, foco, teclado, lectura, estados y desplazamiento contenido.                                    |
 
 Preparar cinco casos con solución válida. Medir aparte los negativos, como ausencia total de candidatos, para no penalizar un rechazo correcto.
 
@@ -1391,19 +1693,32 @@ Preparar cinco casos con solución válida. Medir aparte los negativos, como aus
 | Cambio de semana              | —                   | —     | —        | —                   | —                         |
 | Candidato con turno adyacente | —                   | —     | —        | —                   | —                         |
 
+### 8.3. Guion de aceptación final desde una empresa vacía
+
+Marcar cada línea sobre el mismo SHA. Ejecutar en sesiones independientes para evitar compartir cookies. Documentar resultado y quién observó cada paso.
+
+- [ ] **S4 · Identidades.** Crear y activar dos trabajadores. Modificar un perfil, cambiar contraseña y verificar invalidación. Dar de alta una persona atendida. Intentar desactivar un trabajador con agenda vigente y resolver el impedimento.
+- [ ] **S5 · Capacidad.** Declarar disponibilidad y registrar una ausencia desde el trabajador. Confirmarla una vez y rectificarla. Crear un servicio manual desde coordinación con las funciones de S6, comprobar el filtro y calcular elegibilidad.
+- [ ] **S6 · Alternativas.** Proponer, rechazar y volver a proponer. Con casos separados cancelar, invalidar por baja y vencer. Comprobar liberación en cada uno. Aceptar con la segunda cuenta y verificar agenda, notificación, chat, enlace al mapa y caducidad de acceso del titular anterior.
+- [ ] **S7 · Servicio.** Invitar un familiar, vincular dos personas, mostrar próxima visita y reprogramarla. Registrar entrada, actividad con grado de ayuda, tarea pendiente, incidencia, aviso SOS de prueba y salida. Comprobar relevo en la siguiente visita.
+- [ ] **S7 · Privacidad.** Revisar avisos y resumen compartido, filtrar histórico, alternar personas, entrar con otra familia y revocar uno de los vínculos. Verificar denegación de lectura y ausencia de mensajes o datos internos.
+- [ ] **S8 · Seguimiento.** Resolver una solicitud y leer la respuesta desde la familia. Generar el patrón con visitas distintas, revisar registros de origen y comparar CSV y horas personales, incluidos cambios de mes.
+- [ ] **S8 · Dispositivos.** Probar push real con permiso y tras retirarlo, instalación PWA, acceso sin conexión, restauración de red, ausencia de datos privados en caché, escritorio, tablet y móvil. Registrar proveedor de mapas, alternativa y comportamiento con movimiento reducido.
+- [ ] **S9 · Entrega.** Repetir el recorrido en destino y probar restauración en limpio. Guardar evidencia por requisito y distinguir prueba local, ensayo y despliegue. Una simulación de push o mapa no acredita la integración real.
+
 ## 9. Gestión del sprint
 
 ### Antes del inicio — Sprint Planning
 
 1. Confirmar calendario y horas individuales. Revisar la entrega anterior y cerrar o reasignar pendientes con evidencia.
 2. Leer el contrato mínimo y ratificar los ejemplos de §7 antes de repartir el trabajo. Si existe un contrato publicado, enlazarlo evitando otra copia.
-3. Elegir las fichas que caben. Crear primero las cuatro tareas que pueden comenzar sin depender de una PR del mismo ciclo.
+3. Confirmar el reparto y registrar cualquier déficit antes de iniciar. Crear primero las cuatro tareas que pueden comenzar sin depender de una PR del mismo ciclo.
 
 ### Durante el sprint — Seguimiento
 
 - **Primer 20 % del tiempo disponible.** Cada persona debe poder ejecutar una prueba propia, incluso con una interfaz simulada. QA prepara los casos negativos antes de ver la implementación.
-- **Al 50 %.** Integrar una operación real pequeña por flujo. Probar desde el navegador en cuanto estén el montaje y la primera ruta. En S6 comprobar RF-05 antes de activar la segunda parte. En S8 cerrar la entrada de extras.
-- **Al 80 %.** Detener ampliaciones. Completar conexión, contrapruebas, revisión humana y documentación. En S8 preservar al menos las 14 h de reserva y en S9 las 6 h asignadas.
+- **Al 50 %.** Integrar una operación real pequeña por flujo. Probar desde el navegador en cuanto estén el montaje y la primera ruta. En S6 comprobar RF-05 antes de activar la segunda parte. En S8 finalizar la integración de módulos.
+- **Al 80 %.** Congelar cambios de alcance. Completar conexión, contrapruebas, revisión humana y documentación. En S8 preservar al menos las 14 h de reserva y en S9 las 6 h asignadas.
 - Si una tarea está bloqueada, dejar en el Project qué falta, quién lo puede resolver, prueba red y siguiente actividad independiente. Si tras una franja de trabajo no hay respuesta, usar el ejemplo común y pedir revisión al suplente. Nunca marcar como integrada una llamada que solo pasó con un doble.
 
 ### Al finalizar — Sprint Review y Retrospective
@@ -1418,7 +1733,7 @@ Demostrar el objetivo desde la aplicación, registrar incidencias y horas reales
 - [ ] Entrada de ejemplo y criterios de éxito, rechazo y permisos visibles.
 - [ ] Archivos compartidos y operación de integración identificados.
 - [ ] Entorno y datos de prueba disponibles o ejemplo independiente preparado.
-- [ ] Alcance adicional aprobado con capacidad real y puerta del MVP superada cuando proceda.
+- [ ] Capacidad individual confirmada y condiciones de integración identificadas.
 
 ### Definition of Done
 
@@ -1431,9 +1746,9 @@ Demostrar el objetivo desde la aplicación, registrar incidencias y horas reales
 
 ## 11. GitHub Projects y seguimiento
 
-El CSV adjunto contiene una fila por ficha. Las seis últimas columnas desglosan las horas de ejecución del calendario nivelado, con mapas como fila separada. Sumar esas columnas o la estimación de la ficha, nunca ambas. La columna de conexiones enlaza entregas a comprobar antes del cierre, sin impedir comenzar en paralelo. Las dependencias entre ciclos se indican en §5 y §7. Es una hoja de preparación, no ejecuta cambios en GitHub. Buscar primero coincidencias en las issues y el Project. Mantener los enlaces históricos de RF-01–05 y vincular cada ampliación a su requisito. Si existe una issue equivalente, añadir los pasos en lugar de duplicarla. Las reservas se convierten en defectos concretos solo si aparecen.
+El CSV contiene una fila por ficha. El código de procedencia permite localizar tareas trasladadas. Para enlazar dependencias usar siempre el código nuevo. Revisar la coincidencia con las issues antes de crear otras. Cada persona comienza por una prueba que puede ejecutar sin código de terceros y mantiene como pendiente la integración real.
 
-1. Preparar título con código y acción, responsable, revisor, sprint de aceptación, horas, categoría y evidencia. Documentar inicios anticipados de §6.2 como trabajo parcial, sin duplicar la estimación.
+1. Preparar título con código y acción, responsable, revisor, sprint de aceptación, horas, categoría y evidencia. Registrar los pasos parciales sin duplicar las horas del incremento.
 2. Una rama por issue desde develop actualizado. Aplicar las reglas de AGENTS.md y el método del equipo. No editar archivos ajenos ni crear worktrees. Registrar el plan aprobado y commits progresivos en inglés por responsabilidad.
 3. Incluir en cada PR alcance, issue, decisiones, comandos, resultados efectivos, capturas saneadas y limitaciones. El revisor reproduce al menos un éxito y un rechazo. Si es coautor, sustituirlo por otra persona independiente.
 4. Usar estados equivalentes a pendiente, en curso, revisión, integrada y verificada. Si el tablero solo tiene tres estados, registrar los matices en una checklist. Verificar el cierre de cada issue al fusionar, sin cerrar automáticamente la historia padre.
@@ -1443,21 +1758,21 @@ El CSV adjunto contiene una fila por ficha. Las seis últimas columnas desglosan
 
 ## 12. Riesgos y cambios
 
-| Señal                                           | Responsable de activar la respuesta | Medida                                                                                                   |
-| ----------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| No se puede entrar desde la portada             | Pablo S4                            | Resolver composición y login antes de declarar aceptada la consulta.                                     |
-| Navidad o carga superior a la declarada         | QA de cada ciclo                    | Ajustar estimación con horas reales y reducir extras en paquetes completos.                              |
-| Solapamiento aceptado en dos escrituras         | Daniel S5 y Alejandro S6            | Bloquear asignación hasta tener prueba de carrera real con agenda compartida.                            |
-| Baja posterior a propuesta o visita empezada    | Pablo S5 y Daniel S6                | Invalidar reserva pendiente incompatible. Escalar visitas en curso a coordinación conservando registros. |
-| Rol familiar alcanza API interna o datos ajenos | Irene y Daniel S7                   | Bloquear publicación, revisar permisos en servidor y repetir con dos hogares y dos empresas.             |
-| Fallo de push, mapas o cuotas                   | Autor de la ampliación              | Mantener bandeja y elección manual. Anotar limitación y excluir función incompleta.                      |
-| Sin comprobaciones automáticas                  | QA del sprint                       | Revisar #101 y adjuntar ejecución local reproducible mientras falte CI.                                  |
-| Diferencia entre ensayo y despliegue            | Irene S9                            | Revisar origen, proxy y variables con versión identificada y preparar reversión.                         |
-| Bloqueo crítico a la entrega                    | Alejandro S9                        | No aprobar una versión que pierda datos, permita acceso indebido o interrumpa el recorrido comprometido. |
+| Señal                                           | Responsable de activar la respuesta | Medida                                                                                                       |
+| ----------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| No se puede entrar desde la portada             | Pablo S4                            | Resolver composición y login antes de declarar aceptada la consulta.                                         |
+| Navidad o carga superior a la declarada         | QA de cada ciclo                    | Recalcular con Toggl, repartir trabajo independiente y acordar calendario si faltan horas.                   |
+| Solapamiento aceptado en dos escrituras         | Daniel S5 y Alejandro S6            | Bloquear asignación hasta tener prueba de carrera real con agenda compartida.                                |
+| Baja posterior a propuesta o visita empezada    | Pablo S5 y Daniel S6                | Invalidar reserva pendiente incompatible. Escalar visitas en curso a coordinación conservando registros.     |
+| Rol familiar alcanza API interna o datos ajenos | Irene y Daniel S7                   | Bloquear publicación, revisar permisos en servidor y repetir con dos hogares y dos empresas.                 |
+| Fallo de push, mapas o cuotas                   | Responsable de cada ficha           | Mantener bandeja y elección manual. Abrir defecto y repetir la prueba con integración real antes de aceptar. |
+| Sin comprobaciones automáticas                  | QA del sprint                       | Revisar #101 y adjuntar ejecución local reproducible mientras falte CI.                                      |
+| Diferencia entre ensayo y despliegue            | Irene S9                            | Revisar origen, proxy y variables con versión identificada y preparar reversión.                             |
+| Bloqueo crítico a la entrega                    | Alejandro S9                        | No aprobar una versión que pierda datos, permita acceso indebido o interrumpa el recorrido comprometido.     |
 
-**Cierre de alcance.** Se puede declarar completado el 100 % del alcance comprometido cuando todos sus criterios y recorridos estén verificados. El informe separará Must aceptados sobre 5, Should sobre 4 y Could sobre 8, enumerando los pendientes aunque no se hayan comprometido. RF-18, RF-19 y RF-20 permanecen excluidos. La demo evaluada con datos ficticios no acredita por sí sola aptitud para desplegar un servicio asistencial real.
+**Cierre de alcance.** Medir RF-01–05 sobre 5, RF-06–09 sobre 4 y RF-10–17 sobre 8. Para declarar la aplicación completa deben estar verificados los 17 requisitos, las tareas operativas y las pruebas de los tres perfiles. Si un proveedor o dispositivo impide la validación, registrar la incidencia abierta. La aplicación puede seguir funcionando en modo degradado sin atribuirse el cumplimiento de esa función. La demostración académica usa datos ficticios y no acredita aptitud para uso asistencial real.
 
-**Fuentes y control de cambios.** Hemos usado las copias facilitadas de la planificación y seguimiento y de la propuesta grupal, especialmente su §2.1, más el estado de trabajo aportado. Las estimaciones por ficha, las ventanas S4–S8 y los ejemplos nuevos son propuestas para ratificar. No se ha consultado en directo el Project ni actualizado el repositorio. Al aceptar el cambio, conciliar presupuesto, propuesta, decisiones y tablero manteniendo los registros históricos.
+**Fuentes.** Revisión de los documentos facilitados, propuesta MoSCoW, planificación previa e informes de implementación. No se ha actualizado el Project ni inspeccionado en directo la rama remota. La aprobación del nuevo compromiso y sus horas debe quedar en acta y reflejarse también en el presupuesto y en las decisiones de alcance.
 
 <a id="historial"></a>
 
