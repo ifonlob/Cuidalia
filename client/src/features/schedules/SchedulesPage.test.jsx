@@ -312,6 +312,20 @@ describe('SchedulesPage', () => {
     expect(visitsApi.getVisits).toHaveBeenCalled()
   })
 
+  it('ofrece cerrar sesión y delega en el gestor de autenticación', async () => {
+    const visitsApi = { getVisits: vi.fn().mockResolvedValue([]) }
+    const auth = authValue()
+    render(
+      <AuthContext.Provider value={auth}>
+        <SchedulesPage visitsApi={visitsApi} />
+      </AuthContext.Provider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(auth.logout).toHaveBeenCalledOnce()
+  })
+
   it('exige una visitsApi utilizable', () => {
     expect(() => renderPage(undefined)).toThrow(TypeError)
     expect(() => renderPage({})).toThrow(TypeError)

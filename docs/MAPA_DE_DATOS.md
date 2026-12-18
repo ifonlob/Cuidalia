@@ -6,6 +6,7 @@
 - **AuthSession**: sesión revocable de un `User`, identificada por `sid` en el JWT de acceso. Mantiene la huella vigente y el historial de huellas consumidas en un único documento.
 - **AssistedPerson**: persona atendida a la que corresponde un servicio. Puede tener muchas visitas. Para el MVP solo se guarda la información ficticia estrictamente necesaria para identificar el servicio.
 - **Visit**: servicio programado. Pertenece a una persona atendida y se asigna a un cuidador. Es la entidad consultada por el cuadrante y la comprobación de solapamientos horarios.
+- **CaregiverAbsence**: baja de un cuidador como intervalo semiabierto `[startAt, endAt)` en UTC dentro de una empresa, registrada por un coordinador. Sin diagnósticos ni información clínica. Véase «Modelos de RF-03».
 - **SubstitutionRequest**: solicitud de sustitución asociada a una visita. La solicita un coordinador, propone un cuidador y registra la aceptación de ese cuidador. Mantiene el estado y la trazabilidad del proceso.
 
 ## Modelos de RF-01
@@ -74,12 +75,31 @@ MongoDB no impone claves ajenas: las operaciones de persistencia y los seeds com
 
 No se guarda en el MVP dirección, contacto, familiares ni información sanitaria de la persona atendida. Solo se necesita el índice nativo de `_id`, porque el cuadrante resuelve la persona desde `Visit.assistedPersonId`.
 
+## Modelos de RF-03
+
+Implementados en S4-01. El contrato operativo completo está en [RF-03-PERSISTENCIA.md](RF-03-PERSISTENCIA.md).
+
+### CaregiverAbsence
+
+| Campo | Tipo | Restricción o finalidad |
+| --- | --- | --- |
+| `_id` | `ObjectId` | Identificador único generado por MongoDB. |
+| `companyId` | `ObjectId` | Obligatorio. Empresa de la baja, asignada desde la identidad verificada. |
+| `caregiverId` | `ObjectId` | Obligatorio. Referencia a un `User` con rol `cuidador`, activo y de la misma empresa. |
+| `recordedById` | `ObjectId` | Obligatorio. Referencia al `User` coordinador, activo y de la misma empresa, que registra la baja. |
+| `startAt`, `endAt` | `Date` | Obligatorios, instantes UTC del intervalo semiabierto `[startAt, endAt)`. `endAt` debe ser posterior a `startAt`. |
+| `createdAt`, `updatedAt` | `Date` | Gestionados automáticamente. |
+
+**Índice:** `{ companyId: 1, caregiverId: 1, startAt: 1 }`, no único y sin TTL, para la consulta de bajas por empresa y cuidador desde un instante (S4-02) conservando el histórico. MongoDB no impone claves ajenas: `createAbsence` comprueba existencia, rol, actividad y empresa de cuidador y autor antes de escribir, y propaga los fallos de MongoDB sin traducirlos a rechazos de dominio.
+
 ## Relaciones del MVP
 
 | Relación                                         | Cardinalidad                                   | Decisión                                                               | Consulta que la justifica                                                                      |
 | ------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | User -> AuthSession                              | 1:N                                            | Referencia desde `AuthSession` a `User`; el access referencia la sesión vía `sid`. | Comprobar sesión y titular en cada petición protegida y revocar una sesión sin afectar a las demás. |
 | User (cuidador) -> Visit                         | 1:N                                            | Referencia desde Visit a User                                          | Buscar los servicios de un cuidador y comprobar solapamientos por intervalo temporal.          |
+| User (cuidador) -> CaregiverAbsence              | 1:N                                            | Referencia desde CaregiverAbsence a User                               | Localizar las bajas de un cuidador y las visitas que afectan (S4-02).                          |
+| User (coordinador) -> CaregiverAbsence           | 1:N                                            | Referencia desde CaregiverAbsence (`recordedById`) al autor            | Auditar qué coordinador registró cada baja.                                                    |
 | AssistedPerson -> Visit                          | 1:N                                            | Referencia desde Visit a AssistedPerson                                | Consultar cuadrantes/visitas de una persona atendida sin duplicar la ficha en cada visita.     |
 | Visit -> SubstitutionRequest                     | 1:N histórico como máximo una abierta a la vez | Referencia desde SubstitutionRequest a Visit                           | Consultar la solicitud vigente y conservar el histórico sin arrays crecientes dentro de Visit. |
 | User (coordinador) -> SubstitutionRequest        | 1:N                                            | Referencia desde SubstitutionRequest al solicitante                    | Auditar qué coordinador inició el proceso.                                                     |

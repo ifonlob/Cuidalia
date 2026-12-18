@@ -100,6 +100,15 @@ export default function SchedulesPage({ visitsApi }) {
           Cuadrantes
         </h1>
         <p className="text-pretty text-slate-600">Consulta los turnos programados de la semana.</p>
+        {isAuthenticated && (
+          <button
+            type="button"
+            className={retryButtonClassName}
+            onClick={() => auth.logout()}
+          >
+            Cerrar sesión
+          </button>
+        )}
       </header>
       <WeekSelector
         period={period}
