@@ -3,12 +3,15 @@ import { createRoot } from 'react-dom/client'
 
 import App from './App.jsx'
 import { AuthProvider } from './features/auth/AuthProvider.jsx'
+import { createClientSession } from './features/auth/clientAuth.js'
 import './index.css'
+
+const { manager, visitsApi } = createClientSession()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
+    <AuthProvider manager={manager}>
+      <App visitsApi={visitsApi} />
     </AuthProvider>
   </StrictMode>,
 )
