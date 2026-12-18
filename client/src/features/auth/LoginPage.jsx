@@ -79,6 +79,7 @@ export default function LoginPage() {
               autoComplete="email"
               spellCheck={false}
               required
+              aria-describedby={errorMessage ? errorId : undefined}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className={inputClassName}
