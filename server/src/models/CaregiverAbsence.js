@@ -32,6 +32,10 @@ const caregiverAbsenceSchema = new Schema(
   { timestamps: true },
 )
 
+// Consulta prevista (S4-02): bajas de un cuidador en una empresa desde un
+// instante. No único: dos bajas pueden solaparse para el mismo cuidador.
+caregiverAbsenceSchema.index({ companyId: 1, caregiverId: 1, startAt: 1 })
+
 const CaregiverAbsence =
   mongoose.models.CaregiverAbsence ??
   mongoose.model('CaregiverAbsence', caregiverAbsenceSchema)

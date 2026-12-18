@@ -92,6 +92,24 @@ describe('persistencia de bajas de cuidador', () => {
     expect(await CaregiverAbsence.countDocuments({})).toBe(0)
   })
 
+  it('declara en MongoDB el índice compuesto empresa, cuidador e inicio sin unicidad', async () => {
+    const indexes = await CaregiverAbsence.collection.indexes()
+
+    expect(indexes).toContainEqual(
+      expect.objectContaining({
+        key: { companyId: 1, caregiverId: 1, startAt: 1 },
+      }),
+    )
+    const absenceIndex = indexes.find(
+      (index) =>
+        index.key.companyId === 1 &&
+        index.key.caregiverId === 1 &&
+        index.key.startAt === 1,
+    )
+    expect(absenceIndex.unique).not.toBe(true)
+    expect(absenceIndex.expireAfterSeconds).toBeUndefined()
+  })
+
   describe('createAbsence', () => {
     async function createUser(email, overrides = {}) {
       return User.create(userData({ email, ...overrides }))
