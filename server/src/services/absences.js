@@ -1,5 +1,6 @@
 import CaregiverAbsence from '../models/CaregiverAbsence.js'
 import User from '../models/User.js'
+import Visit from '../models/Visit.js'
 
 function referenceError(code, message) {
   const error = new Error(message)
@@ -99,4 +100,59 @@ export async function createAbsence(data) {
   })
 
   return toCreatedAbsence(absence)
+}
+
+function toAffectedVisit(visit) {
+  return {
+    _id: visit._id,
+    companyId: visit.companyId,
+    startAt: visit.startAt,
+    endAt: visit.endAt,
+    status: visit.status,
+    assistedPerson: visit.assistedPersonId
+      ? { name: visit.assistedPersonId.name }
+      : null,
+    caregiver: visit.caregiverId
+      ? { _id: visit.caregiverId._id, name: visit.caregiverId.name }
+      : null,
+  }
+}
+
+/**
+ * Visitas de `caregiverId` en `companyId` que solapan alguna de sus bajas:
+ * `visit.startAt < absence.endAt` y `visit.endAt > absence.startAt`
+ * (intervalos semiabiertos; una visita que termina justo en el inicio de la
+ * baja o empieza justo en su fin no está afectada). Una visita que solape
+ * dos bajas se devuelve una sola vez. Sin bajas devuelve `[]`; un fallo de
+ * MongoDB se propaga, nunca se disfraza de lista vacía.
+ */
+export async function listVisitsAffectedByAbsences(companyId, caregiverId) {
+  const absences = await CaregiverAbsence.find({ companyId, caregiverId })
+    .select('_id startAt endAt')
+    .lean()
+
+  if (absences.length === 0) return []
+
+  const visits = await Visit.find({
+    companyId,
+    caregiverId,
+    $or: absences.map((absence) => ({
+      startAt: { $lt: absence.endAt },
+      endAt: { $gt: absence.startAt },
+    })),
+  })
+    .sort({ startAt: 1, _id: 1 })
+    .populate({
+      path: 'assistedPersonId',
+      select: '_id name companyId',
+      match: { companyId },
+    })
+    .populate({
+      path: 'caregiverId',
+      select: '_id name companyId role',
+      match: { companyId, role: 'cuidador' },
+    })
+    .lean()
+
+  return visits.map(toAffectedVisit)
 }

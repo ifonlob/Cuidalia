@@ -2,13 +2,20 @@ import mongoose, { Types } from 'mongoose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { connectDB, disconnectDB } from '../src/config/db.js'
+import AssistedPerson from '../src/models/AssistedPerson.js'
 import CaregiverAbsence from '../src/models/CaregiverAbsence.js'
 import User from '../src/models/User.js'
-import { createAbsence } from '../src/services/absences.js'
+import Visit from '../src/models/Visit.js'
+import {
+  createAbsence,
+  listVisitsAffectedByAbsences,
+} from '../src/services/absences.js'
+import { createVisit } from '../src/services/visits.js'
 import {
   COMPANY_ID,
   OTHER_COMPANY_ID,
   absenceData,
+  assistedPersonData,
   userData,
 } from './helpers/persistence-fixtures.js'
 import {
@@ -20,7 +27,9 @@ import {
 describe('persistencia de bajas de cuidador', () => {
   beforeAll(async () => {
     await connectTestDatabase('absence_persistence')
+    await AssistedPerson.syncIndexes()
     await CaregiverAbsence.syncIndexes()
+    await Visit.syncIndexes()
   })
 
   afterAll(async () => {
@@ -28,7 +37,7 @@ describe('persistencia de bajas de cuidador', () => {
   })
 
   beforeEach(async () => {
-    await clearCollections(CaregiverAbsence, User)
+    await clearCollections(CaregiverAbsence, Visit, AssistedPerson, User)
   })
 
   it('guarda la baja B1 conservando exactamente los instantes UTC', async () => {
@@ -282,5 +291,124 @@ describe('persistencia de bajas de cuidador', () => {
         await connectDB(`${base}/${database}`)
       }
     }, 20000)
+  })
+
+  // B1: baja 09:00-12:00 Europe/Madrid = 08:00-11:00Z del 14/01/2027.
+  describe('listVisitsAffectedByAbsences', () => {
+    async function scenario() {
+      const person = await AssistedPerson.create(assistedPersonData())
+      const caregiver = await User.create(
+        userData({ email: 'afectado@cuidalia.example', role: 'cuidador' }),
+      )
+      const author = await User.create(
+        userData({ email: 'coordinacion@cuidalia.example', role: 'coordinador' }),
+      )
+      const absence = await createAbsence({
+        companyId: COMPANY_ID,
+        caregiverId: caregiver._id,
+        recordedById: author._id,
+        startAt: new Date('2027-01-14T08:00:00.000Z'),
+        endAt: new Date('2027-01-14T11:00:00.000Z'),
+      })
+      return { person, caregiver, author, absence }
+    }
+
+    async function addVisit(s, startAt, endAt, overrides = {}) {
+      return createVisit({
+        companyId: COMPANY_ID,
+        assistedPersonId: s.person._id,
+        caregiverId: s.caregiver._id,
+        startAt: new Date(startAt),
+        endAt: new Date(endAt),
+        ...overrides,
+      })
+    }
+
+    it('devuelve V1 y excluye las visitas adyacentes a la baja B1', async () => {
+      const s = await scenario()
+      // V1: 08:30-09:30 Madrid (07:30-08:30Z): solapa el inicio de la baja.
+      const v1 = await addVisit(s, '2027-01-14T07:30:00.000Z', '2027-01-14T08:30:00.000Z')
+      // V2a: 08:00-09:00 Madrid: termina justo cuando empieza la baja.
+      await addVisit(s, '2027-01-14T07:00:00.000Z', '2027-01-14T08:00:00.000Z')
+      // V3: 12:00-13:00 Madrid: empieza justo cuando termina la baja.
+      await addVisit(s, '2027-01-14T11:00:00.000Z', '2027-01-14T12:00:00.000Z')
+
+      const affected = await listVisitsAffectedByAbsences(
+        COMPANY_ID,
+        s.caregiver._id,
+      )
+
+      expect(affected.map((visit) => String(visit._id))).toEqual([String(v1._id)])
+    })
+
+    it('incluye visitas contenidas en la baja y que la contienen', async () => {
+      const s = await scenario()
+      const inside = await addVisit(
+        s,
+        '2027-01-14T09:00:00.000Z',
+        '2027-01-14T10:00:00.000Z',
+      )
+      const spanning = await addVisit(
+        s,
+        '2027-01-14T07:00:00.000Z',
+        '2027-01-14T12:00:00.000Z',
+      )
+      await addVisit(s, '2027-01-14T12:00:00.000Z', '2027-01-14T13:00:00.000Z')
+
+      const affected = await listVisitsAffectedByAbsences(
+        COMPANY_ID,
+        s.caregiver._id,
+      )
+
+      expect(affected.map((visit) => String(visit._id)).sort()).toEqual(
+        [inside._id, spanning._id].map(String).sort(),
+      )
+    })
+
+    it('excluye visitas de otra empresa y de otro cuidador de la empresa', async () => {
+      const s = await scenario()
+      const own = await addVisit(
+        s,
+        '2027-01-14T09:00:00.000Z',
+        '2027-01-14T10:00:00.000Z',
+      )
+
+      const otherPerson = await AssistedPerson.create(
+        assistedPersonData({ name: 'Otra Persona', companyId: OTHER_COMPANY_ID }),
+      )
+      const otherCaregiver = await User.create(
+        userData({
+          email: 'otra-empresa@cuidalia.example',
+          role: 'cuidador',
+          companyId: OTHER_COMPANY_ID,
+        }),
+      )
+      await createVisit({
+        companyId: OTHER_COMPANY_ID,
+        assistedPersonId: otherPerson._id,
+        caregiverId: otherCaregiver._id,
+        startAt: new Date('2027-01-14T09:00:00.000Z'),
+        endAt: new Date('2027-01-14T10:00:00.000Z'),
+      })
+
+      const colleague = await User.create(
+        userData({ email: 'companero@cuidalia.example', role: 'cuidador' }),
+      )
+      await addVisit(
+        s,
+        '2027-01-14T09:00:00.000Z',
+        '2027-01-14T10:00:00.000Z',
+        { caregiverId: colleague._id },
+      )
+
+      const affected = await listVisitsAffectedByAbsences(
+        COMPANY_ID,
+        s.caregiver._id,
+      )
+
+      expect(affected.map((visit) => String(visit._id))).toEqual([String(own._id)])
+      expect(JSON.stringify(affected)).not.toContain('Otra Persona')
+      expect(JSON.stringify(affected)).not.toContain('otra-empresa@cuidalia.example')
+    })
   })
 })
