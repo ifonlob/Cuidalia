@@ -61,4 +61,53 @@ describe('seed de bajas B1', () => {
       name: 'Carmen Segunda',
     })
   })
+
+  async function matrixIds() {
+    const absences = await CaregiverAbsence.find({})
+      .select('_id companyId startAt')
+      .sort({ companyId: 1, startAt: 1 })
+      .lean()
+    const januaryVisits = await Visit.find({
+      startAt: { $gte: new Date('2027-01-14T00:00:00.000Z') },
+    })
+      .select('_id companyId startAt')
+      .sort({ companyId: 1, startAt: 1 })
+      .lean()
+    return {
+      absences: absences.map((absence) => String(absence._id)),
+      visits: januaryVisits.map((visit) => String(visit._id)),
+    }
+  }
+
+  it('es repetible: la segunda ejecución conserva los mismos IDs sin duplicar', async () => {
+    await seedAbsences()
+    const firstIds = await matrixIds()
+    const countsAfterFirst = {
+      users: await User.countDocuments({}),
+      persons: await AssistedPerson.countDocuments({}),
+      absences: await CaregiverAbsence.countDocuments({}),
+      visits: await Visit.countDocuments({}),
+    }
+
+    const second = await seedAbsences()
+
+    expect(second.absences).toEqual({ created: 0, existing: 2 })
+    expect(second.absenceVisits).toEqual({ created: 0, existing: 4 })
+    expect(second.quadrants.demoUsers).toEqual({ created: 0, existing: 4 })
+    expect(second.quadrants.secondCompanyUsers).toEqual({ created: 0, existing: 2 })
+    expect(second.quadrants.visits).toEqual({ created: 0, existing: 6 })
+    expect(await matrixIds()).toEqual(firstIds)
+    expect({
+      users: await User.countDocuments({}),
+      persons: await AssistedPerson.countDocuments({}),
+      absences: await CaregiverAbsence.countDocuments({}),
+      visits: await Visit.countDocuments({}),
+    }).toEqual(countsAfterFirst)
+    expect(countsAfterFirst).toEqual({
+      users: 6,
+      persons: 3,
+      absences: 2,
+      visits: 10,
+    })
+  })
 })
