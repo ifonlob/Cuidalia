@@ -46,3 +46,7 @@ Ejecutada en `server/tests/s4-handover.test.js` contra la app real y MongoDB ais
 ## Qué no cubre este cierre
 
 No se ha ejecutado el frontend en navegador, no se ha verificado la CI remota (solo las pruebas locales), no se ha tocado el Project de GitHub y no se ha publicado ninguna rama. Cada pendiente de arriba tiene prueba (suite citada), incidencia documental (este archivo) o un responsable y una condición de salida explícitos.
+
+## Actualización tras la integración de `develop` (S4-05)
+
+Con autorización expresa se integró `origin/develop` en `feat/bajas-intervalos` mediante merge (commit `1d21a43`, sin conflictos; los cambios locales ajenos quedaron intactos). Tras el merge: servidor 609 tests y cliente 151 tests + lint + build en verde (cliente con `npm ci`, porque `develop` había añadido `react-router-dom`). La rama se publicó y se abrió la **Draft PR #324** hacia `develop`, con el paquete B1 enlazado desde su descripción: la entrega a Daniel queda así referenciada, pero su aceptación sigue pendiente de su reproducción. Quedan pendientes el resultado real de la CI en esa PR, el acta en navegador (S4-06) y el proxy HTTPS de RF-01.
