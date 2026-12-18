@@ -79,6 +79,17 @@ const affected = await listVisitsAffectedByAbsences(companyId, caregiverId)
 
 S4-12 consumirá esta operación para la opción «afectados» del cuadrante; el contrato HTTP (ruta, query y códigos) corresponde a S4-10/S4-11.
 
+## Paquete de datos B1 (S4-03)
+
+`seedAbsences()` (`server/src/seeds/absences.js`) se apoya en `seedQuadrants()` y siembra con *find-or-create* por clave natural (empresa, referencias e intervalo), escribiendo a través de `createAbsence` y `createVisit`:
+
+| Empresa | Cuidador | Baja (UTC) | Visitas sembradas |
+| --- | --- | --- | --- |
+| Demo (`DEMO_COMPANY_ID`) | Ana Demo | 2027-01-14T08:00–11:00Z, autora Coordinación Demo | V1 07:30–08:30Z (afectada), V2a 07:00–08:00Z y V3 11:00–12:00Z (adyacentes) |
+| Segunda (`SECOND_COMPANY_ID`) | Carmen Segunda | 2027-01-14T08:00–11:00Z, autora Coordinación Segunda | Visita 09:00–10:00Z con Lucía Ejemplo |
+
+Comando repetible (desde `server/`): `node --env-file-if-exists=.env src/seeds/run.js`, el mismo del seed de demostración. La segunda ejecución no crea nada: todos los contadores quedan en `existing` y los identificadores se conservan (verificado en `tests/seed-absences.test.js`). Limpieza: eliminar solo la base aislada creada para la prueba; la suite usa bases `cuidalia_test_136_*` que se eliminan al terminar. Nunca se siembra ni se limpia una base compartida o de producción. Limitación: dos ejecuciones concurrentes podrían duplicar alguna pieza, porque la clave natural no tiene índice único (el índice de bajas es no único por decisión de S4-01); el comando está pensado para ejecutarse de uno en uno.
+
 ## Doble de persistencia para S4-11
 
 Alejandro puede avanzar el endpoint inyectando un doble con la misma firma:

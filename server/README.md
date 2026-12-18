@@ -134,6 +134,8 @@ Crea, solo si no existen, un coordinador activo, dos cuidadores activos de la mi
 
 El mismo comando siembra los cuadrantes ficticios de `src/seeds/quadrants.js`: personas atendidas y visitas de la empresa demo con la semana del 7 al 13 de diciembre de 2026 en `Europe/Madrid` (guardadas como instantes UTC), incluidos casos límite del periodo, más una segunda empresa ficticia solo para comprobar el aislamiento. Repetirlo tampoco duplica personas ni visitas. Ejecuta el seed únicamente contra una base local de demostración o de pruebas, nunca contra una compartida o de producción.
 
+El mismo comando siembra además, desde `src/seeds/absences.js`, el ejemplo B1 de bajas de RF-03 (14 de enero de 2027, 09:00–12:00 Europe/Madrid): la baja de Ana Demo en la empresa demo con sus visitas V1 (afectada), V2a y V3 (adyacentes, no afectadas), y la copia de la baja en la segunda empresa para Carmen Segunda. Repetirlo conserva los mismos identificadores sin duplicar nada; la suite `tests/seed-absences.test.js` lo verifica contra una base aislada y comprueba que la consulta de afectados devuelve solo V1. Para limpiar el paquete, elimina únicamente la base aislada que hayas creado para ello (p. ej. la de prefijo `cuidalia_test_136_` que usa la suite, que ya se borra al terminar); nunca ejecutes la limpieza contra una base compartida o de producción.
+
 ## Arranque manual
 
 ```bash
