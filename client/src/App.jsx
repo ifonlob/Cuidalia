@@ -1,56 +1,20 @@
-import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
-const LOADING_MESSAGE = 'Consultando la API…'
-const SUCCESS_MESSAGE = 'La API responde y MongoDB también.'
-const DB_DOWN_MESSAGE = 'La API responde, pero MongoDB no está disponible.'
-const ERROR_MESSAGE = 'No se ha podido consultar la API.'
+import LoginPage from './features/auth/LoginPage.jsx'
+import RequireAuth from './features/auth/RequireAuth.jsx'
+import SchedulesPage from './features/schedules/SchedulesPage.jsx'
 
-function App() {
-  const [message, setMessage] = useState(LOADING_MESSAGE)
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function loadHealth() {
-      try {
-        const response = await fetch('/api/health', { signal: controller.signal })
-
-        if (response.status === 503) {
-          setMessage(DB_DOWN_MESSAGE)
-          return
-        }
-
-        if (response.status === 200) {
-          const body = await response.json()
-          const isValid = body?.status === 'ok' && body?.db === 'up'
-          setMessage(isValid ? SUCCESS_MESSAGE : ERROR_MESSAGE)
-          return
-        }
-
-        setMessage(ERROR_MESSAGE)
-      } catch {
-        if (!controller.signal.aborted) {
-          setMessage(ERROR_MESSAGE)
-        }
-      }
-    }
-
-    loadHealth()
-
-    return () => controller.abort()
-  }, [])
-
+export default function App({ visitsApi }) {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 bg-slate-50 px-6 text-center text-slate-900">
-      <h1 className="text-5xl font-semibold tracking-tight text-balance">Cuidalia</h1>
-      <p className="max-w-md text-lg text-pretty text-slate-600">
-        Coordinación de turnos y sustituciones en ayuda a domicilio.
-      </p>
-      <p role="status" aria-live="polite" className="text-base text-slate-700">
-        {message}
-      </p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path="/cuadrantes" element={<SchedulesPage visitsApi={visitsApi} />} />
+        </Route>
+        <Route path="/" element={<Navigate to="/cuadrantes" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
-
-export default App
