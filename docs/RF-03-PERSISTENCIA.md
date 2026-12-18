@@ -1,6 +1,6 @@
-# RF-03 · Contrato interno de persistencia de bajas (S4-01)
+# RF-03 · Contrato interno de persistencia de bajas (S4-01 y S4-02)
 
-Describe lo implementado en S4-01 (Irene, revisión Daniel): el modelo `CaregiverAbsence` y la operación `createAbsence`. Es la interfaz mínima que consumirán S4-02 (consulta de visitas afectadas) y S4-11 (endpoint HTTP de Alejandro, subtarea S4-10/S4-11). No define rutas HTTP ni DTO: eso corresponde a S4-10.
+Describe lo implementado en S4-01 (Irene, revisión Daniel): el modelo `CaregiverAbsence` y la operación `createAbsence`, más la consulta de visitas afectadas de S4-02. Es la interfaz mínima que consumirán S4-02 (consulta de visitas afectadas) y S4-11 (endpoint HTTP de Alejandro, subtarea S4-10/S4-11). No define rutas HTTP ni DTO: eso corresponde a S4-10.
 
 ## Modelo
 
@@ -60,6 +60,24 @@ Un fallo de MongoDB (p. ej. `MongoNotConnectedError`) se propaga tal cual: nunca
 - Una baja solapada con otra del mismo cuidador es válida: no hay prohibición de solapamiento ni índice único.
 - Las comprobaciones previas no forman una transacción: si un usuario se desactivara entre la lectura y la escritura, la baja podría persistirse igualmente. S4-11 no debe atribuir a esta comprobación garantías de atomicidad; si una operación futura necesita esa garantía, debe revalidar o usar escritura condicional.
 - La baja no guarda estado: no hay modificación ni finalización anticipada en S4-01. El histórico se conserva íntegro.
+
+## Consulta de visitas afectadas (S4-02)
+
+```js
+// server/src/services/absences.js
+const affected = await listVisitsAffectedByAbsences(companyId, caregiverId)
+// Devuelve [{ _id, companyId, startAt, endAt, status,
+//             assistedPerson: { name } | null,
+//             caregiver: { _id, name } | null }]
+```
+
+- **Criterio de solape (semiabierto):** una visita está afectada si `visit.startAt < absence.endAt` y `visit.endAt > absence.startAt` para alguna baja del cuidador en esa empresa. Una visita que termina justo en el inicio de la baja o empieza justo en su fin no está afectada (adyacencias de B1: `V2a` y `V3` quedan fuera; `V1` queda dentro).
+- **Ámbito:** la consulta filtra siempre por `companyId` y `caregiverId`; las visitas de otra empresa o de otro cuidador nunca aparecen. Primero se leen las bajas del cuidador en la empresa (apoyado por el índice `{ companyId, caregiverId, startAt }`) y después las visitas que solapan cualquiera de ellas, ordenadas por `startAt` y `_id`.
+- **Sin duplicados:** las visitas se consultan en una sola operación con un `$or` de intervalos, de modo que una visita afectada por dos bajas solapadas se devuelve una única vez.
+- **Lista vacía válida:** un cuidador sin bajas (o inexistente) devuelve `[]`. Un fallo de MongoDB se propaga, nunca se traduce a `[]`.
+- **Proyección segura:** misma forma que `listVisitsByCompanyInPeriod` (RF-02). Si una visita incoherente referenciara un cuidador de otra empresa, su nombre se devuelve en `null` y no se expone ningún dato ajeno.
+
+S4-12 consumirá esta operación para la opción «afectados» del cuadrante; el contrato HTTP (ruta, query y códigos) corresponde a S4-10/S4-11.
 
 ## Doble de persistencia para S4-11
 
