@@ -3,7 +3,7 @@ import { Types } from 'mongoose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import User from '../src/models/User.js'
-import { issueInvitation } from '../src/services/invitations.js'
+import { activateInvitation, issueInvitation } from '../src/services/invitations.js'
 import { verifyLoginCredentials } from '../src/services/login.js'
 import {
   createPendingUser,
@@ -197,5 +197,129 @@ describe('emisión de invitaciones (S4-13)', () => {
 
     const stored = await User.findById(active._id).select('_id activation').lean()
     expect(stored.activation).toBeUndefined()
+  })
+})
+
+describe('activación de invitaciones (S4-13)', () => {
+  beforeAll(async () => {
+    await connectTestDatabase('invitation_persistence')
+    await User.syncIndexes()
+  })
+
+  afterAll(async () => {
+    await disconnectTestDatabase()
+  })
+
+  beforeEach(async () => {
+    await clearCollections(User)
+  })
+
+  const PASSWORD = 'una-clave-larga-15'
+
+  async function invitedPending() {
+    const pending = await createPendingUser({
+      name: 'Luis Pendiente',
+      email: 'luis@cuidalia.example',
+      role: 'cuidador',
+      companyId: COMPANY_ID,
+    })
+    const issued = await issueInvitation({ companyId: COMPANY_ID, userId: pending._id })
+    return { pending, issued }
+  }
+
+  async function loginWorks(password) {
+    return verifyLoginCredentials(
+      { email: 'luis@cuidalia.example', password },
+      findUserForLogin,
+    )
+  }
+
+  it('activa la cuenta, fija la contraseña y conserva rol, empresa e identidad', async () => {
+    const { pending, issued } = await invitedPending()
+
+    const result = await activateInvitation({
+      userId: pending._id, token: issued.token, password: PASSWORD,
+    })
+
+    expect(result).toEqual({ userId: pending._id })
+    const stored = await User.findById(pending._id)
+      .select('_id name email role companyId isActive activation +passwordHash')
+      .lean()
+    expect(stored).toMatchObject({
+      name: 'Luis Pendiente', email: 'luis@cuidalia.example',
+      role: 'cuidador', isActive: true,
+    })
+    expect(stored.companyId.equals(COMPANY_ID)).toBe(true)
+    expect(stored.activation).toBeUndefined()
+    expect(stored.passwordHash).toEqual(expect.any(String))
+    expect(await loginWorks(PASSWORD)).not.toBeNull()
+  })
+
+  it('el token consumido no puede reutilizarse ni cambiar la contraseña', async () => {
+    const { pending, issued } = await invitedPending()
+    await activateInvitation({ userId: pending._id, token: issued.token, password: PASSWORD })
+
+    await expect(activateInvitation({
+      userId: pending._id, token: issued.token, password: 'otra-clave-larga-16',
+    })).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
+
+    expect(await loginWorks(PASSWORD)).not.toBeNull()
+    expect(await loginWorks('otra-clave-larga-16')).toBeNull()
+  })
+
+  it('rechaza token incorrecto, caducado o sustituido sin activar la cuenta', async () => {
+    const { pending, issued } = await invitedPending()
+
+    await expect(activateInvitation({
+      userId: pending._id, token: 'A'.repeat(43), password: PASSWORD,
+    })).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
+
+    const second = await issueInvitation({ companyId: COMPANY_ID, userId: pending._id })
+    await expect(activateInvitation({
+      userId: pending._id, token: issued.token, password: PASSWORD,
+    })).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
+
+    await User.updateOne({ _id: pending._id }, { $set: { 'activation.expiresAt': new Date(Date.now() - 1000) } })
+    await expect(activateInvitation({
+      userId: pending._id, token: second.token, password: PASSWORD,
+    })).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
+
+    const stored = await User.findById(pending._id).select('_id isActive +passwordHash').lean()
+    expect(stored.isActive).toBe(false)
+    expect(stored.passwordHash).toBeUndefined()
+  })
+
+  it('exige 15 caracteres y un máximo de 72 bytes UTF-8 en la contraseña nueva', async () => {
+    const { pending, issued } = await invitedPending()
+
+    await expect(activateInvitation({
+      userId: pending._id, token: issued.token, password: '14-caracteres',
+    })).rejects.toMatchObject({ code: 'INVALID_PASSWORD_POLICY' })
+    await expect(activateInvitation({
+      userId: pending._id, token: issued.token, password: 'ñ'.repeat(37),
+    })).rejects.toMatchObject({ code: 'INVALID_PASSWORD_POLICY' })
+
+    const stored = await User.findById(pending._id).select('_id isActive').lean()
+    expect(stored.isActive).toBe(false)
+  })
+
+  it('ante dos activaciones simultáneas solo una prospera', async () => {
+    const { pending, issued } = await invitedPending()
+    const passwords = ['primera-clave-larga', 'segunda-clave-larga']
+
+    const results = await Promise.allSettled(passwords.map((password) => activateInvitation({
+      userId: pending._id, token: issued.token, password,
+    })))
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled')
+    const rejected = results.filter((r) => r.status === 'rejected')
+    expect(fulfilled).toHaveLength(1)
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0].reason).toMatchObject({ code: 'INVITATION_INVALID' })
+
+    const winner = passwords[results.findIndex((r) => r.status === 'fulfilled')]
+    const loser = passwords[1 - results.findIndex((r) => r.status === 'fulfilled')]
+    expect(await loginWorks(winner)).not.toBeNull()
+    expect(await loginWorks(loser)).toBeNull()
   })
 })
