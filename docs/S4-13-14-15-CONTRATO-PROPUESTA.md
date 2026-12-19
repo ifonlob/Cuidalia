@@ -1,12 +1,12 @@
 # BORRADOR — Contrato técnico compartido S4-13 / S4-14 / S4-15
 
-> **Estado: propuesta pendiente de ratificación del equipo.** Nada de este documento consta como aprobado. No debe incorporarse a `docs/DECISIONES.md` ni a `docs/MAPA_DE_DATOS.md` hasta que el equipo lo ratifique.
+> **Estado: propuesta consolidada pendiente de ratificación del equipo.** La responsable de S4-13 la aprueba individualmente para desarrollar #221 (Draft PR #329). Nada de este documento consta como aprobado colectivamente. No debe incorporarse a `docs/DECISIONES.md` ni a `docs/MAPA_DE_DATOS.md` como decisión aprobada hasta la ratificación; la entrada provisional ya registrada en `DECISIONES.md` desde #329 lo declara expresamente.
 >
 > Leyenda: **[O]** requisito obligatorio (issue/planificación vigente) · **[P]** propuesta técnica · **[D]** decisión pendiente de ratificación.
 
 ## 1. Alcance y requisitos funcionales
 
-**[O]** #221 (S4-13): crear invitación de uso único con caducidad y huella persistida, vinculada a empresa y destinatario; permitir fijar contraseña desde un enlace entregado por canal privado de demostración; anular enlaces anteriores al reemitir; comprobar uso concurrente, vencimiento y ausencia de claves en logs y capturas. **Aceptación: solo una activación funciona y el rol lo fija el servidor.**
+**[O]** #221 (S4-13): crear invitación de uso único con caducidad y huella persistida, vinculada a empresa y destinatario; permitir fijar contraseña desde un enlace entregado por canal privado de demostración; anular enlaces anteriores al reemitir; comprobar uso concurrente, vencimiento y ausencia de claves en logs y capturas. **Aceptación: solo una activación funciona y el rol lo fija el servidor.** **Estado: implementado en la Draft PR #329 (cinco incrementos + auditoría con barrera determinista, precedencia y límites corregidos), pendiente de ratificación y revisión.**
 
 **[O]** #222 (S4-14): alta y edición de datos profesionales por API con empresa derivada; excluir inactivos; bloquear la desactivación si quedan visitas sin resolver; invalidar sesiones al desactivar preservando históricos. **Aceptación: otra empresa no puede editar ni consultar; la cuenta desactivada pierde el acceso.**
 
