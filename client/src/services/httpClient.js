@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const AUTH_PATHS = ['/auth/login', '/auth/csrf', '/auth/refresh', '/auth/logout']
+const AUTH_PATHS = ['/auth/login', '/auth/activate', '/auth/csrf', '/auth/refresh', '/auth/logout']
 
 function isAuthPath(url) {
   return typeof url === 'string' && AUTH_PATHS.some((path) => url.startsWith(path))

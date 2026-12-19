@@ -26,7 +26,7 @@ export function createClientSession({
 
   const visitsApi = createVisitsApi({ client: httpClient })
 
-  return { manager, httpClient, visitsApi }
+  return { manager, httpClient, visitsApi, activateAccount: (payload) => api.activate(payload) }
 }
 
 export function createDefaultAuthManager(options) {
