@@ -90,6 +90,19 @@ describe('ActivateAccountPage', () => {
     expect(document.body.textContent).not.toContain('A'.repeat(43))
   })
 
+  it('no persiste el token ni la contraseña en el almacenamiento del navegador', async () => {
+    const activateAccount = vi.fn().mockResolvedValue()
+    window.history.replaceState({}, '', `/activar${VALID_HASH}`)
+    renderPage(activateAccount)
+
+    fillPasswords()
+    fireEvent.click(screen.getByRole('button', { name: 'Activar cuenta' }))
+
+    await screen.findByRole('status')
+    expect(window.localStorage.length).toBe(0)
+    expect(window.sessionStorage.length).toBe(0)
+  })
+
   it('traduce el bloqueo temporal 429 a un mensaje de espera', async () => {
     const activateAccount = vi.fn().mockRejectedValue({ response: { status: 429 } })
     window.history.replaceState({}, '', `/activar${VALID_HASH}`)

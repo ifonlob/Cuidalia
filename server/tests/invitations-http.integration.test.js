@@ -228,3 +228,60 @@ describe('activación por HTTP', () => {
     }
   })
 })
+
+describe('precedencia de errores y límites (auditoría S4-13)', () => {
+  it('sin autenticación y con origen incorrecto responde 401 antes que 403', async () => {
+    const response = await request(app).post('/api/auth/invitations')
+      .set('Origin', 'https://origen-no-permitido.example')
+      .set('X-Cuidalia-Client', 'web')
+      .send({ userId: '507f1f77bcf86cd799439012' })
+
+    expect(response.status).toBe(401)
+  })
+
+  it('con rol incorrecto y cuerpo inválido responde 403 antes que 400', async () => {
+    const caregiver = await createUser(userData({
+      email: 'cuidador@cuidalia.example', role: 'cuidador',
+    }))
+
+    const response = await postIssue(await bearerFor(caregiver)).send({ userId: { $ne: null } })
+
+    expect(response.status).toBe(403)
+  })
+
+  it('registra los fallos también para destinatarios inexistentes y limita al undécimo', async () => {
+    const ghostId = '507f1f77bcf86cd799439099'
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const failure = await postActivate({
+        userId: ghostId, token: 'A'.repeat(43), password: NEW_PASSWORD,
+      })
+      expect(failure.status).toBe(400)
+    }
+
+    const limited = await postActivate({
+      userId: ghostId, token: 'A'.repeat(43), password: NEW_PASSWORD,
+    })
+    expect(limited.status).toBe(429)
+  })
+
+  it('responde 503 ante un fallo de infraestructura sin filtrar detalles', async () => {
+    const { pending } = { pending: await pendingWorker(COMPANY_ID, 'infra@cuidalia.example') }
+    const database = 'cuidalia_test_136_invitations_http'
+    const base = (process.env.MONGODB_TEST_URI ?? 'mongodb://127.0.0.1:27017').replace(/\/+$/, '')
+
+    const { disconnectDB } = await import('../src/config/db.js')
+    await disconnectDB()
+    try {
+      const response = await postActivate({
+        userId: String(pending._id), token: 'A'.repeat(43), password: NEW_PASSWORD,
+      })
+      expect(response.status).toBe(503)
+      expect(response.body.error.code).toBe('SERVICE_UNAVAILABLE')
+      expect(JSON.stringify(response.body)).not.toContain('Mongo')
+    } finally {
+      const { connectDB } = await import('../src/config/db.js')
+      await connectDB(`${base}/${database}`)
+    }
+  }, 20000)
+})

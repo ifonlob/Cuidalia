@@ -58,7 +58,10 @@ export function createActivateInvitationController({ activate, failureLimiter })
     try {
       await activate(req.body)
     } catch (error) {
-      if (error.code === 'INVITATION_INVALID' && error.activationTargetExists) {
+      // Se registra cualquier fallo bien formado, exista o no la cuenta:
+      // registrar solo cuentas reales permitiría enumerarlas por el 429.
+      // El mapa está acotado (loginFailures) y la IP limita el volumen.
+      if (error.code === 'INVITATION_INVALID') {
         failureLimiter.recordFailure(userId)
       }
       return next(error)

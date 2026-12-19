@@ -70,10 +70,10 @@ export function createInvitationsRouter({
   router.post(
     '/invitations',
     ipLimit,
-    requireOrigin,
-    requireClientHeader,
     authenticate,
     requireRole('coordinador'),
+    requireOrigin,
+    requireClientHeader,
     prepareBody(parseIssueInvitation),
     createIssueInvitationController({ publicOrigin, issue }),
     handleRouteError,
