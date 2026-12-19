@@ -38,6 +38,22 @@ export async function findUserById(userId) {
   return user ? toPublicUser(user) : null
 }
 
+// Identidad provisionada por el servidor sin contraseña (S4-13): pendiente
+// de invitación, inaccesible para el login hasta activarla. El rol y la
+// empresa los decide el alta, nunca el futuro titular.
+export async function createPendingUser(data) {
+  const user = await User.create({
+    name: data.name,
+    email: normalizeEmail(data.email),
+    role: data.role,
+    companyId: data.companyId,
+    isActive: false,
+    activation: { state: 'pending' },
+  })
+
+  return toPublicUser(user)
+}
+
 export async function createUser(data) {
   const user = await User.create({
     name: data.name,

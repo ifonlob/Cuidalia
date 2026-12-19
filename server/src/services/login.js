@@ -11,7 +11,7 @@ const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000
 
 export async function verifyLoginCredentials({ email, password }, findUserForLogin) {
   const user = await findUserForLogin(email)
-  const matches = await verifyPassword(password, user == null ? dummyPasswordHash : user.passwordHash)
+  const matches = await verifyPassword(password, user?.passwordHash ?? dummyPasswordHash)
   return matches && user?.isActive === true ? user : null
 }
 
