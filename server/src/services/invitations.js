@@ -95,7 +95,10 @@ function invalidInvitation(targetExists) {
  * Dos activaciones simultáneas con el mismo token no pueden prosperar
  * ambas. Cualquier rechazo lleva el mismo código `INVITATION_INVALID`.
  */
-export async function activateInvitation({ userId, token, password, now = new Date() }) {
+export async function activateInvitation(
+  { userId, token, password, now = new Date() },
+  { hashPasswordFn = hashPassword } = {},
+) {
   const user = await User.findById(userId)
     .select('_id isActive activation.state activation.expiresAt +activation.tokenHash +passwordHash')
     .lean()
@@ -126,7 +129,7 @@ export async function activateInvitation({ userId, token, password, now = new Da
     throw invalidInvitation(targetExists)
   }
 
-  const passwordHash = await hashPassword(password)
+  const passwordHash = await hashPasswordFn(password)
 
   const result = await User.updateOne(
     {

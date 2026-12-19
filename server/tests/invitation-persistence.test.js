@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import User from '../src/models/User.js'
 import { activateInvitation, issueInvitation } from '../src/services/invitations.js'
+import { hashPassword } from '../src/utils/password.js'
 import { verifyLoginCredentials } from '../src/services/login.js'
 import {
   createPendingUser,
@@ -321,5 +322,117 @@ describe('activación de invitaciones (S4-13)', () => {
     const loser = passwords[1 - results.findIndex((r) => r.status === 'fulfilled')]
     expect(await loginWorks(winner)).not.toBeNull()
     expect(await loginWorks(loser)).toBeNull()
+  })
+})
+
+describe('concurrencia determinista de activaciones (S4-13)', () => {
+  beforeAll(async () => {
+    await connectTestDatabase('invitation_persistence')
+    await User.syncIndexes()
+  })
+
+  afterAll(async () => {
+    await disconnectTestDatabase()
+  })
+
+  beforeEach(async () => {
+    await clearCollections(User)
+  })
+
+  const PASSWORD = 'una-clave-larga-15'
+
+  async function invitedPending() {
+    const pending = await createPendingUser({
+      name: 'Luis Pendiente',
+      email: 'luis@cuidalia.example',
+      role: 'cuidador',
+      companyId: COMPANY_ID,
+    })
+    const issued = await issueInvitation({ companyId: COMPANY_ID, userId: pending._id })
+    return { pending, issued }
+  }
+
+  function barrierHasher(parties) {
+    let arrived = 0
+    let release
+    const gate = new Promise((resolve) => { release = resolve })
+    return {
+      async hashPasswordFn(password) {
+        arrived += 1
+        if (arrived === parties) release()
+        await gate
+        return hashPassword(password)
+      },
+      arrivedCount: () => arrived,
+    }
+  }
+
+  it('ambas lecturas preceden a ambas escrituras y solo una activación gana', async () => {
+    const { pending, issued } = await invitedPending()
+    const barrier = barrierHasher(2)
+    const passwords = ['primera-clave-larga', 'segunda-clave-larga']
+
+    const results = await Promise.allSettled(passwords.map((password) => activateInvitation(
+      { userId: pending._id, token: issued.token, password },
+      { hashPasswordFn: barrier.hashPasswordFn },
+    )))
+
+    expect(barrier.arrivedCount()).toBe(2)
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1)
+    expect(results.find((r) => r.status === 'rejected').reason).toMatchObject({ code: 'INVITATION_INVALID' })
+
+    const winner = passwords[results.findIndex((r) => r.status === 'fulfilled')]
+    const loser = passwords[1 - results.findIndex((r) => r.status === 'fulfilled')]
+    expect(await verifyLoginCredentials(
+      { email: 'luis@cuidalia.example', password: winner }, findUserForLogin,
+    )).not.toBeNull()
+    expect(await verifyLoginCredentials(
+      { email: 'luis@cuidalia.example', password: loser }, findUserForLogin,
+    )).toBeNull()
+  }, 15000)
+
+  it('rechaza al expirar entre la lectura inicial y la escritura definitiva', async () => {
+    const { pending, issued } = await invitedPending()
+    const barrier = barrierHasher(1)
+
+    const activation = activateInvitation(
+      { userId: pending._id, token: issued.token, password: PASSWORD },
+      { hashPasswordFn: barrier.hashPasswordFn },
+    )
+    await barrier.arrivedPromise?.catch(() => {})
+    // Esperar hasta que la activación está pausada en el hash (ya leyó la invitación).
+    while (barrier.arrivedCount() === 0) {
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    await User.updateOne({ _id: pending._id }, { $set: { 'activation.expiresAt': new Date(Date.now() - 1000) } })
+
+    await expect(activation).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
+    const stored = await User.findById(pending._id).select('_id isActive').lean()
+    expect(stored.isActive).toBe(false)
+  }, 15000)
+
+  it('una renovación durante la activación en curso invalida al token anterior', async () => {
+    const { pending, issued } = await invitedPending()
+    const barrier = barrierHasher(1)
+
+    const activation = activateInvitation(
+      { userId: pending._id, token: issued.token, password: PASSWORD },
+      { hashPasswordFn: barrier.hashPasswordFn },
+    )
+    while (barrier.arrivedCount() === 0) {
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    await issueInvitation({ companyId: COMPANY_ID, userId: pending._id })
+
+    await expect(activation).rejects.toMatchObject({ code: 'INVITATION_INVALID' })
+  }, 15000)
+
+  it('una renovación posterior a una activación confirmada se rechaza', async () => {
+    const { pending, issued } = await invitedPending()
+    await activateInvitation({ userId: pending._id, token: issued.token, password: PASSWORD })
+
+    await expect(issueInvitation({ companyId: COMPANY_ID, userId: pending._id }))
+      .rejects.toMatchObject({ code: 'INVALID_INVITATION_STATE' })
   })
 })
