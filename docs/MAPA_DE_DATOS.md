@@ -20,10 +20,11 @@ Este apartado describe el esquema acordado, no modelos ya implementados. Véanse
 | `_id` | `ObjectId` | Identificador único generado por MongoDB. |
 | `name` | `String` | Obligatorio, sin espacios sobrantes al principio ni al final. |
 | `email` | `String` | Obligatorio, usa `trim().toLowerCase()` e índice único global `{ email: 1 }`. |
-| `passwordHash` | `String` | Obligatorio, excluido de las consultas por defecto (`select: false`). Solo se selecciona expresamente en las operaciones que lo necesitan. |
-| `role` | `String` | Uno de `coordinador` o `cuidador`. |
+| `passwordHash` | `String` | Obligatorio salvo en cuentas pendientes de activación (S4-13). Excluido por defecto (`select: false`). |
+| `role` | `String` | Uno de `coordinador` o `cuidador`. Lo fija el servidor al provisionar. |
 | `companyId` | `ObjectId` | Obligatorio. Pertenece a la empresa asignada por el servidor; no requiere un modelo de administración de empresas para el MVP. |
-| `isActive` | `Boolean` | Obligatorio, `true` por defecto. |
+| `isActive` | `Boolean` | Obligatorio, `true` por defecto. `false` en cuentas pendientes y desactivadas. |
+| `activation` | subdocumento | Solo en cuentas pendientes: `{ state:'pending', tokenHash?, expiresAt? }`. `tokenHash` es la huella SHA-256 del token de invitación (`select:false`); el token en claro nunca se persiste. Se elimina al activar. Propuesta implementada en la rama de #221, **pendiente de ratificación del equipo** (contrato en la PR #328). |
 | `createdAt`, `updatedAt` | `Date` | Gestionados automáticamente. |
 
 ### AuthSession

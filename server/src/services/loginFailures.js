@@ -1,3 +1,5 @@
+const MAX_ENTRIES = 10_000
+
 export function createLoginFailureLimiter({
   maxFailures = 10,
   windowMs = 15 * 60 * 1000,
@@ -44,6 +46,11 @@ export function createLoginFailureLimiter({
 
       const entry = readEntry(key)
       if (!entry) {
+        // Tope de memoria: los identificadores inventados no pueden crecer
+        // sin límite; se expulsa la entrada más antigua al crear una nueva.
+        while (entries.size >= MAX_ENTRIES) {
+          entries.delete(entries.keys().next().value)
+        }
         entries.set(key, { count: 1, resetAt: now() + windowMs })
         return
       }

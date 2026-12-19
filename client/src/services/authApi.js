@@ -20,6 +20,12 @@ export function createAuthApi({ client, clientHeader = 'web' } = {}) {
       })
     },
 
+    activate({ userId, token, password }) {
+      return client.post('/auth/activate', { userId, token, password }, {
+        headers: { 'X-Cuidalia-Client': clientHeader },
+      })
+    },
+
     login({ email, password }) {
       return client.post('/auth/login', { email, password }, {
         headers: { 'X-Cuidalia-Client': clientHeader },

@@ -63,4 +63,17 @@ describe('createLoginFailureLimiter', () => {
   ])('rechaza configuración inválida %p', (options, message) => {
     expect(() => createLoginFailureLimiter(options)).toThrow(message)
   })
+
+  it('acota el mapa expulsando la entrada más antigua al superar el máximo', () => {
+    const clock = createClock()
+    const limiter = createLoginFailureLimiter({ maxFailures: 1, windowMs: 60_000, now: clock.now })
+
+    limiter.recordFailure('primera@example.test')
+    for (let i = 0; i < 10_000; i += 1) {
+      limiter.recordFailure(`relleno-${i}@example.test`)
+    }
+
+    expect(limiter.check('primera@example.test').allowed).toBe(true)
+    expect(limiter.check('relleno-9999@example.test').allowed).toBe(false)
+  })
 })
