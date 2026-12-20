@@ -9,6 +9,7 @@ import { createValidateOrigin } from './middlewares/requireAllowedOrigin.js'
 import { createAuthRouter } from './routes/auth.js'
 import { createCsrfRouter } from './routes/csrf.js'
 import healthRouter from './routes/health.js'
+import { createInvitationsRouter } from './routes/invitations.js'
 import { createLogoutRouter } from './routes/logout.js'
 import { createRefreshRouter } from './routes/refresh.js'
 import { createVisitsRouter } from './routes/visits.js'
@@ -37,6 +38,11 @@ export function createApp({ securityConfig, jwtConfig } = {}) {
     }))
     app.use('/api/auth', createLogoutRouter({
       findSessionByRefreshHash, revokeSession, validateOrigin, validateCsrf: validateCsrfToken,
+    }))
+    app.use('/api/auth', createInvitationsRouter({
+      validateOrigin,
+      publicOrigin: securityConfig.publicOrigin,
+      authenticate: createAuthenticate({ config: jwtConfig, findSessionById, findUserById }),
     }))
     app.use('/api/auth', createRefreshRouter({
       findSessionByRefreshHash, findUserById, validateOrigin,

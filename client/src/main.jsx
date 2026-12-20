@@ -6,12 +6,12 @@ import { AuthProvider } from './features/auth/AuthProvider.jsx'
 import { createClientSession } from './features/auth/clientAuth.js'
 import './index.css'
 
-const { manager, visitsApi } = createClientSession()
+const { manager, visitsApi, activateAccount } = createClientSession()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider manager={manager}>
-      <App visitsApi={visitsApi} />
+      <App visitsApi={visitsApi} activateAccount={activateAccount} />
     </AuthProvider>
   </StrictMode>,
 )
