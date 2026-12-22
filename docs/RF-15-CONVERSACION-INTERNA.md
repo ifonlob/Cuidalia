@@ -14,7 +14,7 @@ Esto describe las propiedades de React, no campos HTTP. La futura vista debe ree
 
 ## Propuesta para ratificación antes del backend
 
-Estas opciones no constan como acuerdo del equipo. No se ha modificado `DECISIONES.md`.
+Irene aprobó individualmente que el nuevo titular lea desde el inicio de su asignación vigente y que el anterior pierda acceso, conservando su autoría histórica. También aprobó la propuesta de texto, autoría, orden, paginación y colección separada. No consta ratificación del equipo ni confirmación de Alejandro sobre el dato persistido que delimita la asignación y la coordinación con #259. No se ha modificado `DECISIONES.md`.
 
 | Grupo | Propuesta y decisión pendiente |
 | --- | --- |
