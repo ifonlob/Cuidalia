@@ -38,4 +38,14 @@ D9/D11 se mantienen: rol prohibido `403`; visita ajena e inexistente indistingui
 
 Desde `client/` con Node 24.24.0: `npm test -- src/features/visits/VisitConversation.test.jsx` RED (6 fallos por falta del componente) y GREEN (6/6); `npm test` 164/164; `npm run lint`, `npm run build` y `git diff --check` correctos.
 
-Chromium e Impeccable: capturas de la página aislada a 1440×900, 768×900 y 390×844, con una cadena larga sin espacios ajustada al panel y etiquetas HTML visibles como texto. Se comprobó con Tab y Enter el foco visible, el anuncio de carga, el fallo y el reintento. A 390 px, el botón mide 181×44 px, su texto tiene contraste 9,9:1 y el foco tiene contorno de 2 px. La página temporal se retiró. No se ejecutó una prueba de persistencia ni de autorización de RF-15.
+Chromium e Impeccable: capturas de la página aislada con una cadena larga sin espacios ajustada al panel y etiquetas HTML visibles como texto. A 390 px, el botón mide 181×44 px y su texto tiene contraste 9,9:1.
+
+Se repitió el recorrido en Chromium 160 con el mismo doble, abriendo la página de nuevo para cada tamaño y comprobando `innerWidth` e `innerHeight`. Se enviaron pulsaciones de teclado al navegador:
+
+| Ventana medida | `Tab` | Primer `Enter` | Segundo `Enter` sobre «Reintentar» |
+| --- | --- | --- | --- |
+| 1440×900 | Foco visible de 2 px en «Actualizar conversación». | «Cargando mensajes…», después alerta de error y lista oculta. | «Cargando mensajes…», después dos mensajes recuperados y foco conservado. |
+| 768×900 | Foco visible de 2 px en «Actualizar conversación». | «Cargando mensajes…», después alerta de error y lista oculta. | «Cargando mensajes…», después dos mensajes recuperados y foco conservado. |
+| 390×844 | Foco visible de 2 px en «Actualizar conversación». | «Cargando mensajes…», después alerta de error y lista oculta. | «Cargando mensajes…», después dos mensajes recuperados y foco conservado. |
+
+En las tres ventanas el botón quedó inactivo durante la carga sin perder el foco. La recuperación no dejó alerta, mantuvo el HTML como texto literal y no produjo desbordamiento horizontal. La página temporal se retiró. La comprobación no acredita persistencia ni autorización de RF-15.
