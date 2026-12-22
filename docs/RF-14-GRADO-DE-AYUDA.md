@@ -1,6 +1,6 @@
 # RF-14 · Grado de ayuda por actividad (S7-13 / #283)
 
-Contrato del validador independiente. El grado describe la ayuda que se prestó en una actividad concreta de una visita; no es una puntuación general de autonomía ni una evaluación clínica. La [decisión de dominio](DECISIONES.md#2026-12-22--283--rf-14--grado-de-ayuda-por-actividad) recoge las confirmaciones de Daniel y Pablo comunicadas por Irene.
+Contrato del validador independiente aprobado individualmente por Irene. El grado describe la ayuda que se prestó en una actividad concreta de una visita; no es una puntuación general de autonomía ni una evaluación clínica. El [registro de la decisión](DECISIONES.md#2026-12-22--283--rf-14--grado-de-ayuda-por-actividad) distingue esa aprobación de la ratificación de Daniel sobre la semántica y la confirmación de Pablo sobre #278, ambas pendientes.
 
 ## Valor que valida #283
 
@@ -50,7 +50,7 @@ Partir del ejemplo [V2 de S7](PLANIFICACION_SPRINTS.md#L1629): visita asignada, 
 
 ## Frontera con #278 y #284
 
-#278 comprobará identidad, rol, empresa, titularidad, estado, versión y elegibilidad en el servidor, sin confiar en una bandera del cliente. El estado persistido o la transición autorizada a realizada da la evidencia de elegibilidad. Resultado y grado deben actualizarse juntos; si una condición falla, no cambia ninguno. Se mantienen las precedencias de D9/D11: autorización antes de revelar un conflicto de estado. El contrato de #278 concretará ruta, campos públicos, respuestas y almacenamiento.
+La frontera propuesta para #278, pendiente de confirmación por Pablo, sitúa las comprobaciones de identidad, rol, empresa, titularidad, estado, versión y elegibilidad en el servidor, sin confiar en una bandera del cliente. El estado persistido o la transición autorizada a realizada da la evidencia de elegibilidad. Resultado y grado deben actualizarse juntos; si una condición falla, no cambia ninguno. Se mantienen las precedencias de D9/D11: autorización antes de revelar un conflicto de estado. El contrato de #278 concretará ruta, campos públicos, respuestas y almacenamiento.
 
 #284 consumirá el resultado autorizado y probará el control y la recarga. Compartir la tarea con un familiar no autoriza a compartir el grado. No se ha modificado `Visit`, añadido rutas ni implementado persistencia o proyección familiar en este incremento.
 
