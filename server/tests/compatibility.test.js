@@ -185,4 +185,39 @@ describe('rankEligibleCandidates', () => {
       factors: [{ points: 50 }, { points: 50 }],
     })
   })
+
+  it('matches an integer reference across 1890 matrices and reversed input', () => {
+    for (let total = 1; total <= 60; total += 1) {
+      for (let matched = 0; matched <= total; matched += 1) {
+        const preferences = { matched, total }
+        const input = [
+          candidate(firstId, preferences, false),
+          candidate(secondId, preferences, true),
+          candidate(thirdId, preferences, null),
+        ]
+        const scaled = matched * 5000
+        let cents = Math.floor(scaled / total)
+        if ((scaled % total) * 2 >= total) cents += 1
+
+        const result = rankEligibleCandidates(input)
+        expect(result).toEqual(rankEligibleCandidates([...input].reverse()))
+        expect(result.map(({ id, score }) => [id, score])).toEqual([
+          [secondId, (5000 + cents) / 100],
+          [firstId, cents / 100],
+          [thirdId, null],
+        ])
+      }
+    }
+  })
+
+  it('computes the maximum score with maximum safe integer counts', () => {
+    const total = Number.MAX_SAFE_INTEGER
+    const [result] = rankEligibleCandidates([candidate(firstId, { matched: total, total }, true)])
+
+    expect(result).toMatchObject({ score: 100, factors: [{ points: 50 }, { points: 50 }] })
+  })
+
+  it('rejects a canonical ID followed by a newline', () => {
+    expect(() => rankEligibleCandidates([candidate(`${firstId}\n`)])).toThrow(TypeError)
+  })
 })
