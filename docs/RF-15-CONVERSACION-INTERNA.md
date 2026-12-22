@@ -24,6 +24,8 @@ Irene aprobó individualmente que el nuevo titular lea desde el inicio de su asi
 
 D9/D11 se mantienen: rol prohibido `403`; visita ajena e inexistente indistinguibles para un rol permitido (`404`); cualquier conflicto de dominio solo después de comprobar pertenencia. Tras ratificar, el modelo, la validación y el servicio pueden verificarse con visitas y asignaciones aisladas sin montar #250; la reasignación completa exige el flujo real de #253/#259.
 
+Irene concretó dos comprobaciones para la integración. Para acreditar persistencia, enviar por la operación real, confirmar la escritura y recuperar el mensaje en una petición autenticada nueva, independiente del estado de React. Para acreditar la reasignación, comprobar que, si #259 la hace efectiva primero, el envío concurrente del titular anterior no se confirma ni deja un mensaje guardado. Una comprobación de titularidad anterior a la inserción no basta: la autorización debe seguir vigente al hacerse efectiva la escritura. El servidor obtiene autor, empresa y fecha de fuentes propias y toma la frontera del historial del nuevo titular de la asignación persistida. Alejandro aún debe confirmar con #259 tanto ese dato como el mecanismo que coordina ambas operaciones.
+
 ## Matriz de aceptación
 
 | Caso | Evidencia actual | Pendiente |
