@@ -78,7 +78,7 @@ export default function WorkersPage({ workersApi }) {
       q: appliedQuery || undefined,
       limit: PAGE_LIMIT,
       offset,
-      deactivated: includeDeactivated || undefined,
+      includeDeactivated: includeDeactivated || undefined,
       signal: controller.signal,
     })
       .then(({ workers, total }) => {

@@ -17,10 +17,10 @@ describe('createWorkersApi', () => {
     const api = createWorkersApi({ client })
     const { signal } = new AbortController()
 
-    await expect(api.getWorkers({ q: 'ana', limit: 50, offset: 0, deactivated: true, signal }))
+    await expect(api.getWorkers({ q: 'ana', limit: 50, offset: 0, includeDeactivated: true, signal }))
       .resolves.toBe(data)
     expect(client.get).toHaveBeenCalledExactlyOnceWith('/workers', {
-      params: { q: 'ana', limit: 50, offset: 0, deactivated: true },
+      params: { q: 'ana', limit: 50, offset: 0, includeDeactivated: true },
       signal,
     })
   })

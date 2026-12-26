@@ -14,12 +14,12 @@ export function createWorkersApi({ client } = {}) {
   }
 
   return {
-    async getWorkers({ q, limit, offset, deactivated, signal } = {}) {
+    async getWorkers({ q, limit, offset, includeDeactivated, signal } = {}) {
       const params = {}
       if (q !== undefined) params.q = q
       if (limit !== undefined) params.limit = limit
       if (offset !== undefined) params.offset = offset
-      if (deactivated !== undefined) params.deactivated = deactivated
+      if (includeDeactivated !== undefined) params.includeDeactivated = includeDeactivated
 
       const response = await client.get('/workers', { params, signal })
       return response.data
