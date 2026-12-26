@@ -241,3 +241,76 @@ describe('listado y detalle de trabajadores (#222 incremento 1)', () => {
     expect(foreignResponse.body.error.code).toBe('RESOURCE_NOT_FOUND')
   })
 })
+
+function postWorker(token, body) {
+  let req = request(app).post('/api/workers').set('Content-Type', 'application/json')
+  if (token) req = req.set('Authorization', `Bearer ${token}`)
+  return req.send(body)
+}
+
+describe('alta de trabajadores (#222 incremento 2)', () => {
+  it('exige coordinador: sin token 401 y con rol cuidador 403', async () => {
+    const body = { name: 'Nueva Demo', email: uniqueEmail('alta') }
+    expect((await postWorker(null, body)).status).toBe(401)
+
+    const caregiver = await activeWorker('Cuidador Demo')
+    const forbidden = await postWorker(await bearerFor(caregiver), body)
+    expect(forbidden.status).toBe(403)
+  })
+
+  it('crea una cuenta pendiente con rol y empresa fijados por el servidor', async () => {
+    const { token } = await coordinator()
+    const email = uniqueEmail('alta')
+
+    const response = await postWorker(token, { name: '  Nueva Demo  ', email })
+
+    expect(response.status).toBe(201)
+    expect(response.body.worker).toMatchObject({
+      name: 'Nueva Demo',
+      email,
+      role: 'cuidador',
+      companyId: String(COMPANY_ID),
+      accountState: 'pending',
+      assignable: false,
+      invitation: { status: 'none', expiresAt: null },
+    })
+    expect(JSON.stringify(response.body)).not.toContain('passwordHash')
+    expect(JSON.stringify(response.body)).not.toContain('tokenHash')
+
+    const stored = await User.findById(response.body.worker._id)
+      .select('_id +passwordHash')
+      .lean()
+    expect(stored.passwordHash).toBeUndefined()
+  })
+
+  it('responde 409 sin duplicar cuando el email global ya existe', async () => {
+    const { token } = await coordinator()
+    const existing = await activeWorker('Ya Existe')
+    const before = await User.countDocuments({ email: existing.email })
+
+    const response = await postWorker(token, { name: 'Duplicada', email: existing.email })
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('RESOURCE_STATE_CONFLICT')
+    expect(await User.countDocuments({ email: existing.email })).toBe(before)
+  })
+
+  it('rechaza campos del servidor, tipos manipulados y datos incompletos con 400', async () => {
+    const { token } = await coordinator()
+    const email = uniqueEmail('alta')
+
+    for (const body of [
+      { name: 'Nueva', email, role: 'coordinador' },
+      { name: 'Nueva', email, companyId: String(OTHER_COMPANY_ID) },
+      { name: 'Nueva', email: { $ne: null } },
+      { name: '   ', email },
+      { email },
+      { name: 'Nueva' },
+      { name: 'Nueva', email: 'no-es-un-email' },
+    ]) {
+      const response = await postWorker(token, body)
+      expect(response.status, JSON.stringify(body)).toBe(400)
+      expect(response.body.error.code).toBe('VALIDATION_ERROR')
+    }
+  })
+})

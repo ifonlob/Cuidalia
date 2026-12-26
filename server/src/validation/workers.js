@@ -1,3 +1,7 @@
+import { z } from 'zod'
+
+import { normalizeEmail } from '../utils/normalizeEmail.js'
+
 // Validación de la consulta del directorio de trabajadores (#222).
 // Mismo contrato de resultado que parseVisitsPeriod: { success, data?, details? }.
 
@@ -57,4 +61,13 @@ export function parseWorkersQuery(query = {}) {
   }
 
   return { success: true, data: { q, limit, offset, includeDeactivated } }
+}
+
+const createWorkerSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().transform(normalizeEmail).pipe(z.email().max(254)),
+})
+
+export function parseCreateWorker(body) {
+  return createWorkerSchema.safeParse(body)
 }

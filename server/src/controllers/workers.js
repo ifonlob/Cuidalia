@@ -35,6 +35,29 @@ export function createListWorkersController({ listWorkers }) {
   }
 }
 
+export function createWorkerController({ createWorker }) {
+  if (typeof createWorker !== 'function') {
+    throw new TypeError('Falta createWorker para dar de alta.')
+  }
+
+  return async function postWorker(req, res, next) {
+    try {
+      const worker = await createWorker({ companyId: req.user.companyId, ...req.body })
+      return res.status(201).json({ worker })
+    } catch (error) {
+      if (error?.code === 'DUPLICATE_EMAIL') {
+        return res.status(409).json({
+          error: {
+            code: 'RESOURCE_STATE_CONFLICT',
+            message: 'La petición no se puede completar en el estado actual.',
+          },
+        })
+      }
+      return handleWorkersError(error, res, next)
+    }
+  }
+}
+
 export function createGetWorkerController({ findWorkerByIdForCompany }) {
   if (typeof findWorkerByIdForCompany !== 'function') {
     throw new TypeError('Falta findWorkerByIdForCompany para el detalle.')

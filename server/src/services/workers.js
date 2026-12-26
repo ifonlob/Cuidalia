@@ -1,6 +1,7 @@
 import { Types } from 'mongoose'
 
 import User from '../models/User.js'
+import { createPendingUser } from './users.js'
 
 // Directorio de trabajadores (#222, contrato provisional DG-03 aprobado
 // individualmente por la responsable: sin ratificación colectiva todavía).
@@ -71,6 +72,20 @@ export async function listWorkers(companyId, { q, limit, offset, includeDeactiva
     .lean()
 
   return { workers: users.map((user) => toWorkerDto(user, now)), total }
+}
+
+export async function createWorker({ companyId, name, email }) {
+  try {
+    const created = await createPendingUser({ name, email, role: 'cuidador', companyId })
+    return toWorkerDto(created)
+  } catch (error) {
+    if (error?.code === 11000) {
+      const duplicate = new Error('El correo electrónico ya está registrado.')
+      duplicate.code = 'DUPLICATE_EMAIL'
+      throw duplicate
+    }
+    throw error
+  }
 }
 
 export async function findWorkerByIdForCompany(companyId, workerId, now = new Date()) {
