@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
+import { mongo } from 'mongoose'
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createApp } from '../src/app.js'
 import AssistedPerson from '../src/models/AssistedPerson.js'
@@ -470,6 +471,23 @@ describe('desactivación y revocación (#222 incremento 4)', () => {
     expect((await getWorkers(workerToken)).status).toBe(401)
   })
 
+  it('no expone nombres ajenos en el detalle de impedimentos', async () => {
+    const { token } = await coordinator()
+    const worker = await activeWorker('Con Visita Incoherente')
+    const visit = await futureVisitFor(worker)
+    await AssistedPerson.updateOne(
+      { _id: visit.assistedPersonId },
+      { $set: { companyId: OTHER_COMPANY_ID } },
+    )
+
+    const response = await postDeactivate(token, String(worker._id))
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.details).toEqual([
+      expect.objectContaining({ visitId: String(visit._id), assistedPersonName: null }),
+    ])
+  })
+
   it('reanuda una desactivación parcial sin reevaluar los bloqueos', async () => {
     const { token } = await coordinator()
     const worker = await activeWorker('Parcial')
@@ -561,14 +579,24 @@ describe('refresh tras desactivar y recuperación (#222)', () => {
     const worker = await activeWorker('Ventana')
     const refresh = await workerSessionWithRefresh(worker)
 
-    // Fallo controlado simulado por el estado intermedio: la cuenta ya
-    // está inactiva (paso 1), la sesión aún no fue revocada (paso 2) y
-    // una visita futura no debe atrapar la recuperación.
-    await User.updateOne({ _id: worker._id }, { $set: { isActive: false } })
+    const revocation = vi.spyOn(AuthSession, 'updateMany')
+      .mockRejectedValueOnce(new mongo.MongoNetworkError('Fallo controlado de prueba.'))
+    try {
+      const failed = await postDeactivate(token, String(worker._id))
+      expect(failed.status).toBe(503)
+      expect(failed.body.error.code).toBe('SERVICE_UNAVAILABLE')
+    } finally {
+      revocation.mockRestore()
+    }
+
+    expect(await User.findById(worker._id).lean()).toMatchObject({ isActive: false })
+    expect(await AuthSession.findById(refresh.session._id).lean()).toMatchObject({ revokedAt: null })
+    // Una visita aparecida tras el primer paso no debe atrapar el reintento.
     await futureVisitFor(worker)
 
     const inWindow = await postRefresh(refresh)
     expect(inWindow.status).toBe(401)
+    expect(inWindow.body.error.code).toBe('REFRESH_TOKEN_INVALID')
     expect(inWindow.headers['set-cookie']).toBeUndefined()
 
     const recovered = await postDeactivate(token, String(worker._id))
@@ -579,6 +607,7 @@ describe('refresh tras desactivar y recuperación (#222)', () => {
 
     const afterRecovery = await postRefresh(refresh)
     expect(afterRecovery.status).toBe(401)
+    expect(afterRecovery.body.error.code).toBe('SESSION_REVOKED')
     expect(afterRecovery.headers['set-cookie']).toBeUndefined()
   })
 })

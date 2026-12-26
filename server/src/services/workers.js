@@ -158,7 +158,7 @@ export async function deactivateWorker(companyId, workerId, now = new Date()) {
     if (totalBlockedVisits > 0) {
       const visits = await Visit.find(blockerFilter)
         .select('_id assistedPersonId startAt endAt')
-        .populate('assistedPersonId', 'name')
+        .populate({ path: 'assistedPersonId', select: 'name', match: { companyId } })
         .sort({ startAt: 1, _id: 1 })
         .limit(MAX_BLOCKER_DETAILS)
         .lean()

@@ -30,9 +30,11 @@ cuenta, no disponibilidad horaria.
 ## Garantías acreditadas (tests/workers-http.integration.test.js)
 
 - Aislamiento por empresa y precedencias 401/403/400/404/409.
-- Desactivación en dos pasos reanudable: si el paso 2 (revocación
-  total, motivo `account_deactivated`) quedó pendiente, el reintento
-  lo completa **sin reevaluar** los bloqueos ya decididos.
+- Desactivación en dos pasos reanudable: la suite inyecta un fallo
+  de red en la escritura de revocación y verifica `503`, cuenta
+  inactiva y sesión aún sin revocar en MongoDB. El reintento con la
+  escritura real completa la revocación (`account_deactivated`),
+  **sin reevaluar** los bloqueos ya decididos.
 - Tras el paso 1, la cuenta inactiva no supera `authenticate` ni la
   renovación por refresh (rechazo acreditado en la ventana previa a
   la revocación y tras ella, sin reemisión de cookies).
