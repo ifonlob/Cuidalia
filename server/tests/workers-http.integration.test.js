@@ -1,0 +1,243 @@
+import { randomBytes } from 'node:crypto'
+import request from 'supertest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import { createApp } from '../src/app.js'
+import AuthSession from '../src/models/AuthSession.js'
+import User from '../src/models/User.js'
+import { createSession } from '../src/services/sessions.js'
+import { createPendingUser, createUser } from '../src/services/users.js'
+import { issueAccessToken } from '../src/utils/issueAccessToken.js'
+import {
+  COMPANY_ID,
+  OTHER_COMPANY_ID,
+  sessionData,
+  userData,
+} from './helpers/persistence-fixtures.js'
+import {
+  clearCollections,
+  connectTestDatabase,
+  disconnectTestDatabase,
+} from './helpers/test-database.js'
+
+const ORIGIN = 'https://cuidalia.example'
+const jwtConfig = { secret: randomBytes(32) }
+
+let app
+let counter = 0
+
+beforeAll(async () => {
+  await connectTestDatabase('workers_http')
+  await Promise.all([User.syncIndexes(), AuthSession.syncIndexes()])
+  app = createApp({
+    securityConfig: { publicOrigin: ORIGIN, trustProxy: false },
+    jwtConfig,
+  })
+})
+
+afterAll(disconnectTestDatabase)
+
+beforeEach(async () => {
+  await clearCollections(AuthSession, User)
+})
+
+async function bearerFor(user) {
+  const session = await createSession(sessionData({
+    userId: user._id,
+    currentRefreshHash: randomBytes(16).toString('hex'),
+  }))
+  return issueAccessToken(
+    { userId: String(user._id), sessionId: String(session._id), expiresAt: session.expiresAt },
+    jwtConfig,
+  )
+}
+
+function uniqueEmail(prefix) {
+  counter += 1
+  return `${prefix}${counter}@cuidalia.example`
+}
+
+async function coordinator(companyId = COMPANY_ID) {
+  const user = await createUser(userData({
+    email: uniqueEmail('coordinacion'), role: 'coordinador', companyId,
+  }))
+  return { user, token: await bearerFor(user) }
+}
+
+async function activeWorker(name, companyId = COMPANY_ID) {
+  return createUser(userData({ name, email: uniqueEmail('activa'), companyId }))
+}
+
+async function pendingWorker(name, companyId = COMPANY_ID) {
+  return createPendingUser({
+    name, email: uniqueEmail('pendiente'), role: 'cuidador', companyId,
+  })
+}
+
+async function invitedWorker(name, { expired = false, companyId = COMPANY_ID } = {}) {
+  const pending = await pendingWorker(name, companyId)
+  const expiresAt = new Date(Date.now() + (expired ? -60_000 : 3_600_000))
+  await User.updateOne(
+    { _id: pending._id },
+    { $set: { activation: { state: 'pending', tokenHash: 'a'.repeat(64), expiresAt } } },
+  )
+  return { ...pending, activation: { state: 'pending', tokenHash: 'a'.repeat(64), expiresAt } }
+}
+
+async function deactivatedWorker(name, companyId = COMPANY_ID) {
+  return createUser(userData({
+    name, email: uniqueEmail('desactivada'), companyId, isActive: false,
+  }))
+}
+
+function getWorkers(token, query = '') {
+  let req = request(app).get(`/api/workers${query}`)
+  if (token) req = req.set('Authorization', `Bearer ${token}`)
+  return req
+}
+
+function getWorker(token, id) {
+  let req = request(app).get(`/api/workers/${id}`)
+  if (token) req = req.set('Authorization', `Bearer ${token}`)
+  return req
+}
+
+describe('listado y detalle de trabajadores (#222 incremento 1)', () => {
+  it('exige sesión de coordinación: sin token 401 y con rol cuidador 403', async () => {
+    expect((await getWorkers(null)).status).toBe(401)
+
+    const caregiver = await activeWorker('Cuidador Demo')
+    const forbidden = await getWorkers(await bearerFor(caregiver))
+    expect(forbidden.status).toBe(403)
+    expect(forbidden.body.error.code).toBe('INSUFFICIENT_ROLE')
+  })
+
+  it('rechaza la paginación y los filtros inválidos con 400 antes de consultar', async () => {
+    const { token } = await coordinator()
+
+    for (const query of ['?limit=0', '?limit=101', '?limit=abc', '?offset=-1', '?offset=1.5', '?deactivated=si']) {
+      const response = await getWorkers(token, query)
+      expect(response.status, query).toBe(400)
+      expect(response.body.error.code).toBe('VALIDATION_ERROR')
+    }
+
+    const longQ = await getWorkers(token, `?q=${'a'.repeat(101)}`)
+    expect(longQ.status).toBe(400)
+  })
+
+  it('lista activas, pendientes e invitadas de su empresa, sin desactivadas ni ajenas', async () => {
+    const { token } = await coordinator()
+    const active = await activeWorker('Bruno Activa')
+    const pending = await pendingWorker('Ana Pendiente')
+    const invited = await invitedWorker('Carla Invitada')
+    await deactivatedWorker('Dario Desactivado')
+    await activeWorker('Elena Ajena', OTHER_COMPANY_ID)
+
+    const response = await getWorkers(token)
+
+    expect(response.status).toBe(200)
+    expect(response.body.total).toBe(3)
+    expect(response.body.workers.map((worker) => worker._id)).toEqual([
+      String(pending._id), String(active._id), String(invited._id),
+    ])
+  })
+
+  it('incluye las desactivadas solo con el filtro explícito', async () => {
+    const { token } = await coordinator()
+    await deactivatedWorker('Dario Desactivado')
+    await activeWorker('Ana Activa')
+
+    const included = await getWorkers(token, '?deactivated=true')
+
+    expect(included.status).toBe(200)
+    expect(included.body.total).toBe(2)
+    const deactivated = included.body.workers.find((worker) => worker.name === 'Dario Desactivado')
+    expect(deactivated.accountState).toBe('deactivated')
+    expect(deactivated.assignable).toBe(false)
+  })
+
+  it('ordena por nombre e ID y pagina sobre el total previo', async () => {
+    const { token } = await coordinator()
+    const firstAna = await activeWorker('Ana')
+    const secondAna = await activeWorker('Ana')
+    await activeWorker('Bruno')
+
+    const page = await getWorkers(token, '?limit=2&offset=1')
+
+    expect(page.status).toBe(200)
+    expect(page.body.total).toBe(3)
+    expect(page.body.workers).toHaveLength(2)
+    expect(page.body.workers[0]._id).toBe(String(secondAna._id))
+    expect(new Set([String(firstAna._id), String(secondAna._id)]).size).toBe(2)
+  })
+
+  it('busca por nombre o email con el texto escapado y acotado', async () => {
+    const { token } = await coordinator()
+    await activeWorker('Ana.B Punto')
+    await activeWorker('AnaxB SinPunto')
+    const byEmail = await activeWorker('Carla Correo')
+
+    const escaped = await getWorkers(token, '?q=ana.b')
+    expect(escaped.body.workers.map((worker) => worker.name)).toEqual(['Ana.B Punto'])
+
+    const byMail = await getWorkers(token, `?q=${encodeURIComponent(byEmail.email)}`)
+    expect(byMail.body.workers.map((worker) => worker._id)).toEqual([String(byEmail._id)])
+  })
+
+  it('proyecta los estados derivados en servidor sin secretos', async () => {
+    const { token } = await coordinator()
+    const active = await activeWorker('Activa')
+    const pending = await pendingWorker('Pendiente')
+    const invited = await invitedWorker('Invitada')
+    const expired = await invitedWorker('Invitada Caducada', { expired: true })
+
+    const response = await getWorkers(token)
+    const byId = new Map(response.body.workers.map((worker) => [worker._id, worker]))
+
+    expect(byId.get(String(active._id))).toMatchObject({
+      accountState: 'active', assignable: true,
+      invitation: { status: 'none', expiresAt: null },
+    })
+    expect(byId.get(String(pending._id))).toMatchObject({
+      accountState: 'pending', assignable: false,
+      invitation: { status: 'none', expiresAt: null },
+    })
+    expect(byId.get(String(invited._id))).toMatchObject({
+      accountState: 'invited', assignable: false,
+    })
+    expect(byId.get(String(invited._id)).invitation.status).toBe('pending')
+    expect(byId.get(String(invited._id)).invitation.expiresAt).toEqual(expect.any(String))
+    expect(byId.get(String(expired._id)).invitation.status).toBe('expired')
+
+    const serialized = JSON.stringify(response.body)
+    expect(serialized).not.toContain('passwordHash')
+    expect(serialized).not.toContain('tokenHash')
+  })
+
+  it('devuelve el detalle propio, incluida una desactivada en solo lectura', async () => {
+    const { token } = await coordinator()
+    const deactivated = await deactivatedWorker('Detalle Desactivado')
+
+    const response = await getWorker(token, String(deactivated._id))
+
+    expect(response.status).toBe(200)
+    expect(response.body.worker).toMatchObject({
+      _id: String(deactivated._id),
+      accountState: 'deactivated',
+      assignable: false,
+    })
+  })
+
+  it('responde el mismo 404 para un trabajador ajeno y para uno inexistente', async () => {
+    const { token } = await coordinator()
+    const foreign = await activeWorker('Ajena', OTHER_COMPANY_ID)
+
+    const foreignResponse = await getWorker(token, String(foreign._id))
+    const missingResponse = await getWorker(token, '507f1f77bcf86cd799439099')
+
+    expect(foreignResponse.status).toBe(404)
+    expect(missingResponse.status).toBe(404)
+    expect(missingResponse.body).toEqual(foreignResponse.body)
+    expect(foreignResponse.body.error.code).toBe('RESOURCE_NOT_FOUND')
+  })
+})
