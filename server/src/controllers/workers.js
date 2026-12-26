@@ -58,6 +58,34 @@ export function createWorkerController({ createWorker }) {
   }
 }
 
+export function createUpdateWorkerController({ updateWorkerName }) {
+  if (typeof updateWorkerName !== 'function') {
+    throw new TypeError('Falta updateWorkerName para editar.')
+  }
+
+  return async function patchWorker(req, res, next) {
+    try {
+      const worker = await updateWorkerName(req.user.companyId, req.params.id, req.body.name)
+      if (!worker) {
+        return res.status(404).json({
+          error: { code: 'RESOURCE_NOT_FOUND', message: 'No se encontró el recurso.' },
+        })
+      }
+      return res.json({ worker })
+    } catch (error) {
+      if (error?.code === 'WORKER_DEACTIVATED') {
+        return res.status(409).json({
+          error: {
+            code: 'RESOURCE_STATE_CONFLICT',
+            message: 'La petición no se puede completar en el estado actual.',
+          },
+        })
+      }
+      return handleWorkersError(error, res, next)
+    }
+  }
+}
+
 export function createGetWorkerController({ findWorkerByIdForCompany }) {
   if (typeof findWorkerByIdForCompany !== 'function') {
     throw new TypeError('Falta findWorkerByIdForCompany para el detalle.')

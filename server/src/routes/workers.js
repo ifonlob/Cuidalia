@@ -3,11 +3,12 @@ import { json, Router } from 'express'
 import {
   createGetWorkerController,
   createListWorkersController,
+  createUpdateWorkerController,
   createWorkerController,
 } from '../controllers/workers.js'
 import { requireRole } from '../middlewares/requireRole.js'
 import { validateWorkersQuery } from '../middlewares/validateWorkersQuery.js'
-import { parseCreateWorker } from '../validation/workers.js'
+import { parseCreateWorker, parseUpdateWorker } from '../validation/workers.js'
 
 const parseJson = json({ limit: '4kb' })
 const invalidBodyErrors = new Set([
@@ -36,7 +37,7 @@ function prepareBody(parse) {
 }
 
 export function createWorkersRouter({
-  authenticate, listWorkers, findWorkerByIdForCompany, createWorker,
+  authenticate, listWorkers, findWorkerByIdForCompany, createWorker, updateWorkerName,
 }) {
   if (typeof authenticate !== 'function') {
     throw new TypeError('Falta authenticate para montar /workers.')
@@ -45,11 +46,13 @@ export function createWorkersRouter({
   const listController = createListWorkersController({ listWorkers })
   const getController = createGetWorkerController({ findWorkerByIdForCompany })
   const postController = createWorkerController({ createWorker })
+  const patchController = createUpdateWorkerController({ updateWorkerName })
   const router = Router()
 
   router.get('/', authenticate, requireRole('coordinador'), validateWorkersQuery, listController)
   router.post('/', authenticate, requireRole('coordinador'), prepareBody(parseCreateWorker), postController)
   router.get('/:id', authenticate, requireRole('coordinador'), getController)
+  router.patch('/:id', authenticate, requireRole('coordinador'), prepareBody(parseUpdateWorker), patchController)
 
   return router
 }

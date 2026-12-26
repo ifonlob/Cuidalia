@@ -314,3 +314,78 @@ describe('alta de trabajadores (#222 incremento 2)', () => {
     }
   })
 })
+
+function patchWorker(token, id, body) {
+  let req = request(app).patch(`/api/workers/${id}`).set('Content-Type', 'application/json')
+  if (token) req = req.set('Authorization', `Bearer ${token}`)
+  return req.send(body)
+}
+
+describe('edición de trabajadores (#222 incremento 3)', () => {
+  it('exige coordinador: sin token 401 y con rol cuidador 403', async () => {
+    const worker = await activeWorker('Editable')
+    expect((await patchWorker(null, String(worker._id), { name: 'Nuevo' })).status).toBe(401)
+
+    const caregiver = await activeWorker('Cuidador Demo')
+    const forbidden = await patchWorker(await bearerFor(caregiver), String(worker._id), { name: 'Nuevo' })
+    expect(forbidden.status).toBe(403)
+  })
+
+  it('edita solo el nombre de una activa y de una pendiente, sin tocar el resto', async () => {
+    const { token } = await coordinator()
+    const active = await activeWorker('Nombre Viejo')
+    const pending = await pendingWorker('Pendiente Vieja')
+
+    const renamedActive = await patchWorker(token, String(active._id), { name: '  Nombre Nuevo  ' })
+    expect(renamedActive.status).toBe(200)
+    expect(renamedActive.body.worker).toMatchObject({
+      _id: String(active._id), name: 'Nombre Nuevo', email: active.email,
+      role: 'cuidador', companyId: String(COMPANY_ID), accountState: 'active',
+    })
+
+    const renamedPending = await patchWorker(token, String(pending._id), { name: 'Pendiente Nueva' })
+    expect(renamedPending.status).toBe(200)
+    expect(renamedPending.body.worker.accountState).toBe('pending')
+  })
+
+  it('rechaza cualquier campo distinto de name con 400', async () => {
+    const { token } = await coordinator()
+    const worker = await activeWorker('Editable')
+
+    for (const body of [
+      { name: 'Nuevo', email: 'otro@cuidalia.example' },
+      { name: 'Nuevo', role: 'coordinador' },
+      { name: 'Nuevo', companyId: String(OTHER_COMPANY_ID) },
+      { name: 'Nuevo', isActive: false },
+      { name: 123 },
+      { name: '   ' },
+      {},
+    ]) {
+      const response = await patchWorker(token, String(worker._id), body)
+      expect(response.status, JSON.stringify(body)).toBe(400)
+    }
+  })
+
+  it('no edita una desactivada: 409 y el nombre guardado no cambia', async () => {
+    const { token } = await coordinator()
+    const deactivated = await deactivatedWorker('Bloqueada')
+
+    const response = await patchWorker(token, String(deactivated._id), { name: 'Nuevo' })
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('RESOURCE_STATE_CONFLICT')
+    const stored = await User.findById(deactivated._id).lean()
+    expect(stored.name).toBe('Bloqueada')
+  })
+
+  it('responde el mismo 404 para ajena e inexistente con un cuerpo válido', async () => {
+    const { token } = await coordinator()
+    const foreign = await activeWorker('Ajena', OTHER_COMPANY_ID)
+
+    const foreignResponse = await patchWorker(token, String(foreign._id), { name: 'Nuevo' })
+    const missingResponse = await patchWorker(token, '507f1f77bcf86cd799439099', { name: 'Nuevo' })
+
+    expect(foreignResponse.status).toBe(404)
+    expect(missingResponse.body).toEqual(foreignResponse.body)
+  })
+})

@@ -88,6 +88,30 @@ export async function createWorker({ companyId, name, email }) {
   }
 }
 
+export async function updateWorkerName(companyId, workerId, name) {
+  if (typeof workerId !== 'string' || !Types.ObjectId.isValid(workerId)) {
+    return null
+  }
+
+  const existing = await User.findOne({ _id: workerId, companyId, role: 'cuidador' })
+    .select('_id isActive +passwordHash')
+    .lean()
+  if (!existing) return null
+
+  if (!existing.isActive && existing.passwordHash) {
+    const conflict = new Error('Una cuenta desactivada es de solo lectura.')
+    conflict.code = 'WORKER_DEACTIVATED'
+    throw conflict
+  }
+
+  await User.updateOne(
+    { _id: workerId, companyId, role: 'cuidador' },
+    { $set: { name } },
+  )
+
+  return findWorkerByIdForCompany(companyId, workerId)
+}
+
 export async function findWorkerByIdForCompany(companyId, workerId, now = new Date()) {
   if (typeof workerId !== 'string' || !Types.ObjectId.isValid(workerId)) {
     return null

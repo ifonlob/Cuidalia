@@ -71,3 +71,11 @@ const createWorkerSchema = z.strictObject({
 export function parseCreateWorker(body) {
   return createWorkerSchema.safeParse(body)
 }
+
+const updateWorkerSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+})
+
+export function parseUpdateWorker(body) {
+  return updateWorkerSchema.safeParse(body)
+}

@@ -17,7 +17,7 @@ import { createWorkersRouter } from './routes/workers.js'
 import { createSession, findSessionById, findSessionByRefreshHash, revokeSession, rotateRefreshToken } from './services/sessions.js'
 import { findUserById, findUserForLogin } from './services/users.js'
 import { listVisitsByCompanyInPeriod } from './services/visits.js'
-import { createWorker, findWorkerByIdForCompany, listWorkers } from './services/workers.js'
+import { createWorker, findWorkerByIdForCompany, listWorkers, updateWorkerName } from './services/workers.js'
 import { validateCsrfToken } from './utils/csrfToken.js'
 
 export function createApp({ securityConfig, jwtConfig } = {}) {
@@ -43,6 +43,7 @@ export function createApp({ securityConfig, jwtConfig } = {}) {
       listWorkers,
       findWorkerByIdForCompany,
       createWorker,
+      updateWorkerName,
     }))
     app.use('/api/auth', createLogoutRouter({
       findSessionByRefreshHash, revokeSession, validateOrigin, validateCsrf: validateCsrfToken,
