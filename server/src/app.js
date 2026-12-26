@@ -13,9 +13,11 @@ import { createInvitationsRouter } from './routes/invitations.js'
 import { createLogoutRouter } from './routes/logout.js'
 import { createRefreshRouter } from './routes/refresh.js'
 import { createVisitsRouter } from './routes/visits.js'
+import { createWorkersRouter } from './routes/workers.js'
 import { createSession, findSessionById, findSessionByRefreshHash, revokeSession, rotateRefreshToken } from './services/sessions.js'
 import { findUserById, findUserForLogin } from './services/users.js'
 import { listVisitsByCompanyInPeriod } from './services/visits.js'
+import { createWorker, deactivateWorker, findWorkerByIdForCompany, listWorkers, updateWorkerName } from './services/workers.js'
 import { validateCsrfToken } from './utils/csrfToken.js'
 
 export function createApp({ securityConfig, jwtConfig } = {}) {
@@ -35,6 +37,14 @@ export function createApp({ securityConfig, jwtConfig } = {}) {
     app.use('/api/visits', createVisitsRouter({
       authenticate: createAuthenticate({ config: jwtConfig, findSessionById, findUserById }),
       listVisitsByCompanyInPeriod,
+    }))
+    app.use('/api/workers', createWorkersRouter({
+      authenticate: createAuthenticate({ config: jwtConfig, findSessionById, findUserById }),
+      listWorkers,
+      findWorkerByIdForCompany,
+      createWorker,
+      updateWorkerName,
+      deactivateWorker,
     }))
     app.use('/api/auth', createLogoutRouter({
       findSessionByRefreshHash, revokeSession, validateOrigin, validateCsrf: validateCsrfToken,

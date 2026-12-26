@@ -163,7 +163,20 @@ export async function rotateRefreshToken({
   })
 }
 
-const REVOCATION_REASONS = new Set(['logout', 'refresh_reuse', 'rotation_limit'])
+const REVOCATION_REASONS = new Set(['logout', 'refresh_reuse', 'rotation_limit', 'account_deactivated'])
+
+export async function revokeSessionsByUserId(userId, reason = 'account_deactivated', now = new Date()) {
+  if (!REVOCATION_REASONS.has(reason)) {
+    throw new RangeError('El motivo de revocación no está permitido.')
+  }
+
+  const result = await AuthSession.updateMany(
+    { userId, revokedAt: null, expiresAt: { $gt: now } },
+    { $set: { revokedAt: now, revocationReason: reason } },
+  )
+
+  return { revokedCount: result.modifiedCount }
+}
 
 export async function revokeSession(sessionId, reason, conditions = {}) {
   if (!REVOCATION_REASONS.has(reason)) {

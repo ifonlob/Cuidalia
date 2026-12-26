@@ -12,7 +12,7 @@ const authSessionSchema = new Schema(
     revokedAt: { type: Date, default: null },
     revocationReason: {
       type: String,
-      enum: ['logout', 'refresh_reuse', 'rotation_limit'],
+      enum: ['logout', 'refresh_reuse', 'rotation_limit', 'account_deactivated'],
       default: null,
     },
   },
