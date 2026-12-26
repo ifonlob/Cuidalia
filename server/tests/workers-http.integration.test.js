@@ -8,6 +8,8 @@ import AuthSession from '../src/models/AuthSession.js'
 import User from '../src/models/User.js'
 import Visit from '../src/models/Visit.js'
 import { createSession } from '../src/services/sessions.js'
+import { generateCsrfToken } from '../src/utils/csrfToken.js'
+import { generateRefreshToken, hashRefreshToken } from '../src/utils/refreshToken.js'
 import { createVisit } from '../src/services/visits.js'
 import { createPendingUser, createUser } from '../src/services/users.js'
 import { issueAccessToken } from '../src/utils/issueAccessToken.js'
@@ -118,7 +120,7 @@ describe('listado y detalle de trabajadores (#222 incremento 1)', () => {
   it('rechaza la paginación y los filtros inválidos con 400 antes de consultar', async () => {
     const { token } = await coordinator()
 
-    for (const query of ['?limit=0', '?limit=101', '?limit=abc', '?offset=-1', '?offset=1.5', '?deactivated=si']) {
+    for (const query of ['?limit=0', '?limit=101', '?limit=abc', '?offset=-1', '?offset=1.5', '?includeDeactivated=si']) {
       const response = await getWorkers(token, query)
       expect(response.status, query).toBe(400)
       expect(response.body.error.code).toBe('VALIDATION_ERROR')
@@ -150,7 +152,7 @@ describe('listado y detalle de trabajadores (#222 incremento 1)', () => {
     await deactivatedWorker('Dario Desactivado')
     await activeWorker('Ana Activa')
 
-    const included = await getWorkers(token, '?deactivated=true')
+    const included = await getWorkers(token, '?includeDeactivated=true')
 
     expect(included.status).toBe(200)
     expect(included.body.total).toBe(2)
@@ -519,5 +521,64 @@ describe('desactivación y revocación (#222 incremento 4)', () => {
       })).rejects.toMatchObject({ code: 'INACTIVE_CAREGIVER' })
     }
     expect(await Visit.countDocuments({ assistedPersonId: person._id })).toBe(0)
+  })
+})
+
+async function workerSessionWithRefresh(worker) {
+  const refreshToken = generateRefreshToken()
+  const csrfToken = generateCsrfToken()
+  const session = await createSession(sessionData({
+    userId: worker._id,
+    currentRefreshHash: hashRefreshToken(refreshToken),
+    csrfToken,
+  }))
+  return { session, refreshToken, csrfToken }
+}
+
+function postRefresh({ refreshToken, csrfToken }) {
+  return request(app)
+    .post('/api/auth/refresh')
+    .set('Origin', ORIGIN)
+    .set('Cookie', `refreshToken=${refreshToken}`)
+    .set('X-CSRF-Token', csrfToken)
+}
+
+describe('refresh tras desactivar y recuperación (#222)', () => {
+  it('rechaza el refresh cuando la sesión ya fue revocada por la desactivación', async () => {
+    const { token } = await coordinator()
+    const worker = await activeWorker('Con Refresh')
+    const refresh = await workerSessionWithRefresh(worker)
+
+    expect((await postDeactivate(token, String(worker._id))).status).toBe(200)
+
+    const response = await postRefresh(refresh)
+    expect(response.status).toBe(401)
+    expect(response.headers['set-cookie']).toBeUndefined()
+  })
+
+  it('rechaza el refresh en la ventana entre el paso 1 y la revocación, y el reintento completa', async () => {
+    const { token } = await coordinator()
+    const worker = await activeWorker('Ventana')
+    const refresh = await workerSessionWithRefresh(worker)
+
+    // Fallo controlado simulado por el estado intermedio: la cuenta ya
+    // está inactiva (paso 1), la sesión aún no fue revocada (paso 2) y
+    // una visita futura no debe atrapar la recuperación.
+    await User.updateOne({ _id: worker._id }, { $set: { isActive: false } })
+    await futureVisitFor(worker)
+
+    const inWindow = await postRefresh(refresh)
+    expect(inWindow.status).toBe(401)
+    expect(inWindow.headers['set-cookie']).toBeUndefined()
+
+    const recovered = await postDeactivate(token, String(worker._id))
+    expect(recovered.status).toBe(200)
+
+    const storedSession = await AuthSession.findById(refresh.session._id).lean()
+    expect(storedSession.revocationReason).toBe('account_deactivated')
+
+    const afterRecovery = await postRefresh(refresh)
+    expect(afterRecovery.status).toBe(401)
+    expect(afterRecovery.headers['set-cookie']).toBeUndefined()
   })
 })

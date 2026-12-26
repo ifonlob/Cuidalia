@@ -48,11 +48,11 @@ export function parseWorkersQuery(query = {}) {
   )
 
   let includeDeactivated = false
-  if (query.deactivated !== undefined) {
-    if (query.deactivated === 'true') {
+  if (query.includeDeactivated !== undefined) {
+    if (query.includeDeactivated === 'true') {
       includeDeactivated = true
-    } else if (query.deactivated !== 'false') {
-      details.push({ field: 'deactivated', message: 'Debe ser true o false.' })
+    } else if (query.includeDeactivated !== 'false') {
+      details.push({ field: 'includeDeactivated', message: 'Debe ser true o false.' })
     }
   }
 
