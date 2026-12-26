@@ -1,6 +1,7 @@
 import { json, Router } from 'express'
 
 import {
+  createDeactivateWorkerController,
   createGetWorkerController,
   createListWorkersController,
   createUpdateWorkerController,
@@ -37,7 +38,7 @@ function prepareBody(parse) {
 }
 
 export function createWorkersRouter({
-  authenticate, listWorkers, findWorkerByIdForCompany, createWorker, updateWorkerName,
+  authenticate, listWorkers, findWorkerByIdForCompany, createWorker, updateWorkerName, deactivateWorker,
 }) {
   if (typeof authenticate !== 'function') {
     throw new TypeError('Falta authenticate para montar /workers.')
@@ -47,12 +48,14 @@ export function createWorkersRouter({
   const getController = createGetWorkerController({ findWorkerByIdForCompany })
   const postController = createWorkerController({ createWorker })
   const patchController = createUpdateWorkerController({ updateWorkerName })
+  const deactivateController = createDeactivateWorkerController({ deactivateWorker })
   const router = Router()
 
   router.get('/', authenticate, requireRole('coordinador'), validateWorkersQuery, listController)
   router.post('/', authenticate, requireRole('coordinador'), prepareBody(parseCreateWorker), postController)
   router.get('/:id', authenticate, requireRole('coordinador'), getController)
   router.patch('/:id', authenticate, requireRole('coordinador'), prepareBody(parseUpdateWorker), patchController)
+  router.post('/:id/deactivate', authenticate, requireRole('coordinador'), deactivateController)
 
   return router
 }

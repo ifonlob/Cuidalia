@@ -35,7 +35,7 @@ export async function createVisit(data) {
   }
 
   const caregiver = await User.findById(data.caregiverId)
-    .select('_id companyId role')
+    .select('_id companyId role isActive')
     .lean()
 
   if (!caregiver) {
@@ -59,6 +59,13 @@ export async function createVisit(data) {
     throw referenceError(
       'INVALID_CAREGIVER_ROLE',
       'La visita debe asignarse a un usuario con rol cuidador.',
+    )
+  }
+
+  if (!caregiver.isActive) {
+    throw referenceError(
+      'INACTIVE_CAREGIVER',
+      'La visita no puede asignarse a una cuenta pendiente o desactivada.',
     )
   }
 

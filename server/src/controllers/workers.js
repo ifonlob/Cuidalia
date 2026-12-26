@@ -86,6 +86,44 @@ export function createUpdateWorkerController({ updateWorkerName }) {
   }
 }
 
+export function createDeactivateWorkerController({ deactivateWorker }) {
+  if (typeof deactivateWorker !== 'function') {
+    throw new TypeError('Falta deactivateWorker para desactivar.')
+  }
+
+  return async function postDeactivateWorker(req, res, next) {
+    try {
+      const worker = await deactivateWorker(req.user.companyId, req.params.id)
+      if (!worker) {
+        return res.status(404).json({
+          error: { code: 'RESOURCE_NOT_FOUND', message: 'No se encontró el recurso.' },
+        })
+      }
+      return res.json({ worker })
+    } catch (error) {
+      if (error?.code === 'WORKER_HAS_UNRESOLVED_VISITS') {
+        return res.status(409).json({
+          error: {
+            code: 'RESOURCE_STATE_CONFLICT',
+            message: error.message,
+            details: error.details,
+            totalBlockedVisits: error.totalBlockedVisits,
+          },
+        })
+      }
+      if (error?.code === 'WORKER_NOT_DEACTIVATABLE') {
+        return res.status(409).json({
+          error: {
+            code: 'RESOURCE_STATE_CONFLICT',
+            message: 'La petición no se puede completar en el estado actual.',
+          },
+        })
+      }
+      return handleWorkersError(error, res, next)
+    }
+  }
+}
+
 export function createGetWorkerController({ findWorkerByIdForCompany }) {
   if (typeof findWorkerByIdForCompany !== 'function') {
     throw new TypeError('Falta findWorkerByIdForCompany para el detalle.')

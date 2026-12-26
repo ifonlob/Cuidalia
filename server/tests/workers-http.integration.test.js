@@ -3,9 +3,12 @@ import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { createApp } from '../src/app.js'
+import AssistedPerson from '../src/models/AssistedPerson.js'
 import AuthSession from '../src/models/AuthSession.js'
 import User from '../src/models/User.js'
+import Visit from '../src/models/Visit.js'
 import { createSession } from '../src/services/sessions.js'
+import { createVisit } from '../src/services/visits.js'
 import { createPendingUser, createUser } from '../src/services/users.js'
 import { issueAccessToken } from '../src/utils/issueAccessToken.js'
 import {
@@ -38,7 +41,7 @@ beforeAll(async () => {
 afterAll(disconnectTestDatabase)
 
 beforeEach(async () => {
-  await clearCollections(AuthSession, User)
+  await clearCollections(AuthSession, User, Visit, AssistedPerson)
 })
 
 async function bearerFor(user) {
@@ -387,5 +390,134 @@ describe('edición de trabajadores (#222 incremento 3)', () => {
 
     expect(foreignResponse.status).toBe(404)
     expect(missingResponse.body).toEqual(foreignResponse.body)
+  })
+})
+
+function postDeactivate(token, id) {
+  let req = request(app).post(`/api/workers/${id}/deactivate`)
+  if (token) req = req.set('Authorization', `Bearer ${token}`)
+  return req
+}
+
+async function futureVisitFor(worker, { startAt = new Date(Date.now() + 86_400_000) } = {}) {
+  const person = await AssistedPerson.create({
+    name: 'María Ejemplo', companyId: COMPANY_ID,
+  })
+  return Visit.create({
+    companyId: COMPANY_ID,
+    assistedPersonId: person._id,
+    caregiverId: worker._id,
+    startAt,
+    endAt: new Date(startAt.getTime() + 3_600_000),
+    status: 'scheduled',
+  })
+}
+
+describe('desactivación y revocación (#222 incremento 4)', () => {
+  it('exige coordinador: sin token 401 y con rol cuidador 403', async () => {
+    const worker = await activeWorker('Desactivable')
+    expect((await postDeactivate(null, String(worker._id))).status).toBe(401)
+
+    const caregiverToken = await bearerFor(worker)
+    expect((await postDeactivate(caregiverToken, String(worker._id))).status).toBe(403)
+  })
+
+  it('bloquea con el detalle acotado cuando quedan visitas sin resolver, sin mutar nada', async () => {
+    const { token } = await coordinator()
+    const worker = await activeWorker('Con Visitas')
+    const session = await createSession(sessionData({
+      userId: worker._id, currentRefreshHash: randomBytes(16).toString('hex'),
+    }))
+    const visit = await futureVisitFor(worker)
+
+    const response = await postDeactivate(token, String(worker._id))
+
+    expect(response.status).toBe(409)
+    expect(response.body.error.code).toBe('RESOURCE_STATE_CONFLICT')
+    expect(response.body.error.totalBlockedVisits).toBe(1)
+    expect(response.body.error.details).toHaveLength(1)
+    expect(response.body.error.details[0]).toMatchObject({
+      visitId: String(visit._id),
+      assistedPersonName: 'María Ejemplo',
+    })
+    const stored = await User.findById(worker._id).lean()
+    expect(stored.isActive).toBe(true)
+    const storedSession = await AuthSession.findById(session._id).lean()
+    expect(storedSession.revokedAt).toBeNull()
+  })
+
+  it('desactiva sin visitas futuras, revoca todas las sesiones y su token deja de servir', async () => {
+    const { token } = await coordinator()
+    const worker = await activeWorker('Sin Visitas')
+    const workerToken = await bearerFor(worker)
+    const secondSession = await createSession(sessionData({
+      userId: worker._id, currentRefreshHash: randomBytes(16).toString('hex'),
+    }))
+
+    const response = await postDeactivate(token, String(worker._id))
+
+    expect(response.status).toBe(200)
+    expect(response.body.worker).toMatchObject({
+      _id: String(worker._id), accountState: 'deactivated', assignable: false, isActive: false,
+    })
+    const sessions = await AuthSession.find({ userId: worker._id }).lean()
+    expect(sessions).toHaveLength(2)
+    expect(sessions.every((session) => session.revokedAt instanceof Date)).toBe(true)
+    expect(sessions.every((session) => session.revocationReason === 'account_deactivated')).toBe(true)
+    expect(secondSession.revokedAt).toBeUndefined()
+    expect((await getWorkers(workerToken)).status).toBe(401)
+  })
+
+  it('reanuda una desactivación parcial sin reevaluar los bloqueos', async () => {
+    const { token } = await coordinator()
+    const worker = await activeWorker('Parcial')
+    const session = await createSession(sessionData({
+      userId: worker._id, currentRefreshHash: randomBytes(16).toString('hex'),
+    }))
+    // Paso 1 ya confirmado en un intento anterior; queda la revocación.
+    await User.updateOne({ _id: worker._id }, { $set: { isActive: false } })
+    // Una visita futura creada después no debe atrapar la recuperación.
+    await futureVisitFor(worker)
+
+    const response = await postDeactivate(token, String(worker._id))
+
+    expect(response.status).toBe(200)
+    const storedSession = await AuthSession.findById(session._id).lean()
+    expect(storedSession.revokedAt).toBeInstanceOf(Date)
+    expect(storedSession.revocationReason).toBe('account_deactivated')
+  })
+
+  it('responde el mismo 404 para ajena e inexistente y 409 para una pendiente', async () => {
+    const { token } = await coordinator()
+    const foreign = await activeWorker('Ajena', OTHER_COMPANY_ID)
+    const pending = await pendingWorker('Pendiente')
+
+    const foreignResponse = await postDeactivate(token, String(foreign._id))
+    const missingResponse = await postDeactivate(token, '507f1f77bcf86cd799439099')
+    expect(foreignResponse.status).toBe(404)
+    expect(missingResponse.body).toEqual(foreignResponse.body)
+
+    const pendingResponse = await postDeactivate(token, String(pending._id))
+    expect(pendingResponse.status).toBe(409)
+    expect(pendingResponse.body.error.code).toBe('RESOURCE_STATE_CONFLICT')
+  })
+
+  it('createVisit rechaza asignar cuentas pendientes y desactivadas', async () => {
+    const person = await AssistedPerson.create({
+      name: 'María Ejemplo', companyId: COMPANY_ID,
+    })
+    const startAt = new Date(Date.now() + 86_400_000)
+    const endAt = new Date(startAt.getTime() + 3_600_000)
+
+    for (const worker of [await pendingWorker('Pendiente'), await deactivatedWorker('Desactivada')]) {
+      await expect(createVisit({
+        companyId: COMPANY_ID,
+        assistedPersonId: person._id,
+        caregiverId: worker._id,
+        startAt,
+        endAt,
+      })).rejects.toMatchObject({ code: 'INACTIVE_CAREGIVER' })
+    }
+    expect(await Visit.countDocuments({ assistedPersonId: person._id })).toBe(0)
   })
 })

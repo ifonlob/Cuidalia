@@ -1,6 +1,8 @@
 import { Types } from 'mongoose'
 
 import User from '../models/User.js'
+import Visit from '../models/Visit.js'
+import { revokeSessionsByUserId } from './sessions.js'
 import { createPendingUser } from './users.js'
 
 // Directorio de trabajadores (#222, contrato provisional DG-03 aprobado
@@ -110,6 +112,79 @@ export async function updateWorkerName(companyId, workerId, name) {
   )
 
   return findWorkerByIdForCompany(companyId, workerId)
+}
+
+const MAX_BLOCKER_DETAILS = 20
+
+function stateConflict(code, message) {
+  const error = new Error(message)
+  error.code = code
+  return error
+}
+
+// Desactivación en dos pasos reanudables (contrato §7): primero el corte
+// de la cuenta y después la revocación total. Si el segundo paso falla,
+// el reintento lo reanuda sin reevaluar los bloqueos ya decididos. La
+// carrera entre asignar y desactivar entre colecciones no es atómica:
+// queda como limitación declarada hasta la reserva de S5 (DG-05).
+export async function deactivateWorker(companyId, workerId, now = new Date()) {
+  if (typeof workerId !== 'string' || !Types.ObjectId.isValid(workerId)) {
+    return null
+  }
+
+  const existing = await User.findOne({ _id: workerId, companyId, role: 'cuidador' })
+    .select(WORKER_PROJECTION)
+    .lean()
+  if (!existing) return null
+
+  const accountState = toWorkerDto(existing, now).accountState
+
+  if (accountState !== 'deactivated') {
+    if (accountState !== 'active') {
+      throw stateConflict(
+        'WORKER_NOT_DEACTIVATABLE',
+        'Solo se puede desactivar una cuenta activa.',
+      )
+    }
+
+    const blockerFilter = {
+      companyId,
+      caregiverId: workerId,
+      status: 'scheduled',
+      endAt: { $gt: now },
+    }
+    const totalBlockedVisits = await Visit.countDocuments(blockerFilter)
+
+    if (totalBlockedVisits > 0) {
+      const visits = await Visit.find(blockerFilter)
+        .select('_id assistedPersonId startAt endAt')
+        .populate('assistedPersonId', 'name')
+        .sort({ startAt: 1, _id: 1 })
+        .limit(MAX_BLOCKER_DETAILS)
+        .lean()
+      const error = stateConflict(
+        'WORKER_HAS_UNRESOLVED_VISITS',
+        'El trabajador tiene visitas sin resolver.',
+      )
+      error.details = visits.map((visit) => ({
+        visitId: String(visit._id),
+        assistedPersonName: visit.assistedPersonId?.name ?? null,
+        startAt: visit.startAt.toISOString(),
+        endAt: visit.endAt.toISOString(),
+      }))
+      error.totalBlockedVisits = totalBlockedVisits
+      throw error
+    }
+
+    await User.updateOne(
+      { _id: workerId, companyId, role: 'cuidador', isActive: true },
+      { $set: { isActive: false } },
+    )
+  }
+
+  await revokeSessionsByUserId(workerId, 'account_deactivated', now)
+
+  return findWorkerByIdForCompany(companyId, workerId, now)
 }
 
 export async function findWorkerByIdForCompany(companyId, workerId, now = new Date()) {
